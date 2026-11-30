@@ -28,7 +28,7 @@
       "bun": false
     },
     "packages/api": {
-      "entry": ["src/**/*.test.ts"],
+      "entry": ["src/**/*.test.ts", "src/test-utils/*/consumers/*.consumer.ts"],
       "bun": false
     },
     "packages/kit": {
@@ -63,8 +63,13 @@
       "entry": [
         "src/**/*.test.ts",
         "src/test-utils/*/consumers/*.consumer.ts",
-        "src/ledger/consumers/*.consumer.ts"
+        "src/ledger/consumers/*.consumer.ts",
+        "src/dock/consumers/*.consumer.ts"
       ],
+      "bun": false
+    },
+    "packages/source-telemetry": {
+      "entry": ["src/**/*.test.ts", "src/generated/**/*.ts!", "src/consumers/*.consumer.ts!"],
       "bun": false
     }
   },
