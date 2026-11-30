@@ -63,7 +63,7 @@ const reviews = defineLinkType({
 
 export const githubPullRequestReviewConsumer = defineConsumer({
   name: 'github_pull_request_review',
-  entry: new URL('consumers/github-pull-request-review.ts', import.meta.url),
+  entry: new URL('consumers/github-pull-request-review.consumer.ts', import.meta.url),
   input: { mode: 'fact', streams: [pullRequestReviewFamily.stream] },
   tables: { github_pull_request_review, github_pull_request_review_alias },
   entityViews: [
