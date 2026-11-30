@@ -39,7 +39,7 @@ export const dockSource = defineSource({
 // what the consumer read from the arrival stream and the load stream together.
 export const dockBerthConsumer = defineConsumer({
   name: 'dock_berth',
-  entry: new URL('consumers/dock-berth.ts', import.meta.url),
+  entry: new URL('consumers/dock-berth.consumer.ts', import.meta.url),
   input: {
     mode: 'scope',
     scopeKind: 'dock:berth',

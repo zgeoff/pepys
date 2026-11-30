@@ -34,7 +34,7 @@ export const notebookSource = defineSource({
 // A stub fact-mode consumer, whose entry reads its own row back.
 export const notebookNoteConsumer = defineConsumer({
   name: 'notebook_note',
-  entry: new URL('consumers/notebook-note.ts', import.meta.url),
+  entry: new URL('consumers/notebook-note.consumer.ts', import.meta.url),
   input: { mode: 'fact', streams: [noteFamily.stream] },
   tables: {
     notebook_note: defineTable({

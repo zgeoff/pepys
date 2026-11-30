@@ -64,17 +64,20 @@ packages/example/src/
   only `pepys build` calls, so that a plug-in that imports the main entry can't reach them. To add
   one:
   - list the subpath in `exports` in `package.json`;
-  - point the subpath at a file in `src/` with the subpath's name, such as `src/generators.ts` for
+  - point the subpath at `src/<subpath>/index.ts`, such as `src/generators/index.ts` for
     `@pepys/kit/generators`;
   - write only re-exports in that file. Leave the functions in their feature folders, and out of
     `src/index.ts`.
 - Never edit a file under `src/generated/` by hand. Change what it is generated from, such as a
   `defineConsumer` declaration, then run `bun run schema:generate`.
-- Put each consumer of a source in `src/consumers/<consumer-file>.ts` of the source's package,
-  `packages/source-<source>/`, with its test beside it as `<consumer-file>.test.ts`. This is the one
-  exception to a folder per feature. Point the declaration's `entry` at the consumer file, with a
-  URL relative to the declaration file. In the consumer file, import only other files under the
-  package's `src/`. `pepys build` compiles a copy of `src/`, and the copy holds nothing else.
+- Put each consumer of a source in `src/consumers/<consumer-file>.consumer.ts` of the source's
+  package, `packages/source-<source>/`, with its test beside it as
+  `<consumer-file>.consumer.test.ts`. The `.consumer` suffix marks a file that scriptc loads and
+  whose exports it fixes (`init`, `update` and `applyFact`), so the file is not named for an export.
+  This is the one exception to a folder per feature. Point the declaration's `entry` at the consumer
+  file, with a URL relative to the declaration file. In the consumer file, import only other files
+  under the package's `src/`. `pepys build` compiles a copy of `src/`, and the copy holds nothing
+  else.
 - Derive `<consumer-file>` from the name in the consumer's `defineConsumer` declaration, with each
   `_` changed to `-`, so `github_pull_request` becomes `github-pull-request`.
   [`github-pull-request-consumer.ts`](../../../packages/source-github/src/github-pull-request-consumer.ts)
@@ -94,7 +97,7 @@ packages/example/src/
   of the input.
 - Import the types of the consumer's store rows and operations from
   `src/generated/<consumer-file>-boundary.ts`.
-  [`github-pull-request.ts`](../../../packages/source-github/src/consumers/github-pull-request.ts)
+  [`github-pull-request.consumer.ts`](../../../packages/source-github/src/consumers/github-pull-request.consumer.ts)
   is a consumer to copy the shape from.
 
 ## IDs

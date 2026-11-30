@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { applyFact } from './harbour-voyage.ts';
+import { applyFact } from './harbour-voyage.consumer.ts';
 
 test('it upserts the voyage row and links it to its vessel and its port', () => {
   const operations: unknown = JSON.parse(

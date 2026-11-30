@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { applyFact } from './telemetry-turn-cost.ts';
+import { applyFact } from './telemetry-turn-cost.consumer.ts';
 
 test("it writes Codex's estimate for a turn, with the model the record names", () => {
   const fact = {

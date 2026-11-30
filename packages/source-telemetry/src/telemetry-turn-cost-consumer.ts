@@ -4,7 +4,7 @@ import { logRecordFamily } from './log-record-family.ts';
 // The cost a product reports per turn: a second consumer on the same stream.
 export const telemetryTurnCostConsumer = defineConsumer({
   name: 'telemetry_turn_cost',
-  entry: new URL('consumers/telemetry-turn-cost.ts', import.meta.url),
+  entry: new URL('consumers/telemetry-turn-cost.consumer.ts', import.meta.url),
   input: { mode: 'fact', streams: [logRecordFamily.stream] },
   tables: {
     telemetry_turn_cost: defineTable({

@@ -24,7 +24,7 @@ const githubWebhooks: FeatureReach = {
   paths: [
     'packages/cli/e2e/fixtures/{build-github-delivery,build-pull-request-fields,write-github-delivery}.ts',
     'packages/source-github/src/{github-plugin,github-pull-request-consumer,github-pull-request-schema-path,github-settings,github-source,index}.ts',
-    'packages/source-github/src/consumers/github-pull-request.ts',
+    'packages/source-github/src/consumers/github-pull-request.consumer.ts',
     'packages/source-github/src/generated/github-pull-request*',
     'packages/source-github/src/ingest/**',
     'packages/source-github/src/utils/find-field.ts',
@@ -42,7 +42,7 @@ const githubDelivery: FeatureReach = {
     'packages/cli/e2e/fixtures/build-github-release-delivery.ts',
     'packages/source-github/src/queries/**',
     'packages/source-github/src/github-{deploy,ref,release}-consumer.ts',
-    'packages/source-github/src/consumers/github-{deploy,ref,release}.ts',
+    'packages/source-github/src/consumers/github-{deploy,ref,release}.consumer.ts',
     'packages/source-github/src/generated/github-{deploy,ref,release}*',
     'packages/source-github/src/families/{deployment,ref,release}-family.ts',
     'packages/source-github/src/utils/deploy-signals.ts',

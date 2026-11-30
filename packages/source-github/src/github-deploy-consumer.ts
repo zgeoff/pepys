@@ -5,7 +5,7 @@ import { refFamily } from './families/ref-family.ts';
 // One row per signal that reported a commit to an environment, with the earliest time it did.
 export const githubDeployConsumer = defineConsumer({
   name: 'github_deploy',
-  entry: new URL('consumers/github-deploy.ts', import.meta.url),
+  entry: new URL('consumers/github-deploy.consumer.ts', import.meta.url),
   input: { mode: 'fact', streams: [refFamily.stream, deploymentFamily.stream] },
   tables: {
     github_deploy: defineTable({

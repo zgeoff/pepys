@@ -47,7 +47,7 @@ test('it declares the tickets plug-in, with a text column for each extra column 
     consumers: [
       {
         name: 'stub_tickets',
-        entry: Bun.pathToFileURL(join(ctx.root, 'consumers/stub-tickets.ts')),
+        entry: Bun.pathToFileURL(join(ctx.root, 'consumers/stub-tickets.consumer.ts')),
         input: { mode: 'fact', streams: ['facts.tickets.ticket'] },
         tables: {
           ticket: {
@@ -95,7 +95,7 @@ test('it declares the entity ID alone when no extra column is given', async () =
     consumers: [
       {
         name: 'stub_tickets',
-        entry: Bun.pathToFileURL(join(ctx.root, 'consumers/stub-tickets.ts')),
+        entry: Bun.pathToFileURL(join(ctx.root, 'consumers/stub-tickets.consumer.ts')),
         input: { mode: 'fact', streams: ['facts.tickets.ticket'] },
         tables: {
           ticket: { columns: { id: { kind: 'entityID' } }, primaryKey: ['id'], indexes: [] },
