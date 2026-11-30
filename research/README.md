@@ -2,11 +2,11 @@
 
 A spike is a throwaway experiment that answers one research question for the
 [pepys design](../docs/design/pepys/README.md). Each folder here holds one spike as its own Bun
-package, named `@pepys/spike-<folder>` and pinned to the exact versions it ran against. Each spike
-takes the shape that the "Spikes" section of the shared `docs-writing` skill sets. Its README is a
-landing page with the question, the answer, the run command and what it left untested. Its
-`results.md` holds the full report: the method, the check it must pass, the setup and versions,
-every result and the full untested list.
+package, named `@pepys/spike-<folder>` and pinned to the exact versions it ran against. Shape each
+spike as the "Spikes" section of the shared `docs-writing` skill says. Its README is a landing page
+with the question, the answer, the run command and what it left untested. Its `results.md` holds the
+full report: the method, the check it must pass, the setup and versions, every result and the full
+untested list.
 
 The root workspace installs the spikes. A spike with code has a `typecheck` script, and the root
 `typecheck` runs it, so a spike that a later design reruns still compiles. CI runs no spike and no
