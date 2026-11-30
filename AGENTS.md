@@ -7,7 +7,8 @@ and change streams. `docs/README.md` indexes the docs.
 ## Required reading
 
 The rules a task needs are not repeated here. Load the skill for the work before starting it. The
-skills are in `.agents/skills/`, and `.claude/skills` links to that folder.
+shared skills are in your agent's own install. This repo's own skills are in `.agents/skills/`, and
+`.claude/skills` links to that folder.
 
 | Skill                  | Load before                                                                                       |
 | ---------------------- | ------------------------------------------------------------------------------------------------- |
@@ -24,12 +25,11 @@ skills are in `.agents/skills/`, and `.claude/skills` links to that folder.
 
 When you write or edit a skill:
 
-1. Load the `skill-writing`, `cold-read` and `deslop` skills from `.agents/skills/`, which
-   `.claude/skills` links to. repo-sync delivers them there at the `zgeoff/skills` commit that
-   `zgeoff/tools` pins, so install none of them yourself.
-2. Do every step in the "Check it" section of `.agents/skills/skill-writing/SKILL.md`. In the PR
-   template's `## Checks` section, tick the Deslop and Cold read lines, each with the short hash of
-   the commit you checked, and leave the chex line for CI.
+1. Load the `skill-writing`, `cold-read` and `deslop` skills from your agent's own install. This
+   repo keeps no copy of them.
+2. Do every step in the "Check it" section of the `skill-writing` skill. In the PR template's
+   `## Checks` section, tick the Deslop and Cold read lines, each with the short hash of the commit
+   you checked, and leave the chex line for CI.
 
 ## Repo structure
 
@@ -91,9 +91,8 @@ docs/
   pin, so unset it before running cargo here.
 - Every crate version lives once in `[workspace.dependencies]` of the root `Cargo.toml`, as an exact
   `=x.y.z` pin, and a crate depends on it with `workspace = true`. `Cargo.lock` is committed.
-- Pin each crate, and each Bun package, by the
-  [Dependency exceptions](.agents/skills/ci-design/SKILL.md#dependency-exceptions) rule in
-  ci-design. For a crate you pin by hand, read the release age off crates.io yourself: `bun install`
+- Pin each crate, and each Bun package, by the "Dependency exceptions" rule in the `ci-design`
+  skill. For a crate you pin by hand, read the release age off crates.io yourself: `bun install`
   holds back only a Bun package younger than the `minimumReleaseAge` in `bunfig.toml`, and pepys
   sets no release age for cargo.
 - A crate is named `pepys-<folder>`, takes its edition, license and lints from the workspace, and

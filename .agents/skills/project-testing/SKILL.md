@@ -21,30 +21,28 @@ metadata:
 ## Departures
 
 - For Bun, put a test that needs s2-lite or Garage in the `e2e/` folder of the package that owns the
-  code it tests. For Rust, put it in an `e2e` module. The shared
-  [slow tests reference](../testing/references/slow-tests.md) puts it in a `<name>.docker.test.ts`
-  file, but pepys runs no command for such files. `bun run test` and `cargo nextest run` can't hold
-  these tests either: s2-lite takes longer to start from a fresh image than the `slow-timeout` of
-  the default profile in [`nextest.toml`](../../../.config/nextest.toml) and Bun's default test
-  timeout allow.
+  code it tests. For Rust, put it in an `e2e` module. The shared `testing` skill's "Slow tests"
+  reference puts it in a `<name>.docker.test.ts` file, but pepys runs no command for such files.
+  `bun run test` and `cargo nextest run` can't hold these tests either: s2-lite takes longer to
+  start from a fresh image than the `slow-timeout` of the default profile in
+  [`nextest.toml`](../../../.config/nextest.toml) and Bun's default test timeout allow.
 - Put the e2e tests of the `@pepys/ingest` adapters in
-  [`packages/ingest/e2e/`](../../../packages/ingest/e2e), with a prefix from
-  [E2e prefixes](../testing/references/system-tests.md#e2e-prefixes). The shared
-  [Package layout](../testing/references/system-tests.md#package-layout) rule allows an `e2e/`
+  [`packages/ingest/e2e/`](../../../packages/ingest/e2e), with a prefix from the `testing` skill's
+  "E2e prefixes" section. The shared "Package layout" rule of the `testing` skill allows an `e2e/`
   folder only in a package listed under `programs` in [`rig.config.ts`](../../../rig.config.ts).
   Only `@pepys/cli` is listed there. Keep the adapter tests in the ingest package, which holds the
   adapters.
 - Start a process or seed data in [`start-stack.ts`](../../../packages/cli/e2e/start-stack.ts) when
-  more than one e2e test needs it. Don't write the `start` and `stop` modules of
-  [Files and shared hosts](../testing/references/system-tests.md#files-and-shared-hosts).
-  `bun run test:e2e` loads `start-stack.ts` first, then runs only the `e2e/` folders that its script
-  lists. Add a new `e2e/` folder to the script, or its tests never run.
+  more than one e2e test needs it. Don't write the `start` and `stop` modules of the `testing`
+  skill's "Files and shared hosts" section. `bun run test:e2e` loads `start-stack.ts` first, then
+  runs only the `e2e/` folders that its script lists. Add a new `e2e/` folder to the script, or its
+  tests never run.
 - Leave `lanes` empty in `rig.config.ts`, in place of the `e2e` entry that Files and shared hosts
   puts there, and keep the `pepys` program entry. pepys runs the e2e tests with `bun run test:e2e`.
   `rig e2e` refuses `packages/ingest/e2e/`, because ingest declares no program.
 - For an API test, seed a consumer's rows with
   [`create-consumer-version.ts`](../../../packages/api/src/test-utils/create-consumer-version.ts),
-  in place of the shared [Seeding](../testing/references/seeding.md) rule. It writes
+  in place of the shared "Seeding" rule of the `testing` skill. It writes
   `<store>/<consumer>/<version>/consumer.db` directly, as only the Rust host does, and the host runs
   only in the e2e lane. When you change a host table that the helper makes, such as `link`, change
   [`host-tables.json`](../../../packages/api/src/test-utils/host-tables.json) too: a host test

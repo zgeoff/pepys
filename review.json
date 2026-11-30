@@ -10,11 +10,6 @@
     ".github/workflows/audit-fix.yml",
     ".editorconfig",
     "socket.yml",
-    ".agents/skills/ci-design/**",
-    ".agents/skills/testing/**",
-    ".agents/skills/code-style/**",
-    ".agents/skills/docs-writing/**",
-    ".agents/skills/skill-writing/**",
     ".claude/hooks/start.ts"
   ]
 }
