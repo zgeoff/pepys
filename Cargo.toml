@@ -11,7 +11,7 @@ publish = false
 # The catalog: every crate version lives here once, as an exact `=x.y.z` pin,
 # and a crate depends on it with `workspace = true`.
 [workspace.dependencies]
-clap = { version = "=4.6.7", features = ["derive", "env"] }
+clap = { version = "=4.6.9", features = ["derive", "env"] }
 http-body-util = "=0.1.5"
 hyper = "=1.12.0"
 hyper-util = { version = "=0.1.21", features = ["client-legacy", "http1", "tokio"] }
@@ -34,7 +34,7 @@ turmoil = "=0.7.2"
 # turso's default fts feature and wasmtime's default cache feature pull in zstd 0.13, which carries
 # RUSTSEC-2026-0391, RUSTSEC-2026-0398 and RUSTSEC-2026-0403. The host uses neither feature, so
 # both crates list their other default features instead.
-turso = { version = "=0.8.3", default-features = false, features = ["mimalloc"] }
+turso = { version = "=0.8.4", default-features = false, features = ["mimalloc"] }
 url = "=2.5.9"
 wasmtime.version = "=50.0.3"
 wasmtime.default-features = false
