@@ -42,7 +42,7 @@
       "@zgeoff/oxlint-config": "0.11.4",
       "@zgeoff/rig": "0.3.3",
       "@zgeoff/std": "0.4.5",
-      "@zgeoff/testing": "0.4.3",
+      "@zgeoff/testing": "0.5.0",
       "elysia": "2.0.0-rc.5",
       "exact-mirror": "1.2.8",
       "knip": "6.44.2",
