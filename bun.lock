@@ -315,7 +315,7 @@
     "@zgeoff/bun-test-extended": "0.2.4",
     "@zgeoff/chex": "0.4.8",
     "@zgeoff/commitlint-config": "0.1.2",
-    "@zgeoff/diet": "0.3.8",
+    "@zgeoff/diet": "0.3.9",
     "@zgeoff/format-codemod": "0.4.0",
     "@zgeoff/mcp-auth": "0.5.3",
     "@zgeoff/oxlint-config": "0.11.4",
@@ -938,7 +938,7 @@
 
     "@zgeoff/commitlint-config": ["@zgeoff/commitlint-config@0.1.2", "", { "peerDependencies": { "@commitlint/cli": ">=21.0.0" } }, "sha512-D5OJIMD4wBDJ4ad1z8LubHoRQNYDRtwu3LCGZj9m2TLmnpLuuN82/myTx6U7pBSteUGpqH19EJhTIthLCi1Vvg=="],
 
-    "@zgeoff/diet": ["@zgeoff/diet@0.3.8", "", { "bin": { "diet": "diet.sh" } }, "sha512-XBU1HuIW90lezvkN9v3wXBEtOqWDwfdl9FSdjdUBFUkDESJb5DLQZSFktKV7ZjzNOyqtK3kqLdYo1/KrzRYidg=="],
+    "@zgeoff/diet": ["@zgeoff/diet@0.3.9", "", { "bin": { "diet": "diet.sh" } }, "sha512-r2p+yJibasIc2A5U+yXmuDE4tpgFAw3aYCsRV4zPTTkc+iz22VjEv9ufTQ6GNiz7PT12W9+dp9aTa0aSou4mcA=="],
 
     "@zgeoff/format-codemod": ["@zgeoff/format-codemod@0.4.0", "", { "dependencies": { "gunshi": "1.0.0-rc.1", "oxc-parser": "0.159.0" }, "bin": { "format-codemod": "dist/cli.js" } }, "sha512-4kUln5JQOSyXETOhciLhN75v8pXl6C3DzjGaszPDQro3sIgojYoygFaN1P6fXoS/boxjc+FAWxqW3C+SD+Wv6Q=="],
 
