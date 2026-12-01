@@ -14,9 +14,9 @@ metadata:
 
 - Export an `init` and an `update` from each consumer file that only pass their arguments to the
   generated functions in the consumer's boundary file, `src/generated/<consumer-file>-boundary.ts`.
-  This replaces the shared rule against such a wrapper, in
-  [Structure](../code-style/SKILL.md#structure). scriptc, the compiler that builds each consumer,
-  needs both declared in the consumer file, and refuses a re-export.
+  This replaces the shared rule against such a wrapper, in the "Structure" section of the
+  `code-style` skill. scriptc, the compiler that builds each consumer, needs both declared in the
+  consumer file, and refuses a re-export.
   [Plug-ins and build](../../../docs/architecture/consumers/plug-ins-and-build.md) gives the rest of
   what scriptc checks. The consumer's own logic goes in its other exports, such as `applyFact`.
 
