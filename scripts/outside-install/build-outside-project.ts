@@ -65,7 +65,7 @@ export const shelfSource = defineSource({
 
 export const shelfBookConsumer = defineConsumer({
   name: 'shelf_book',
-  entry: new URL('consumers/shelf-book.ts', import.meta.url),
+  entry: new URL('consumers/shelf-book.consumer.ts', import.meta.url),
   input: { mode: 'fact', streams: [bookFamily.stream] },
   tables: {
     shelf_book: defineTable({
@@ -169,7 +169,7 @@ export function buildOutsideProject(input: OutsideProjectInput): Record<string, 
     'bunfig.toml': formatBunfig(input.packages, input.releaseAgeExcludes),
     'tsconfig.json': `${JSON.stringify(consumerTSConfig, null, 2)}\n`,
     'src/stub-plugin.ts': stubPlugin,
-    'src/consumers/shelf-book.ts': stubEntry,
+    'src/consumers/shelf-book.consumer.ts': stubEntry,
     'src/stub-plugin.test.ts': stubPluginTest,
     'src/entries.test.ts': formatEntriesTest(input.packages),
   };

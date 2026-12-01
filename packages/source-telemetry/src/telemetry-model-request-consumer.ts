@@ -5,7 +5,7 @@ import { logRecordFamily } from './log-record-family.ts';
 // the order of the facts changes nothing.
 export const telemetryModelRequestConsumer = defineConsumer({
   name: 'telemetry_model_request',
-  entry: new URL('consumers/telemetry-model-request.ts', import.meta.url),
+  entry: new URL('consumers/telemetry-model-request.consumer.ts', import.meta.url),
   input: { mode: 'fact', streams: [logRecordFamily.stream] },
   tables: {
     telemetry_model_request: defineTable({

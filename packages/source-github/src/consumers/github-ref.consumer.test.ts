@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { applyFact } from './github-ref.ts';
+import { applyFact } from './github-ref.consumer.ts';
 
 function setupTest() {
   return { apply: (fact: unknown): unknown => JSON.parse(applyFact(JSON.stringify(fact))) };

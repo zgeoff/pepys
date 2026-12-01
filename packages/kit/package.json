@@ -16,8 +16,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./generators": "./src/generators.ts",
-    "./send": "./src/send.ts",
+    "./generators": "./src/generators/index.ts",
+    "./send": "./src/send/index.ts",
     "./test-utils/*": "./src/test-utils/*.ts"
   },
   "publishConfig": {

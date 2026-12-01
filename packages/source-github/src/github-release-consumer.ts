@@ -5,7 +5,7 @@ import { releaseFamily } from './families/release-family.ts';
 // which leaves it out of the `entity` view.
 export const githubReleaseConsumer = defineConsumer({
   name: 'github_release',
-  entry: new URL('consumers/github-release.ts', import.meta.url),
+  entry: new URL('consumers/github-release.consumer.ts', import.meta.url),
   input: { mode: 'fact', streams: [releaseFamily.stream] },
   tables: {
     github_release: defineTable({

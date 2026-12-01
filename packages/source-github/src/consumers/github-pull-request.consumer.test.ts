@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createStubHostRead } from '@pepys/kit/test-utils/create-stub-host-read';
-import { applyFact } from './github-pull-request.ts';
+import { applyFact } from './github-pull-request.consumer.ts';
 
 function setupTest() {
   const rows = new Map<string, string>();

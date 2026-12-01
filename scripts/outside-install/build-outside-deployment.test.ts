@@ -18,7 +18,7 @@ test('it adds a deployment of the stub plug-in and a consumer entry that reads i
 
   expect({
     deployment: files['src/deployment.ts'],
-    entry: files['src/consumers/shelf-book.ts'],
+    entry: files['src/consumers/shelf-book.consumer.ts'],
   }).toStrictEqual({
     deployment: expect.stringContaining(
       "defineDeployment({ name: 'shelf', plugins: [shelfPlugin] })",

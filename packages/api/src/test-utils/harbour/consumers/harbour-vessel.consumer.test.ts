@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { applyFact } from './harbour-vessel.ts';
+import { applyFact } from './harbour-vessel.consumer.ts';
 
 test('it upserts one vessel row named by the fact, at the fact time, and the name as an alias', () => {
   const operations: unknown = JSON.parse(

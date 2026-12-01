@@ -80,7 +80,7 @@ export const tidePlugin = definePlugin({
   consumers: [
     defineConsumer({
       name: 'tide_level',
-      entry: new URL('consumers/tide-level.ts', import.meta.url),
+      entry: new URL('consumers/tide-level.consumer.ts', import.meta.url),
       input: { mode: 'fact', streams: [tide.stream] },
       tables: {
         tide_level: defineTable({
@@ -99,7 +99,7 @@ export const tidePlugin = definePlugin({
   );
 
   await ctx.write(
-    'dep/src/consumers/tide-level.ts',
+    'dep/src/consumers/tide-level.consumer.ts',
     `import { initTideLevelModel, parseTideLevelFact, toTideGaugeID, updateTideLevelModel } from '../generated/tide-level-boundary.ts';
 import type { TideLevelMessage, TideLevelModel, TideLevelOperation } from '../generated/tide-level-boundary.ts';
 
@@ -166,7 +166,7 @@ export const tidePlugin = definePlugin({
   consumers: [
     defineConsumer({
       name: 'tide_level',
-      entry: new URL('consumers/tide-level.ts', import.meta.url),
+      entry: new URL('consumers/tide-level.consumer.ts', import.meta.url),
       input: { mode: 'fact', streams: [tide.stream] },
       tables: {
         tide_level: defineTable({
@@ -185,7 +185,7 @@ export const tidePlugin = definePlugin({
   );
 
   await ctx.write(
-    'dep/src/consumers/tide-level.ts',
+    'dep/src/consumers/tide-level.consumer.ts',
     `import { initTideLevelModel, parseTideLevelFact, settings, toTideGaugeID, updateTideLevelModel } from '../generated/tide-level-boundary.ts';
 import type { TideLevelMessage, TideLevelModel, TideLevelOperation } from '../generated/tide-level-boundary.ts';
 

@@ -79,7 +79,7 @@ for (const [outfile, minify] of [
 export function buildOutsideDeployment(input: OutsideProjectInput): Record<string, string> {
   return {
     ...buildOutsideProject(input),
-    'src/consumers/shelf-book.ts': shelfBookEntry,
+    'src/consumers/shelf-book.consumer.ts': shelfBookEntry,
     'src/deployment.ts': deployment,
     'src/serve-api.ts': apiEntry,
     'compile-api.ts': compileAPIScript,

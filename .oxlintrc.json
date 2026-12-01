@@ -11,26 +11,6 @@
   },
   "overrides": [
     {
-      // a subpath of the kit's exports map is a barrel, as src/index.ts is
-      "files": ["packages/kit/src/generators.ts", "packages/kit/src/send.ts"],
-      "rules": {
-        "zgeoff/file-named-for-export": "off"
-      }
-    },
-    {
-      // an entry file exports the fixed names that scriptc and the host call: init, update, applyFact
-      "files": [
-        "packages/source-*/src/consumers/*.ts",
-        "packages/*/src/test-utils/*/consumers/*.ts",
-        "packages/testing/src/ledger/consumers/*.ts",
-        "packages/testing/src/dock/consumers/*.ts",
-        "packages/cli/e2e/fixtures/*/src/consumers/*.ts"
-      ],
-      "rules": {
-        "zgeoff/file-named-for-export": "off"
-      }
-    },
-    {
       // the fact envelope names its version field `v`, and the log doc fixes that name
       "files": ["packages/*/src/**"],
       "rules": {

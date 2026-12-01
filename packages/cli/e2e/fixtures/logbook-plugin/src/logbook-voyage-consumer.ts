@@ -10,7 +10,7 @@ const voyageCitesLinkType = defineLinkType({
 
 export const logbookVoyageConsumer = defineConsumer({
   name: 'logbook_voyage',
-  entry: new URL('consumers/logbook-voyage.ts', import.meta.url),
+  entry: new URL('consumers/logbook-voyage.consumer.ts', import.meta.url),
   input: { mode: 'fact', streams: [voyageFamily.stream] },
   tables: {
     logbook_voyage: defineTable({

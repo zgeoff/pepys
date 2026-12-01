@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { applyFact } from './telemetry-model-request.ts';
+import { applyFact } from './telemetry-model-request.consumer.ts';
 
 test('it writes a Claude Code request with the counts written as text and no reported cost', () => {
   const fact = {

@@ -55,7 +55,7 @@ test.each([
     flagged: ['pull-request-delivery', 'mcp-queries'],
   },
   {
-    path: 'packages/source-github/src/consumers/github-release.ts',
+    path: 'packages/source-github/src/consumers/github-release.consumer.ts',
     flagged: ['pull-request-delivery', 'mcp-queries'],
   },
   {
@@ -63,7 +63,7 @@ test.each([
     flagged: ['session-model-requests', 'mcp-queries'],
   },
   {
-    path: 'packages/source-telemetry/src/consumers/telemetry-model-request.ts',
+    path: 'packages/source-telemetry/src/consumers/telemetry-model-request.consumer.ts',
     flagged: ['session-model-requests', 'mcp-queries'],
   },
   {
@@ -100,7 +100,7 @@ test.each([
     ],
   },
   {
-    path: 'packages/source-github/src/consumers/github-pull-request.ts',
+    path: 'packages/source-github/src/consumers/github-pull-request.consumer.ts',
     flagged: [
       'pull-request-delivery',
       'entity-neighbourhood',
