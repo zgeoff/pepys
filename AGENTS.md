@@ -1,8 +1,8 @@
 # Agent Guidelines
 
 pepys is a personal data hub: it ingests the owner's own data from pluggable sources as immutable
-facts, builds entities and cross-source links from them, and serves them through typed queries, MCP,
-and change streams. The docs index is `docs/README.md`.
+facts, builds entities and cross-source links from them, and serves them through typed queries and
+MCP. The docs index is `docs/README.md`.
 
 ## Required reading
 
