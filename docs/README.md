@@ -47,7 +47,7 @@
 
 ## Design
 
-- [pepys design](./design/pepys/README.md) — the parts of pepys that are not built yet, and the
+- [pepys design](./design/pepys/README.md) — the parts of pepys that are not fully built, and the
   index of their design docs.
 - [Auth for the API](./design/api-auth/README.md) — service tokens on the tailnet and cluster `/rpc`
   routes, and the listeners that check them.
