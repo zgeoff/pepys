@@ -36,8 +36,9 @@ or `doctor` still fails each journey that the change flags.
    - Add a file that the running app reads, but that you can't trace to a journey, to `corePaths`.
      An extra journey run costs less than a missed feature.
    - Add a file that the running app never reads, such as a test or a test helper, to
-     `ignoredPaths`. `bun verify gate` never asks for a verdict on a change to an ignored file, even
-     when a feature's glob matches it too.
+     `ignoredPaths`. Ignore code that no journey reaches too, such as `pepys start`, which the
+     `local` app replaces with its own start. `bun verify gate` never asks for a verdict on a change
+     to an ignored file, even when a feature's glob matches it too.
    - Add a verify helper that `bun verify up` runs to `sharedPaths`.
 2. For each glob you add to `corePaths`, a feature or `sharedPaths`, check that an entry in
    [`skill-gate.json`](../../../../.claude/skill-gate.json) matches it, such as

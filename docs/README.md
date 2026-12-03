@@ -47,15 +47,12 @@
 
 ## Design
 
-- [pepys design](./design/pepys/README.md) — the parts of pepys that are not built yet, and the
+- [pepys design](./design/pepys/README.md) — the parts of pepys that are not fully built, and the
   index of their design docs.
 - [Auth for the API](./design/api-auth/README.md) — service tokens on the tailnet and cluster `/rpc`
   routes, and the listeners that check them.
 - [GitHub tables for six more kinds](./design/github-tables.md) — the consumers, tables, aliases and
   links of repositories, reviews, review comments, review threads, issue comments and issues.
-- [The telemetry forwarder](./design/telemetry-forwarder/README.md) — the program that sends a
-  machine's OTLP exports to ingest, and the route in ingest whose only check is the machine's
-  identity token.
 - [Spikes](../research/README.md) — the experiments that settle the design's open questions.
 
 ## Decisions
