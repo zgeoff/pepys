@@ -43,11 +43,12 @@ bun run test
 ## Checks
 
 - `bun run typecheck`, `bun run lint` and `bun run test` are the local checks.
-- CI also runs `bun run lint:full`, `bun run deadcode`, `bun run audit`, `bun run check`,
-  `bun run schema:check`, the Rust checks and the e2e lanes. For what each one does, see the
-  Commands section of [AGENTS.md](./AGENTS.md). `bun run check` runs the shared chex checks: the
-  branch's commit messages and local paths, the workflow lint, the test timeouts and the dependency
-  gates.
+- CI also runs `bun run lint:full`, `bun run deadcode`, `bun run schema:check`, the Rust checks and
+  the shared checks: the audit, the branch's commit messages and local paths, the workflow lint, the
+  test timeouts and the dependency gates. The scripts that CI runs are listed in
+  [`.github/ci.yml`](.github/ci.yml). For what each one does, see the Commands section of
+  [AGENTS.md](./AGENTS.md). The e2e lanes, the release build of the host and the model API tests run
+  on each merge to `main`, not on a pull request.
 - `bun run format` writes the formatting, and `bun run format:check` verifies it.
 
 ## Layout
