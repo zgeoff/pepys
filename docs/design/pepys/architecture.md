@@ -95,7 +95,10 @@ model call costs money. A scope is the unit that a job's work belongs to, such a
 a pull request. A hash of the scope ID puts each scope in one of 100 buckets, numbered 0 to 99. The
 challenger's version file lists the buckets it runs on and the most model calls the run may make.
 Before its first call, enrichment refuses a run that would make more. The owner widens the sample
-with `pepys sample enrich <job>`, and promotion covers the remaining scopes.
+with `pepys sample enrich <job>`, and promotion covers the remaining scopes. The ceiling limits only
+a sampled run: promotion widens the run to every scope with no ceiling, so an unattended promotion
+can make any number of model calls. Whether a promotion takes a ceiling of its own is open, for
+whoever builds the promotion runner.
 
 The bucket list sits outside the version hash, so widening the sample keeps the facts that the
 challenger has written. A replay never reruns a job, because it reads the job's stored facts.
