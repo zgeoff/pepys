@@ -1,38 +1,65 @@
-// Publishes the GitHub release of RELEASE_TAG with the host asset and SHA256SUMS in
-// PEPYS_HOST_DIST_DIR. A deploy checks the asset against the SHA256SUMS of the same release, so this
-// script never changes a published release: a rerun of the tag only checks that its two files agree.
+// Attaches the host asset and SHA256SUMS in PEPYS_HOST_DIST_DIR to the GitHub release that
+// release-please made for RELEASE_TAG. It uploads only the build that the run stored, whose digest
+// is PEPYS_HOST_SHA256, and never changes a release that holds both files: it checks they agree.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import invariant from 'tiny-invariant';
 import { isRecord } from '../utils/is-record.ts';
 import { collectSumsProblems } from './collect-sums-problems.ts';
-import { GLIBC_FLOOR, HOST_ASSET_NAME, SUMS_FILE_NAME } from './constants.ts';
+import { HOST_ASSET_NAME, SUMS_FILE_NAME } from './constants.ts';
 import { pickReleaseStep } from './pick-release-step.ts';
 import type { Release } from './pick-release-step.ts';
 import { readSHA256 } from './read-sha256.ts';
 
 const tag = process.env['RELEASE_TAG'];
 const distDirectory = process.env['PEPYS_HOST_DIST_DIR'];
+const expectedSHA256 = process.env['PEPYS_HOST_SHA256'];
 
-if (tag === undefined || tag === '' || distDirectory === undefined || distDirectory === '') {
-  console.error('needs RELEASE_TAG and PEPYS_HOST_DIST_DIR set');
+if (
+  tag === undefined ||
+  tag === '' ||
+  distDirectory === undefined ||
+  distDirectory === '' ||
+  expectedSHA256 === undefined ||
+  expectedSHA256 === ''
+) {
+  console.error('needs RELEASE_TAG, PEPYS_HOST_DIST_DIR and PEPYS_HOST_SHA256 set');
   process.exit(1);
 }
 
-// gh fills in {owner}/{repo} from GH_REPO; a release lookup by tag never returns a draft, so the
-// script reads the whole list
+const assetPath = join(distDirectory, HOST_ASSET_NAME);
+const sumsPath = join(distDirectory, SUMS_FILE_NAME);
+
+const storedSHA256 = await readSHA256(assetPath);
+
+if (storedSHA256 !== expectedSHA256) {
+  console.error(`the stored host asset has SHA-256 ${storedSHA256}, not ${expectedSHA256}`);
+  process.exit(1);
+}
+
+const storedSums = await Bun.file(sumsPath).text();
+
+const storedProblems = collectSumsProblems(storedSums, storedSHA256);
+
+for (const problem of storedProblems) {
+  console.error(problem);
+}
+
+if (storedProblems.length > 0) {
+  process.exit(1);
+}
+
+// gh fills in {owner}/{repo} from GH_REPO
 const releasesJSON = await runGH(['api', '--paginate', '--slurp', 'repos/{owner}/{repo}/releases']);
 
 const step = pickReleaseStep(parseReleases(releasesJSON), tag);
 
-for (const draftID of step.staleDraftIDs) {
-  await runGH(['api', '--method', 'DELETE', `repos/{owner}/{repo}/releases/${draftID}`]);
-
-  console.log(`removed the draft release ${draftID} of ${tag}`);
+if (step.kind === 'missing') {
+  console.error(`release-please made no published release of ${tag}, so the host has no release`);
+  process.exit(1);
 }
 
-if (step.hasPublished) {
+if (step.kind === 'check') {
   const problems = await readPublishedProblems(tag);
 
   for (const problem of problems) {
@@ -40,30 +67,19 @@ if (step.hasPublished) {
   }
 
   if (problems.length > 0) {
-    console.error(`the published release ${tag} has files that disagree; delete it, then rerun`);
+    console.error(`the published release ${tag} has files that disagree; delete them, then rerun`);
     process.exit(1);
   }
 
-  console.log(`the release ${tag} is published already, and its files agree`);
+  console.log(`the release ${tag} holds the host already, and its files agree`);
   process.exit(0);
 }
 
-// gh creates a draft, uploads both files, and publishes last, so a run cut off during the upload
-// leaves a draft that the next run removes
-const releaseURL = await runGH([
-  'release',
-  'create',
-  tag,
-  '--verify-tag',
-  '--title',
-  tag,
-  '--notes',
-  `The pepys host for linux x64, which needs glibc ${GLIBC_FLOOR} or later. Check ${HOST_ASSET_NAME} with \`sha256sum -c ${SUMS_FILE_NAME}\`.`,
-  join(distDirectory, HOST_ASSET_NAME),
-  join(distDirectory, SUMS_FILE_NAME),
-]);
+const replaceFlags = step.replace ? ['--clobber'] : [];
 
-process.stdout.write(releaseURL);
+await runGH(['release', 'upload', tag, assetPath, sumsPath, ...replaceFlags]);
+
+console.log(`attached ${HOST_ASSET_NAME} and ${SUMS_FILE_NAME} to ${tag}`);
 
 async function readPublishedProblems(releaseTag: string): Promise<string[]> {
   const directory = await mkdtemp(join(tmpdir(), 'pepys-published-'));
@@ -114,20 +130,33 @@ async function runGH(args: string[]): Promise<string> {
 function parseReleases(text: string): Release[] {
   const pages: unknown = JSON.parse(text);
 
-  invariant(Array.isArray(pages), 'gh api --slurp prints an array of pages');
+  if (!Array.isArray(pages)) {
+    throw new TypeError('gh api --slurp prints an array of pages');
+  }
 
   const pageList: readonly unknown[] = pages;
   const releases = pageList.flat();
 
   return releases.map((release) => {
-    invariant(
-      isRecord(release) &&
-        typeof release['id'] === 'number' &&
-        typeof release['tag_name'] === 'string' &&
-        typeof release['draft'] === 'boolean',
-      'GitHub gives each release an id, a tag_name and a draft flag',
-    );
+    if (
+      !isRecord(release) ||
+      typeof release['id'] !== 'number' ||
+      typeof release['tag_name'] !== 'string' ||
+      typeof release['draft'] !== 'boolean'
+    ) {
+      throw new TypeError('GitHub gives each release an id, a tag_name and a draft flag');
+    }
 
-    return { id: release['id'], tagName: release['tag_name'], isDraft: release['draft'] };
+    const assets: unknown = release['assets'];
+    const assetList: readonly unknown[] = Array.isArray(assets) ? assets : [];
+
+    return {
+      id: release['id'],
+      tagName: release['tag_name'],
+      isDraft: release['draft'],
+      assetNames: assetList.flatMap((asset) =>
+        isRecord(asset) && typeof asset['name'] === 'string' ? [asset['name']] : [],
+      ),
+    };
   });
 }

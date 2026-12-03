@@ -85,3 +85,22 @@ test('it fails with no PEPYS_HOST_DIST_DIR', async () => {
     stderr: 'needs PEPYS_HOST_BINARY and PEPYS_HOST_DIST_DIR set\n',
   });
 });
+
+test('it writes the asset digest to GITHUB_OUTPUT', async () => {
+  const ctx = await setupTest();
+
+  const binary = join(ctx.directory, 'pepys');
+  const outputFile = join(ctx.directory, 'github-output');
+
+  await Bun.write(binary, 'a stand-in host binary\n');
+
+  await ctx.runScript({
+    PEPYS_HOST_BINARY: binary,
+    PEPYS_HOST_DIST_DIR: ctx.distDirectory,
+    GITHUB_OUTPUT: outputFile,
+  });
+
+  const digest = new Bun.CryptoHasher('sha256').update('a stand-in host binary\n').digest('hex');
+
+  await expect(Bun.file(outputFile).text()).resolves.toBe(`sha256=${digest}\n`);
+});

@@ -33,7 +33,7 @@ case "$1 $2" in
       if [ "$1" = --dir ]; then cp "$GH_PUBLISHED_DIR"/* "$2"/; fi
       shift
     done ;;
-  "release create") echo "https://github.com/example/pepys/releases/tag/v1.0.0" ;;
+  "release upload") ;;
 esac
 `,
   );
@@ -69,6 +69,20 @@ esac
     distDirectory: join(directory, 'dist'),
     publishedDirectory,
     writeReleases: (pages: unknown) => Bun.write(releasesFile, JSON.stringify(pages)),
+
+    // writes the stored build into the dist folder and returns its digest
+    writeStoredBuild: async (binaryText: string) => {
+      const binary = join(directory, 'stored-pepys');
+
+      await Bun.write(binary, binaryText);
+
+      await runScript('write-host-asset.ts', {
+        PEPYS_HOST_BINARY: binary,
+        PEPYS_HOST_DIST_DIR: join(directory, 'dist'),
+      });
+
+      return new Bun.CryptoHasher('sha256').update(binaryText).digest('hex');
+    },
     writePublishedFiles: async (binaryText: string) => {
       const binary = join(directory, 'pepys');
 
@@ -79,6 +93,12 @@ esac
         PEPYS_HOST_DIST_DIR: publishedDirectory,
       });
     },
+    buildRelease: (assetNames: string[]) => ({
+      id: 7,
+      tag_name: 'v1.0.0',
+      draft: false,
+      assets: assetNames.map((name) => ({ name })),
+    }),
     readLogLines: async () => {
       const text = await Bun.file(log).text();
 
@@ -88,91 +108,133 @@ esac
   };
 }
 
-test('it creates the release with the asset and SHA256SUMS when the tag has none', async () => {
+test('it uploads the stored asset and SHA256SUMS to a release that has neither', async () => {
   const ctx = await setupTest();
+  const sha256 = await ctx.writeStoredBuild('the stored binary\n');
 
-  await ctx.writeReleases([[{ id: 3, tag_name: 'v0.9.0', draft: false }]]);
-  await ctx.runScript({ RELEASE_TAG: 'v1.0.0', PEPYS_HOST_DIST_DIR: ctx.distDirectory });
+  await ctx.writeReleases([[ctx.buildRelease([])]]);
+
+  const result = await ctx.runScript({
+    RELEASE_TAG: 'v1.0.0',
+    PEPYS_HOST_DIST_DIR: ctx.distDirectory,
+    PEPYS_HOST_SHA256: sha256,
+  });
+
+  expect(result).toStrictEqual({ exitCode: 0, stderr: '' });
 
   const lines = await ctx.readLogLines();
 
   expect(lines).toStrictEqual([
     'api --paginate --slurp repos/{owner}/{repo}/releases',
-    `release create v1.0.0 --verify-tag --title v1.0.0 --notes The pepys host for linux x64, which needs glibc 2.35 or later. Check pepys-host-linux-x64 with \`sha256sum -c SHA256SUMS\`. ${join(ctx.distDirectory, 'pepys-host-linux-x64')} ${join(ctx.distDirectory, 'SHA256SUMS')}`,
+    `release upload v1.0.0 ${join(ctx.distDirectory, 'pepys-host-linux-x64')} ${join(ctx.distDirectory, 'SHA256SUMS')}`,
   ]);
 });
 
-test('it removes a draft of the tag that a cut-off run left, then creates the release', async () => {
+test('it replaces the one file that a cut-off run uploaded', async () => {
   const ctx = await setupTest();
+  const sha256 = await ctx.writeStoredBuild('the stored binary\n');
 
-  await ctx.writeReleases([[{ id: 12, tag_name: 'v1.0.0', draft: true }]]);
-  await ctx.runScript({ RELEASE_TAG: 'v1.0.0', PEPYS_HOST_DIST_DIR: ctx.distDirectory });
+  await ctx.writeReleases([[ctx.buildRelease(['pepys-host-linux-x64'])]]);
+
+  await ctx.runScript({
+    RELEASE_TAG: 'v1.0.0',
+    PEPYS_HOST_DIST_DIR: ctx.distDirectory,
+    PEPYS_HOST_SHA256: sha256,
+  });
 
   const lines = await ctx.readLogLines();
 
-  expect(lines).toStrictEqual([
-    'api --paginate --slurp repos/{owner}/{repo}/releases',
-    'api --method DELETE repos/{owner}/{repo}/releases/12',
-    expect.stringMatching(/^release create v1\.0\.0 /u),
-  ]);
+  expect(lines.at(-1)).toEndWith('SHA256SUMS --clobber');
 });
 
-test('it leaves a published release whose files agree and passes', async () => {
+test('it fails when release-please made no release of the tag', async () => {
+  const ctx = await setupTest();
+  const sha256 = await ctx.writeStoredBuild('the stored binary\n');
+
+  await ctx.writeReleases([[{ id: 3, tag_name: 'v0.9.0', draft: false, assets: [] }]]);
+
+  const result = await ctx.runScript({
+    RELEASE_TAG: 'v1.0.0',
+    PEPYS_HOST_DIST_DIR: ctx.distDirectory,
+    PEPYS_HOST_SHA256: sha256,
+  });
+
+  expect(result).toStrictEqual({
+    exitCode: 1,
+    stderr: 'release-please made no published release of v1.0.0, so the host has no release\n',
+  });
+});
+
+test('it uploads nothing when the stored asset is not the build the job output', async () => {
   const ctx = await setupTest();
 
-  await ctx.writeReleases([[{ id: 7, tag_name: 'v1.0.0', draft: false }]]);
+  await ctx.writeStoredBuild('the stored binary\n');
+  await ctx.writeReleases([[ctx.buildRelease([])]]);
+
+  const result = await ctx.runScript({
+    RELEASE_TAG: 'v1.0.0',
+    PEPYS_HOST_DIST_DIR: ctx.distDirectory,
+    PEPYS_HOST_SHA256: 'f'.repeat(64),
+  });
+
+  expect(result.exitCode).toBe(1);
+  expect(result.stderr).toContain('the stored host asset has SHA-256');
+
+  await expect(Bun.file(join(ctx.directory, 'gh.log')).exists()).resolves.toBe(false);
+});
+
+test('it leaves a release that holds both files, which agree, and passes', async () => {
+  const ctx = await setupTest();
+  const sha256 = await ctx.writeStoredBuild('the stored binary\n');
+
+  await ctx.writeReleases([[ctx.buildRelease(['pepys-host-linux-x64', 'SHA256SUMS'])]]);
   await ctx.writePublishedFiles('the binary of the first run\n');
 
   const result = await ctx.runScript({
     RELEASE_TAG: 'v1.0.0',
     PEPYS_HOST_DIST_DIR: ctx.distDirectory,
+    PEPYS_HOST_SHA256: sha256,
   });
 
   expect(result).toStrictEqual({ exitCode: 0, stderr: '' });
-});
-
-test('it never uploads to a published release', async () => {
-  const ctx = await setupTest();
-
-  await ctx.writeReleases([[{ id: 7, tag_name: 'v1.0.0', draft: false }]]);
-  await ctx.writePublishedFiles('the binary of the first run\n');
-  await ctx.runScript({ RELEASE_TAG: 'v1.0.0', PEPYS_HOST_DIST_DIR: ctx.distDirectory });
 
   const lines = await ctx.readLogLines();
 
-  expect(lines).toSatisfyAll(
-    (line: string) => !line.startsWith('release create') && !line.startsWith('release upload'),
-  );
+  expect(lines).toSatisfyAll((line: string) => !line.startsWith('release upload'));
 });
 
-test('it fails a published release whose asset disagrees with its SHA256SUMS', async () => {
+test('it fails a release whose asset disagrees with its SHA256SUMS', async () => {
   const ctx = await setupTest();
+  const sha256 = await ctx.writeStoredBuild('the stored binary\n');
 
-  await ctx.writeReleases([[{ id: 7, tag_name: 'v1.0.0', draft: false }]]);
+  await ctx.writeReleases([[ctx.buildRelease(['pepys-host-linux-x64', 'SHA256SUMS'])]]);
   await ctx.writePublishedFiles('the binary of the first run\n');
   await Bun.write(join(ctx.publishedDirectory, 'pepys-host-linux-x64'), 'another binary\n');
 
   const result = await ctx.runScript({
     RELEASE_TAG: 'v1.0.0',
     PEPYS_HOST_DIST_DIR: ctx.distDirectory,
+    PEPYS_HOST_SHA256: sha256,
   });
 
   expect(result).toStrictEqual({
     exitCode: 1,
     stderr: expect.stringContaining(
-      'the published release v1.0.0 has files that disagree; delete it, then rerun',
+      'the published release v1.0.0 has files that disagree; delete them, then rerun',
     ),
   });
 });
 
-test('it fails without judging a published release whose files it could not download', async () => {
+test('it fails without judging a release whose files it could not download', async () => {
   const ctx = await setupTest();
+  const sha256 = await ctx.writeStoredBuild('the stored binary\n');
 
-  await ctx.writeReleases([[{ id: 7, tag_name: 'v1.0.0', draft: false }]]);
+  await ctx.writeReleases([[ctx.buildRelease(['pepys-host-linux-x64', 'SHA256SUMS'])]]);
 
   const result = await ctx.runScript({
     RELEASE_TAG: 'v1.0.0',
     PEPYS_HOST_DIST_DIR: ctx.distDirectory,
+    PEPYS_HOST_SHA256: sha256,
     GH_DOWNLOAD_EXIT: '1',
   });
 
@@ -188,6 +250,6 @@ test('it fails with no RELEASE_TAG', async () => {
 
   expect(result).toStrictEqual({
     exitCode: 1,
-    stderr: 'needs RELEASE_TAG and PEPYS_HOST_DIST_DIR set\n',
+    stderr: 'needs RELEASE_TAG, PEPYS_HOST_DIST_DIR and PEPYS_HOST_SHA256 set\n',
   });
 });
