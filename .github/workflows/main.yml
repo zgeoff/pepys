@@ -309,15 +309,14 @@ jobs:
       packed: ${{ needs.pack.outputs.packed }}
 
   # Attaches the host that this run built to the GitHub release of the version in the manifest, when
-  # the tag of that release names this commit. It runs when release failed too, because
-  # release-please can make the release and then fail, and a rerun reports no new release: the
-  # script finds the release by its tag. It attaches nothing on a run whose commit is not tagged.
-  # Nothing builds the host again: a missing stored build fails the job.
+  # the tag of that release names this commit. The script finds the release by its tag, so a rerun
+  # that reports no new release still attaches. It attaches nothing on a run whose commit is not
+  # tagged. Nothing builds the host again: a missing stored build fails the job.
   host-release:
     needs: [release, host-build]
     if: >-
-      ${{ !cancelled() && github.event_name == 'push' && needs.host-build.result == 'success' &&
-      contains(fromJSON('["success","failure"]'), needs.release.result) }}
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release

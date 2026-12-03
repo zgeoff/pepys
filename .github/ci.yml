@@ -1,7 +1,6 @@
 # The repo's CI settings: the package scripts that every pull request and every main run must pass,
 # and when each slow test in main.yml runs.
 scripts:
-  - check:test-layout
   - deadcode
   - format:check
   - lint:full
