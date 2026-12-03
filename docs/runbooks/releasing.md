@@ -62,8 +62,10 @@ while the other succeeds. A version can then reach npm with no binary, or GitHub
 
 To re-run a job, open the workflow run in GitHub Actions, and re-run the failed job. A re-run uses
 the same commit and the same stored builds, so it fixes only a cause outside the repo, such as an
-npm outage. When the cause is in the code, fix it on `main`: the next passing push run tries again.
-npm never takes a second publish of one version. Leave a broken version as it is.
+npm outage. When the cause is in the code, fix it on `main`, and the next passing push run tries
+again. Its `host-release` attaches the host only when the run is on the tagged commit (see
+[release fails](#release-fails)). npm never takes a second publish of one version. Leave a broken
+version as it is.
 
 ### release fails
 
@@ -96,8 +98,8 @@ has at `<version>`, and publishes the rest. The next passing push run does the s
   the glibc version the binary needs. Find that update in the commits since the last release, such
   as a bump in `Cargo.lock` or `rust-toolchain.toml`. Undo or replace the update on `main`.
 - **On a re-run, the job reports that the release's files disagree.** The release holds both files,
-  and they do not match each other. The files stay as they are, so deploys keep failing the check
-  rather than run an unverified binary.
+  and they do not match each other. The job leaves the files as they are, so deploys keep failing
+  the check instead of running an unverified binary.
 
   > **CAUTION:** while the files are deleted, every deploy that fetches this version fails. Delete
   > them only when they are broken, such as when a deploy's `sha256sum -c SHA256SUMS` fails.

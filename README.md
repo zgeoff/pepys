@@ -47,8 +47,9 @@ bun run test
   the shared checks: the audit, the branch's commit messages and local paths, the workflow lint, the
   test timeouts and the dependency gates. The scripts that CI runs are listed in
   [`.github/ci.yml`](.github/ci.yml). For what each one does, see the Commands section of
-  [AGENTS.md](./AGENTS.md). The e2e lanes, the release build of the host and the model API tests run
-  on each merge to `main`, not on a pull request.
+  [AGENTS.md](./AGENTS.md). The e2e lanes and the release build of the host run on each merge to
+  `main`, not on a pull request. The model API tests run on the daily run, and on a pull request
+  that changes the version of `@anthropic-ai/claude-agent-sdk` in `bun.lock`.
 - `bun run format` writes the formatting, and `bun run format:check` verifies it.
 
 ## Layout
