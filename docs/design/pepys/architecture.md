@@ -1,6 +1,6 @@
 # Architecture
 
-- **Status:** partly built. The sampled run and its model-call ceiling are built. The promotion
+- **Status:** partly built. The sampled run and its limit on model calls are built. The promotion
   runner, the gate, the scorers and `pepys up enrich` are not, and the champion and challenger
   contract exists only as types.
 
@@ -99,10 +99,11 @@ model call costs money. A scope is the unit that a job's work belongs to, such a
 a pull request. A hash of the scope ID puts each scope in one of 100 buckets, numbered 0 to 99. The
 challenger's version file lists the buckets it runs on and the most model calls the run may make.
 Before its first call, enrichment refuses a run that would make more. The owner widens the sample
-with `pepys sample enrich <job>`, and promotion covers the remaining scopes. The ceiling limits only
-a sampled run: promotion widens the run to every scope with no ceiling, so an unattended promotion
-can make any number of model calls. When you build the promotion runner, decide whether a promotion
-takes a ceiling of its own.
+with `pepys sample enrich <job>`, and promotion covers the remaining scopes.
+
+The limit on model calls applies only to a sampled run. Promotion widens the run to every scope with
+no limit, so an unattended promotion can make any number of model calls. When you build the
+promotion runner, decide whether a promotion takes a limit of its own.
 
 The bucket list sits outside the version hash, so widening the sample keeps the facts that the
 challenger has written. A replay never reruns a job, because it reads the job's stored facts.
