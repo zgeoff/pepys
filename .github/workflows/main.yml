@@ -1,0 +1,341 @@
+# Each merge, a daily run and a dispatch run the same checks and the slow tests. On a push, the
+# release jobs then ship the commit that the run tested, once every test job passed or was skipped:
+# release-please opens or updates the release PR and tags a merged one, the publish job sends each
+# package version that npm lacks from tarballs that the pack job made, and the host-release job
+# attaches the host build that this run stored. A dispatch on a branch runs the tests only.
+name: Main # repo sync and audit-fix find the workflow by this name
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+    inputs:
+      tests:
+        description:
+          Space-separated slow-test job names to run; empty runs every test but the daily ones
+        type: string
+        required: false
+        default: ''
+
+# Pushes queue in one group and are never cancelled. The schedule and each dispatch get a group of
+# their own, so neither replaces a waiting push run.
+concurrency:
+  group:
+    ${{ github.event_name == 'push' && 'main-run-push' || format('main-run-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  pick-tests:
+    permissions:
+      contents: read
+      actions: read # reads past runs to find the base
+    uses: zgeoff/tools/.github/workflows/pick-tests.yml@7664a868fab07d6d559da05822d89b360bfe2acf # main
+    with:
+      only: ${{ inputs.tests }}
+
+  checks:
+    uses: zgeoff/tools/.github/workflows/checks.yml@7664a868fab07d6d559da05822d89b360bfe2acf # main
+
+  # The same job as in pr.yml, with no path gate, so every run tests the whole Rust workspace. The
+  # build cache saves here, on main, and a dispatch on a branch only restores it.
+  # chex-allow main-run-shape: a fast check that runs beside checks, not a slow test that pick-tests picks
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # rustup reads the channel and components from rust-toolchain.toml
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Restore the build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install the cargo tools
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.148,cargo-deny@0.20.2,cargo-shear@1.14.0
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Unused dependencies
+        run: cargo shear
+      - name: Advisories, licenses and sources
+        run: cargo deny --locked check
+      - name: Tests
+        run: cargo nextest run --workspace --locked --profile ci --no-tests=pass
+      # nextest skips doctests, so they run on their own after it
+      - name: Doctests
+        run: cargo test --workspace --doc --locked
+
+  # The same job as in pr.yml: it runs the model API lane when the commit changes the Agent SDK
+  # releases that bun.lock holds. The daily run of model-api covers the rest.
+  # chex-allow main-run-shape: a fast check that runs beside checks, not a slow test that pick-tests picks
+  agent-sdk-bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      # the script imports nothing, so the job skips the install
+      - name: Compare the Agent SDK releases
+        id: compare
+        run: bun run --silent ci:agent-sdk-bump
+      # rustup reads the channel and components from rust-toolchain.toml
+      - name: Install the pinned toolchain
+        if: ${{ steps.compare.outputs.bumped == 'true' }}
+        run: rustup toolchain install
+      - name: Install cargo-nextest
+        if: ${{ steps.compare.outputs.bumped == 'true' }}
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.148
+      - name: Model API tests
+        if: ${{ steps.compare.outputs.bumped == 'true' }}
+        run: cargo nextest run --workspace --locked --profile model-api --no-tests=pass
+
+  # The host and the consumers are built in steps of their own, outside the lane's per-test limit.
+  # Any change can break the GitHub pull request path, so the test is `always` in .github/ci.yml.
+  e2e:
+    needs: [pick-tests, checks, rust]
+    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['e2e'] }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # rustup reads the channel and components from rust-toolchain.toml
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Restore the build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Install zig
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: 0.16.0
+      - name: Install wasm-tools and nextest
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: wasm-tools@1.262.0,cargo-nextest@0.9.148
+      - name: Export the zig and wasm-tools paths
+        run: bun run ci:tool-paths
+      - name: Build the host
+        run: cargo build --bin pepys --locked
+      - name: Build the consumers
+        run: bun run consumers:build
+      - name: End-to-end tests
+        run: bun run test:e2e
+      # the Rust lane starts a stack of its own, so the Bun lane's stack is gone by then
+      - name: Rust end-to-end tests
+        run: bun run test:e2e:rust
+
+  # The release build of the host, stored under the commit SHA. host-release attaches this build
+  # and never builds the host again. The `always` entry in .github/ci.yml means every passed run
+  # has one. Fourteen days of retention covers a rerun and deletes a build that no release took.
+  host-build:
+    needs: [pick-tests, checks, rust]
+    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['host-build'] }}
+    # the binary links the glibc of the runner that builds it, so the oldest supported ubuntu
+    # image gives the oldest glibc a deploy may run, 2.35
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    outputs:
+      sha256: ${{ steps.asset.outputs.sha256 }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # rustup reads the channel and components from rust-toolchain.toml
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Build the host
+        run: cargo build --release --locked -p pepys-host --bin pepys
+      - name: Write the asset and SHA256SUMS
+        id: asset
+        env:
+          PEPYS_HOST_BINARY: target/release/pepys
+          PEPYS_HOST_DIST_DIR: ${{ runner.temp }}/pepys-host
+        run: bun run --silent ci:write-host-asset
+      - name: Check the asset
+        env:
+          PEPYS_HOST_BINARY: target/release/pepys
+          PEPYS_HOST_DIST_DIR: ${{ runner.temp }}/pepys-host
+        run: bun run --silent ci:check-host-asset
+      # the same check a deploy runs on the files it downloads
+      - name: Check SHA256SUMS with sha256sum
+        working-directory: ${{ runner.temp }}/pepys-host
+        run: sha256sum -c SHA256SUMS
+      - name: Store the host
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pepys-host-${{ github.sha }}
+          path: ${{ runner.temp }}/pepys-host
+          if-no-files-found: error
+          retention-days: 14
+
+  # The real model API tests spend money, so they run on the daily run, or when a dispatch names
+  # them: `gh workflow run main.yml --ref <branch> -f tests=model-api`.
+  model-api:
+    needs: [pick-tests, checks, rust]
+    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['model-api'] }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # rustup reads the channel and components from rust-toolchain.toml
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.148
+      - name: Model API tests
+        run: cargo nextest run --workspace --locked --profile model-api --no-tests=pass
+
+  # Packs each public package with no credential, so a package's code never shares a runner with
+  # one, and installs the tarballs outside the repo. The publish job sends these tarballs, after it
+  # checks their digests.
+  # chex-allow main-run-shape: the release packs every run, so no slow-tests entry skips it
+  pack:
+    needs: [pick-tests, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LEFTHOOK: '0'
+    outputs:
+      packed: ${{ steps.pack.outputs.packed }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - name: Install
+        run: bun install --frozen-lockfile
+      # the runner context is not available in a job's env, so each step sets the folder
+      - name: Pack the packages
+        id: pack
+        env:
+          PEPYS_PACK_DIR: ${{ runner.temp }}/pepys-packages
+        run: bun run --silent ci:pack-packages
+      - name: Install the tarballs outside the repo
+        env:
+          PEPYS_PACK_DIR: ${{ runner.temp }}/pepys-packages
+        run: bun run --silent check:outside-install
+      - name: Store the tarballs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-tarballs
+          path: ${{ runner.temp }}/pepys-packages
+          if-no-files-found: error
+          retention-days: 7
+
+  # Runs on a push only, after every test job succeeded or was skipped, so it ships the commit
+  # that the run tested. release-please opens or updates the release PR on every passed run, and
+  # tags a release PR that has merged.
+  release:
+    needs: [pick-tests, checks, rust, agent-sdk-bump, e2e, host-build, model-api, pack]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') }}
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: zgeoff/tools/.github/workflows/release-please.yml@7664a868fab07d6d559da05822d89b360bfe2acf # main
+    with:
+      app-id: ${{ vars.RELEASE_APP_ID }}
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  # Sends each package version that npm lacks, from the tarballs that this run packed. A failed
+  # publish fails the run, and the next passed push run tries again.
+  publish:
+    needs: [release, pack]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && needs.release.result == 'success' &&
+      needs.pack.result == 'success' }}
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      id-token: write
+    uses: zgeoff/tools/.github/workflows/npm-publish.yml@7664a868fab07d6d559da05822d89b360bfe2acf # main
+    with:
+      artifact: npm-tarballs
+      packed: ${{ needs.pack.outputs.packed }}
+
+  # Attaches the host that this run built to the GitHub release that release-please just made.
+  # Nothing builds the host again: a missing stored build fails the job.
+  host-release:
+    needs: [release, host-build]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && needs.release.result == 'success' &&
+      needs.release.outputs.releases_created == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Fetch the stored host
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pepys-host-${{ github.sha }}
+          path: ${{ runner.temp }}/pepys-host
+      - name: Attach the host to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+          PEPYS_HOST_SHA256: ${{ needs.host-build.outputs.sha256 }}
+          PEPYS_HOST_DIST_DIR: ${{ runner.temp }}/pepys-host
+        run: bun run --silent ci:publish-host-release

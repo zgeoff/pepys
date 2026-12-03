@@ -198,6 +198,8 @@ export const ignoredPaths = [
   'socket.yml',
   'review.json',
   'renovate.json',
+  'release-please-config.json',
+  '.release-please-manifest.json',
   'deny.toml',
   'rustfmt.toml',
   '.config/**',
@@ -207,7 +209,7 @@ export const ignoredPaths = [
   '.github/**',
 
   // the repo scripts other than the verify CLI
-  'scripts/{agent-sdk-bump,checks,e2e,outside-install,pr-title,release,test-leftovers,test-utils,utils,verify-gate}/**',
+  'scripts/{agent-sdk-bump,ci-settings,e2e,outside-install,pr-title,release,test-leftovers,test-utils,utils,verify-gate}/**',
   'scripts/*.{ts,sh}',
 
   // 3. The files a dependency bump or a release changes: each package's version, the catalog, the
