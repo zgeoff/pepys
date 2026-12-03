@@ -157,7 +157,8 @@ jobs:
 
   # The release build of the host, stored under the commit SHA. host-release attaches this build
   # and never builds the host again. The `always` entry in .github/ci.yml means every passed run
-  # has one. Fourteen days of retention covers a rerun and deletes a build that no release took.
+  # has one. Fourteen days of retention covers a rerun and deletes a build that no release took. A rerun of
+  # the whole run replaces the stored build, so `overwrite` stays on.
   host-build:
     needs: [pick-tests, checks, rust]
     if: ${{ fromJSON(needs.pick-tests.outputs.runs)['host-build'] }}
@@ -204,6 +205,7 @@ jobs:
           name: pepys-host-${{ github.sha }}
           path: ${{ runner.temp }}/pepys-host
           if-no-files-found: error
+          overwrite: true
           retention-days: 14
 
   # The real model API tests spend money, so they run on the daily run, or when a dispatch names
@@ -267,6 +269,7 @@ jobs:
           name: npm-tarballs
           path: ${{ runner.temp }}/pepys-packages
           if-no-files-found: error
+          overwrite: true
           retention-days: 7
 
   # Runs on a push only, after every test job succeeded or was skipped, so it ships the commit
@@ -305,15 +308,19 @@ jobs:
       artifact: npm-tarballs
       packed: ${{ needs.pack.outputs.packed }}
 
-  # Attaches the host that this run built to the GitHub release that release-please just made.
+  # Attaches the host that this run built to the GitHub release of the version in the manifest, when
+  # the tag of that release names this commit. It runs when release failed too, because
+  # release-please can make the release and then fail, and a rerun reports no new release: the
+  # script finds the release by its tag. It attaches nothing on a run whose commit is not tagged.
   # Nothing builds the host again: a missing stored build fails the job.
   host-release:
     needs: [release, host-build]
     if: >-
-      ${{ !cancelled() && github.event_name == 'push' && needs.release.result == 'success' &&
-      needs.release.outputs.releases_created == 'true' }}
+      ${{ !cancelled() && github.event_name == 'push' && needs.host-build.result == 'success' &&
+      contains(fromJSON('["success","failure"]'), needs.release.result) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: release
     permissions:
       contents: write
     steps:
@@ -335,7 +342,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+          PEPYS_RELEASE_MANIFEST: ${{ github.workspace }}/.release-please-manifest.json
           PEPYS_HOST_SHA256: ${{ needs.host-build.outputs.sha256 }}
           PEPYS_HOST_DIST_DIR: ${{ runner.temp }}/pepys-host
         run: bun run --silent ci:publish-host-release

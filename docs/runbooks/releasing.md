@@ -67,6 +67,12 @@ npm never takes a second publish of one version. Leave a broken version as it is
 
 ### release fails
 
+`host-release` still runs when `release` fails, because release-please can make the GitHub release
+and then fail while it updates the release pull request. It finds the release by the tag of the
+version in `.release-please-manifest.json`, and attaches the host when that tag names the commit of
+the run. Re-run the whole run, not a later one: a later commit is not the tagged commit, so its
+`host-release` attaches nothing.
+
 When the run failed before the tag, merge nothing more into the release pull request, and re-run the
 job. When release-please reports an untagged release whose merge commit it cannot tag, follow the
 steps that the job prints.

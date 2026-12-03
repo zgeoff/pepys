@@ -1,6 +1,6 @@
-// Attaches the host asset and SHA256SUMS in PEPYS_HOST_DIST_DIR to the GitHub release that
-// release-please made for RELEASE_TAG. It uploads only the build that the run stored, whose digest
-// is PEPYS_HOST_SHA256, and never changes a release that holds both files: it checks they agree.
+// Attaches the host asset and SHA256SUMS in PEPYS_HOST_DIST_DIR to the GitHub release of the version
+// in the manifest at PEPYS_RELEASE_MANIFEST, when its tag names GITHUB_SHA. Any other run attaches
+// nothing and passes. It never changes a release that holds both files: it checks they agree.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,21 +11,29 @@ import { pickReleaseStep } from './pick-release-step.ts';
 import type { Release } from './pick-release-step.ts';
 import { readSHA256 } from './read-sha256.ts';
 
-const tag = process.env['RELEASE_TAG'];
+const manifestPath = process.env['PEPYS_RELEASE_MANIFEST'];
+const commitSHA = process.env['GITHUB_SHA'];
 const distDirectory = process.env['PEPYS_HOST_DIST_DIR'];
 const expectedSHA256 = process.env['PEPYS_HOST_SHA256'];
 
 if (
-  tag === undefined ||
-  tag === '' ||
+  manifestPath === undefined ||
+  manifestPath === '' ||
+  commitSHA === undefined ||
+  commitSHA === '' ||
   distDirectory === undefined ||
   distDirectory === '' ||
   expectedSHA256 === undefined ||
   expectedSHA256 === ''
 ) {
-  console.error('needs RELEASE_TAG, PEPYS_HOST_DIST_DIR and PEPYS_HOST_SHA256 set');
+  console.error(
+    'needs PEPYS_RELEASE_MANIFEST, GITHUB_SHA, PEPYS_HOST_DIST_DIR and PEPYS_HOST_SHA256 set',
+  );
+
   process.exit(1);
 }
+
+const tag = await readTag(manifestPath);
 
 const assetPath = join(distDirectory, HOST_ASSET_NAME);
 const sumsPath = join(distDirectory, SUMS_FILE_NAME);
@@ -55,8 +63,20 @@ const releasesJSON = await runGH(['api', '--paginate', '--slurp', 'repos/{owner}
 const step = pickReleaseStep(parseReleases(releasesJSON), tag);
 
 if (step.kind === 'missing') {
-  console.error(`release-please made no published release of ${tag}, so the host has no release`);
-  process.exit(1);
+  console.log(`release-please made no published release of ${tag}, so there is no host to attach`);
+  process.exit(0);
+}
+
+const tagCommitOutput = await runGH(['api', `repos/{owner}/{repo}/commits/${tag}`, '--jq', '.sha']);
+
+const tagCommit = tagCommitOutput.trim();
+
+if (tagCommit !== commitSHA) {
+  console.log(
+    `the release ${tag} names ${tagCommit}, not the commit ${commitSHA} that this run built`,
+  );
+
+  process.exit(0);
 }
 
 if (step.kind === 'check') {
@@ -80,6 +100,18 @@ const replaceFlags = step.replace ? ['--clobber'] : [];
 await runGH(['release', 'upload', tag, assetPath, sumsPath, ...replaceFlags]);
 
 console.log(`attached ${HOST_ASSET_NAME} and ${SUMS_FILE_NAME} to ${tag}`);
+
+async function readTag(path: string): Promise<string> {
+  const manifest: unknown = await Bun.file(path).json();
+
+  const version = isRecord(manifest) ? manifest['.'] : undefined;
+
+  if (typeof version !== 'string' || version === '') {
+    throw new TypeError(`${path} holds no version under "."`);
+  }
+
+  return `v${version}`;
+}
 
 async function readPublishedProblems(releaseTag: string): Promise<string[]> {
   const directory = await mkdtemp(join(tmpdir(), 'pepys-published-'));

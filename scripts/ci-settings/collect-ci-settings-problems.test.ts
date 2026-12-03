@@ -90,6 +90,49 @@ test('it names a release job that does not need every test job', () => {
   ]);
 });
 
+test.each([
+  {
+    title: 'a schedule alternative',
+    condition: "github.event_name == 'push' || github.event_name == 'schedule'",
+  },
+  { title: 'a schedule comparison', condition: "github.event_name == 'schedule'" },
+  { title: 'a negated push comparison', condition: "github.event_name != 'push'" },
+  { title: 'no event comparison', condition: '!cancelled()' },
+])('it names a release job whose condition holds $title', (row) => {
+  const ctx = setupTest();
+
+  ctx.jobs.release.if = row.condition;
+
+  expect(collectCiSettingsProblems(ctx.input)).toStrictEqual([
+    'main.yml release job release does not run on a push only',
+  ]);
+});
+
+test('it does not count a test job that another test job waits for', () => {
+  const ctx = setupTest();
+  const jobs: Record<string, unknown> = ctx.jobs;
+
+  jobs['pack'] = { needs: ['pick-tests', 'checks', 'e2e'] };
+  ctx.jobs.release.needs = ['pick-tests', 'checks', 'pack'];
+
+  expect(collectCiSettingsProblems(ctx.input)).toStrictEqual([
+    'main.yml release job release does not need e2e',
+    'main.yml release job publish does not need e2e',
+  ]);
+});
+
+test('it names a job that runs on every event with no picker condition', () => {
+  const ctx = setupTest();
+  const jobs: Record<string, unknown> = ctx.jobs;
+
+  jobs['image'] = { needs: ['pick-tests', 'checks'] };
+  ctx.jobs.release.needs = ['pick-tests', 'checks', 'e2e', 'image'];
+
+  expect(collectCiSettingsProblems(ctx.input)).toStrictEqual([
+    'main.yml job image has no picker condition, so it runs on every Main event; give it a slow-tests entry and a pick-tests condition',
+  ]);
+});
+
 test('it counts a job that a release job reaches through another release job', () => {
   const ctx = setupTest();
 

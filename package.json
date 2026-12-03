@@ -68,6 +68,7 @@
   "type": "module",
   "scripts": {
     "audit": "bun audit --ignore=GHSA-c859-jr93-m5j4 --ignore=GHSA-g3hv-75wg-m249 --ignore=GHSA-ghv9-86vm-4v8m",
+    "check:test-layout": "chex test-layout",
     "check:outside-install": "bun scripts/outside-install/run-outside-install.ts",
     "consumers:build": "pepys build scripts/stub-deployment.ts --out build/consumers && pepys build packages/cli/e2e/fixtures/e2e-deployment.ts --out build/e2e-consumers",
     "deadcode": "bash scripts/run-knip.sh",

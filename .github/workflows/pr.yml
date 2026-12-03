@@ -26,6 +26,9 @@ jobs:
         packages/ingest/src/fact-log/fixtures/**
         packages/ingest/src/blob-store/fixtures/**
         packages/source-github/src/generated/github-pull-request.sql
+        packages/api/src/test-utils/host-tables.json
+        packages/testing/src/ledger/ledger-journey.json
+        packages/testing/src/dock/dock-journey.json
         packages/kit/src/fact-envelope-cases.json
         packages/kit/src/links/link-check-cases.json
         packages/testing/src/scope-replace/scope-replace-cases.json
