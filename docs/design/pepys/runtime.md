@@ -1,8 +1,8 @@
 # Runtime
 
-- **Status:** partly built. The cloud repository runs Garage, s2-lite, ingest, and the host and the
-  API in one pod. Enrichment, compaction, the internal and admin ports and the admin commands are
-  not built.
+- **Status:** partly built. Garage, s2-lite and ingest run, and the host and the API run in one pod,
+  as the cloud repository declares them. Enrichment, compaction, the internal and admin ports and
+  the admin commands are not built.
 
 pepys runs as one k3s namespace, `pepys`, on the owner's geoff.cloud host. The owner's
 [cloud repository](https://github.com/zgeoff/cloud) declares every pepys workload in its Pulumi

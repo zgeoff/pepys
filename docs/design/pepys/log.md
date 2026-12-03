@@ -1,6 +1,6 @@
 # Log
 
-- **Status:** partly built. The built log is in
+- **Status:** partly built. For the built log, read
   [the fact log](../../architecture/ingest/fact-log.md). No service writes `facts.manual` or
   `facts.enrich.*` yet.
 

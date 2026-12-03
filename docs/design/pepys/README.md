@@ -1,11 +1,11 @@
 # pepys design
 
 Each part of pepys that is not fully built has one design doc in this folder, listed under
-[Design docs](#design-docs). The Status line of each doc says which part is built. For the part that
-is built, and for the terms these docs use, such as fact, consumer, scope, plug-in and deployment,
-read [the architecture overview](../../architecture/overview.md). Where a design here and an
-architecture doc differ about the built part, follow the architecture doc. Read the doc of a part
-before you design or build that part.
+[Design docs](#design-docs). To see which part of a design is built, read the Status line of its
+doc. For the part that is built, and for the terms these docs use, such as fact, consumer, scope,
+plug-in and deployment, read [the architecture overview](../../architecture/overview.md). Where a
+design here and an architecture doc differ about the built part, follow the architecture doc. Read
+the doc of a part before you design or build that part.
 
 The question pepys exists to answer is "what is waiting on me, across everything?". Every part below
 keeps the split that the built part keeps: facts are kept forever and never change, and everything

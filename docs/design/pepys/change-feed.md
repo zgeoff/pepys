@@ -1,6 +1,6 @@
 # Change feed
 
-- **Status:** partly built. Each consumer file writes its change log. Serving it over Durable
+- **Status:** partly built. Each consumer file holds its change log. Serving it over Durable
   Streams, generations, trimming and the live wake are not built.
 
 Clients read the change feed to learn which rows changed. Each consumer file holds a change log,

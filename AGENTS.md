@@ -27,7 +27,7 @@ When you write or edit a skill:
 
 1. Load the `skill-writing`, `cold-read` and `deslop` skills from your agent's own install. This
    repo keeps no copy of them.
-2. Do every step in the "Check it" section of the `skill-writing` skill. In its last step, you fill
+2. Do every step in the "Check it" section of the `skill-writing` skill. In its last step, fill in
    the `## Checks` section of the PR template.
 
 ## Repo structure
