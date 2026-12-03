@@ -234,7 +234,9 @@ test('it uploads nothing when the stored asset is not the build the job output',
   expect(result.exitCode).toBe(1);
   expect(result.stderr).toContain('the stored host asset has SHA-256');
 
-  await expect(Bun.file(join(ctx.directory, 'gh.log')).exists()).resolves.toBe(false);
+  const ghLogExists = await Bun.file(join(ctx.directory, 'gh.log')).exists();
+
+  expect(ghLogExists).toBe(false);
 });
 
 test('it leaves a release that holds both files, which agree, and passes', async () => {

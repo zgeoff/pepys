@@ -102,5 +102,7 @@ test('it writes the asset digest to GITHUB_OUTPUT', async () => {
 
   const digest = new Bun.CryptoHasher('sha256').update('a stand-in host binary\n').digest('hex');
 
-  await expect(Bun.file(outputFile).text()).resolves.toBe(`sha256=${digest}\n`);
+  const output = await Bun.file(outputFile).text();
+
+  expect(output).toBe(`sha256=${digest}\n`);
 });
