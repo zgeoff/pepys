@@ -15,8 +15,8 @@ A personal data hub for the owner's own data.
 
 pepys ingests data from pluggable sources as immutable facts, in a log on object storage with one
 stream per fact family. Consumers compiled to sandboxed WebAssembly turn the facts into queryable
-tables of entities and the links between them. pepys serves those tables through typed queries, MCP
-and change streams.
+tables of entities and the links between them. pepys serves those tables through typed queries and
+MCP.
 
 ## Packages
 

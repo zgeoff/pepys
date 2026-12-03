@@ -38,9 +38,6 @@ These outside systems appear in this design:
 - **The tailnet** is the owner's Tailscale network. The owner's PC and the k3s node are on it.
 - **The cloud repo** is the owner's repo that holds the cluster's Pulumi program and manifests.
 
-Two placeholders stand for the public route: `<public_origin>` is the value of
-`PEPYS_API_PUBLIC_URL`, such as `https://<public_host>`, and `<public_host>` is its host name.
-
 ## Decisions
 
 - **An agent session in an imp gets no token until a scope can name one plug-in.** A session reaches
@@ -198,31 +195,6 @@ build.
 - **Service tokens come from a callers file that the API reloads.** The API shares its pod with the
   host, so a revocation by rollout would stop the host. The file holds only digests, so a read of
   the API's Secret opens nothing.
-
-## Deployment of the public route
-
-These steps put the public route on the API as it is built now, with one listener, so do them before
-[Deploying the listeners](#deploying-the-listeners). Once the listeners are built, the public
-listener binds `PEPYS_API_PUBLIC_HOST`, and `PEPYS_API_HOST` binds the cluster listener. Make these
-changes in the cloud repo.
-
-1. Route `<public_host>` through the shared Cloudflare tunnel to the API's ClusterIP Service, with
-   the paths that [the public paths](../../runbooks/serving-mcp.md#1-route-the-public-paths) list.
-   Put the browser paths behind a Cloudflare Access application that admits only the owner. Keep the
-   request's `Host` unchanged in cloudflared. Expect: `/rpc/*` and every other path get the
-   tunnel's 404.
-2. Set `PEPYS_API_PUBLIC_URL` in the API's container of the StatefulSet pod. Set `PEPYS_API_HOST` to
-   `0.0.0.0`. Expect: the API logs
-   `api listening on http://0.0.0.0:<port>, serving /mcp at <public_origin>/mcp`.
-3. Mount a PersistentVolume with the `Retain` reclaim policy at `PEPYS_AUTH_DIR`, in the API's
-   container only.
-4. Add a NetworkPolicy rule that lets cloudflared reach the API's port.
-5. Add a public entry for `<public_host>` to the cloud repo's exposure registry. The registry lists
-   every public route and port of the owner's servers. Name the API's OAuth server as the route's
-   guard.
-6. Add each client, as [Add a client](../../runbooks/serving-mcp.md#3-add-a-client) says. Its steps
-   1 to 3 enroll the owner's passkey. Expect: an MCP client gets a 401, signs the owner in, and
-   reads a query.
 
 ## Out of scope
 
