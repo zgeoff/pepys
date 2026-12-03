@@ -1,5 +1,8 @@
 # Change feed
 
+- **Status:** partly built. Each consumer file writes its change log. Serving it over Durable
+  Streams, generations, trimming and the live wake are not built.
+
 Clients read the change feed to learn which rows changed. Each consumer file holds a change log,
 written in the same transaction as the batch it describes, and the API serves each change log over
 the read side of the Durable Streams protocol. A dashboard can then hold a live local copy of a

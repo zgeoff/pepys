@@ -1,5 +1,7 @@
 # Links
 
+- **Status:** not built.
+
 The `link` table, the link types a consumer declares, and the host's check of each link are built,
 as [entities and links](../../architecture/queries/entities-and-links.md) describes. This design
 adds what finds links no single source holds: the link extractors, links whose target is a reference

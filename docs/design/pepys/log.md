@@ -1,5 +1,9 @@
 # Log
 
+- **Status:** partly built. The built log is in
+  [the fact log](../../architecture/ingest/fact-log.md). No service writes `facts.manual` or
+  `facts.enrich.*` yet.
+
 The built log holds one stream per source fact family, and the `facts.cursors` stream of poller
 positions, as [the fact log](../../architecture/ingest/fact-log.md) describes. This design adds two
 kinds of stream, for manual assertions and for enrichment results, and the rules a poller follows

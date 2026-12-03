@@ -1,5 +1,9 @@
 # Storage
 
+- **Status:** partly built. Garage, the `facts` bucket and its daily backup run, as the cloud
+  repository declares them. The blobs, lake, modules and snapshots buckets, and a key for each
+  service, are not built.
+
 pepys keeps all durable state in one S3-compatible object store, Garage, running on the owner's k3s
 cluster on the geoff.cloud host. The log, the lake, consumer modules, store snapshots and
 attachments each live in their own bucket. Every other component holds only caches and projections,

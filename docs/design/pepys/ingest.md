@@ -1,5 +1,8 @@
 # Ingest
 
+- **Status:** partly built. The built ingest is in [ingest](../../architecture/ingest/ingest.md).
+  GitHub backfill, the Gmail source and blob writes are not built.
+
 The built ingest serves receive routes and pull timers, as
 [ingest](../../architecture/ingest/ingest.md) describes, and the GitHub source fills its live and
 recovery paths, as [the GitHub plug-in](../../architecture/plug-ins/github.md) describes. This

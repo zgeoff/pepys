@@ -1,5 +1,8 @@
 # Host
 
+- **Status:** partly built. The built host is in [the host](../../architecture/consumers/host.md).
+  The scope scheduler, the scan and blob reads, the commit socket and snapshots are not built.
+
 The built host runs one task per consumer, deploys versions with `up`, and applies fact-mode and
 scope-mode batches, as [the host](../../architecture/consumers/host.md) describes. This design adds
 a scheduler for scope consumers, versions that name the enrichment champions they read, more reads

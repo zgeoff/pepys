@@ -1,5 +1,9 @@
 # Architecture
 
+- **Status:** partly built. The sampled run and its model-call ceiling are built. The promotion
+  runner, the gate, the scorers and `pepys up enrich` are not, and the champion and challenger
+  contract exists only as types.
+
 Write each new pepys contract by the rules in this doc, so that two agents who implement it from its
 type alone build the same behaviour. A contract is a type or a command signature that one part of
 pepys declares and another part builds against. Send every call to an outside system through a port,

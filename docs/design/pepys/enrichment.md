@@ -1,5 +1,7 @@
 # Enrichment
 
+- **Status:** not built.
+
 Enrichment is the part of pepys that calls outside the process: git, a MIME parser, a model API, an
 embedding model. It runs as a TypeScript service on Bun, because its time goes to waiting on git,
 disks and networks. Every result returns to the log as a fact, so a replay reads the stored result

@@ -1,5 +1,8 @@
 # Entities
 
+- **Status:** partly built. Entity IDs, views, aliases and the hub flag are built. Consumers for the
+  other GitHub kinds, Gmail entities and people are not.
+
 Entity IDs, entity views, the shared `entity` view, its filter of deleted rows and the alias table
 of pull requests are built, as
 [entities and links](../../architecture/queries/entities-and-links.md) describes. This design adds

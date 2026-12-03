@@ -1,5 +1,7 @@
 # Search
 
+- **Status:** not built.
+
 pepys answers plain-text questions over the owner's data by running two searches and merging them.
 Full-text search finds exact terms, such as a ticket key, an error string or a commit SHA. Vector
 search over LEAF-IR embeddings finds text that means the same thing with different words. Reciprocal

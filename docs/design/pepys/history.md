@@ -1,5 +1,7 @@
 # History
 
+- **Status:** not built.
+
 pepys answers questions about the past from the same facts it keeps for the present. A transition
 table records how each field of each entity changed, and marks each step as exact or observed. The
 fact index holds every fact for an entity, so any past state of that entity can be rebuilt by

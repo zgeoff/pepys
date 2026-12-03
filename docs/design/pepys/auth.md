@@ -1,5 +1,7 @@
 # Auth
 
+- **Status:** not built.
+
 The API's OAuth 2.1 authorization server, the owner's passkey sign-in, the clients the owner adds,
 and the `read` scope on `/mcp` are built, as
 [the OAuth server](../../architecture/queries/oauth-server.md) describes. This design adds the

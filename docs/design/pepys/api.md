@@ -1,5 +1,7 @@
 # API
 
+- **Status:** not built.
+
 The built API serves `get_entity`, `neighbourhood` and each plug-in's queries as oRPC routes and MCP
 tools, reads the store, checks no token on `/rpc`, and checks an access token on `/mcp`, as
 [the API](../../architecture/queries/api.md) describes. This design adds the core writes, the search
