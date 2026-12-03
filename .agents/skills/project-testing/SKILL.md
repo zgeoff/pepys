@@ -21,10 +21,10 @@ metadata:
 ## Departures
 
 - For Bun, put a test that needs s2-lite or Garage in the `e2e/` folder of the package that owns the
-  code it tests. For Rust, put it in an `e2e` module. pepys runs no command for the
-  `<name>.docker.test.ts` files of the shared `testing` skill's "Slow tests" reference.
-  `bun run test` and `cargo nextest run` can't hold these tests either: s2-lite takes longer to
-  start from a fresh image than the `slow-timeout` of the default profile in
+  code it tests. For Rust, put it in an `e2e` module. Don't put it in the `<name>.docker.test.ts`
+  file that the shared `testing` skill's "Slow tests" reference asks for, because pepys runs no
+  command for such a file. `bun run test` and `cargo nextest run` can't hold these tests either:
+  s2-lite takes longer to start from a fresh image than the `slow-timeout` of the default profile in
   [`nextest.toml`](../../../.config/nextest.toml) and Bun's default test timeout allow.
 - Put the e2e tests of the `@pepys/ingest` adapters in
   [`packages/ingest/e2e/`](../../../packages/ingest/e2e), with a prefix from the `testing` skill's
