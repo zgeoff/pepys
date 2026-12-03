@@ -412,7 +412,7 @@ test('it imports nothing at run time that the kit does not depend on', async () 
   const dependencies = z.object({ dependencies: z.record(z.string(), z.string()) }).parse(manifest);
 
   const bundle = await Bun.build({
-    entrypoints: [new URL('../send.ts', import.meta.url).pathname],
+    entrypoints: [new URL('index.ts', import.meta.url).pathname],
     target: 'node',
     packages: 'external',
   });

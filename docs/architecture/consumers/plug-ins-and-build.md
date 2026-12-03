@@ -142,6 +142,11 @@ another folder gives another module, and so another version.
 
 ## Writing an entry file
 
+Name an entry file `<consumer-file>.consumer.ts`, where `<consumer-file>` is the consumer's name
+with each `_` changed to `-`: `github_pull_request` has the entry file
+`github-pull-request.consumer.ts`. The suffix marks a file that scriptc loads, and the lint rule
+that names a file for its export skips such a file.
+
 scriptc compiles a subset of TypeScript, and refuses a break of each rule below at its line:
 
 1. Import only files under the package's `src` folder, because the build copies nothing else. Type

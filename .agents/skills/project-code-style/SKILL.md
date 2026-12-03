@@ -15,11 +15,11 @@ metadata:
 
 - Export an `init` and an `update` from each consumer file that only pass their arguments to the
   generated functions in the consumer's boundary file, `src/generated/<consumer-file>-boundary.ts`.
-  This replaces the shared rule against such a wrapper, in
-  [Structure](../code-style/SKILL.md#structure). scriptc, the compiler that builds each consumer,
-  needs both declared in the consumer file, and refuses a re-export. For the rest of what scriptc
-  checks, read [Plug-ins and build](../../../docs/architecture/consumers/plug-ins-and-build.md). Put
-  the consumer's own logic in its other exports, such as `applyFact`.
+  This replaces the shared rule against such a wrapper, in the "Structure" section of the
+  `code-style` skill. scriptc, the compiler that builds each consumer, needs both declared in the
+  consumer file, and refuses a re-export. For the rest of what scriptc checks, read
+  [Plug-ins and build](../../../docs/architecture/consumers/plug-ins-and-build.md). Put the
+  consumer's own logic in its other exports, such as `applyFact`.
 
   ```ts
   export function init(): GithubRefModel {
@@ -64,7 +64,7 @@ packages/example/src/
   such as the generators that only `pepys build` calls, so that a plug-in that imports the main
   entry can't reach them. To add one:
   - list the subpath in `exports` in `package.json`;
-  - point the subpath at a file in `src/` with the subpath's name, such as `src/generators.ts` for
+  - point the subpath at `src/<subpath>/index.ts`, such as `src/generators/index.ts` for
     `@pepys/kit/generators`;
   - write only re-exports in that file. Leave the functions in their feature folders, and out of
     `src/index.ts`.
@@ -74,8 +74,10 @@ packages/example/src/
   These are the exceptions to a folder per feature:
   - its `defineConsumer` declaration in `src/<consumer-file>-consumer.ts`, such as
     [`github-pull-request-consumer.ts`](../../../packages/source-github/src/github-pull-request-consumer.ts);
-  - the consumer itself in `src/consumers/<consumer-file>.ts`, with its test beside it as
-    `<consumer-file>.test.ts`.
+  - the consumer itself in `src/consumers/<consumer-file>.consumer.ts`, with its test beside it as
+    `<consumer-file>.consumer.test.ts`. The `.consumer` suffix marks a file that scriptc loads and
+    whose exports it fixes (`init`, `update`, and `applyFact` or `applyScope`), so the file is not
+    named for an export.
 - Derive `<consumer-file>` from the name in the declaration, with each `_` changed to `-`, so
   `github_pull_request` becomes `github-pull-request`. Point the declaration's `entry` at the
   consumer file, with a URL relative to the declaration file. After you add a declaration, run
@@ -96,7 +98,7 @@ packages/example/src/
   of the input.
 - Import the types of the consumer's store rows and operations from
   `src/generated/<consumer-file>-boundary.ts`. Copy the shape of a consumer from
-  [`github-pull-request.ts`](../../../packages/source-github/src/consumers/github-pull-request.ts).
+  [`github-pull-request.consumer.ts`](../../../packages/source-github/src/consumers/github-pull-request.consumer.ts).
 
 ## IDs
 
@@ -111,8 +113,8 @@ packages/example/src/
     its `links`. Pass it the source's own identifier, a plain string, and it returns the branded
     entity ID: `toGithubPullRequestID('9001')` gives `github:pull_request:9001`.
   - For a kind with no such function, build the boundary file's `EntityID` with a type guard in the
-    consumer file, as `github-pull-request.ts` does. The guard only checks that the text is not
-    empty, so build the whole `<source>:<kind>:<id>` string yourself.
+    consumer file, as `github-pull-request.consumer.ts` does. The guard only checks that the text is
+    not empty, so build the whole `<source>:<kind>:<id>` string yourself.
 - Write an entity ID as `<source>:<kind>:<id>`, such as `github:pull_request:1874433021`, and brand
   the whole string. The source is a source's lowercase name, such as `github` or `gmail`, or
   `deployment` for an ID from the owner's own configuration. The last part is the source's own

@@ -1,6 +1,6 @@
 // The text of a plug-in file with one consumer that has one table. The file imports the kit and zod by
 // the URL each resolves to here, so it runs from a folder outside the repo. The consumer's entry sits at
-// `consumers/stub-tickets.ts` beside the file.
+// `consumers/stub-tickets.consumer.ts` beside the file.
 export function buildStubPluginSource(extraColumns: readonly string[]): string {
   const columns = ['id', ...extraColumns].map((name) =>
     name === 'id' ? `id: { kind: 'entityID' }` : `${name}: { kind: 'text' }`,
@@ -18,7 +18,7 @@ const family = defineFactFamily({
 
 const consumer = defineConsumer({
   name: 'stub_tickets',
-  entry: new URL('consumers/stub-tickets.ts', import.meta.url),
+  entry: new URL('consumers/stub-tickets.consumer.ts', import.meta.url),
   input: { mode: 'fact', streams: [family.stream] },
   tables: { ticket: defineTable({ columns: { ${columns.join(', ')} }, primaryKey: ['id'], indexes: [] }) },
   entityViews: [],

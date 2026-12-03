@@ -3,7 +3,7 @@ import { pullRequestFamily } from './families/pull-request-family.ts';
 
 export const githubPullRequestConsumer = defineConsumer({
   name: 'github_pull_request',
-  entry: new URL('consumers/github-pull-request.ts', import.meta.url),
+  entry: new URL('consumers/github-pull-request.consumer.ts', import.meta.url),
   input: { mode: 'fact', streams: [pullRequestFamily.stream] },
   tables: {
     github_pull_request: defineTable({

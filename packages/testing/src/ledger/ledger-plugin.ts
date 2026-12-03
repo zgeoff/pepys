@@ -49,7 +49,7 @@ const entryOf = defineLinkType({
 // each entry to the account.
 export const ledgerAccountConsumer = defineConsumer({
   name: 'ledger_account',
-  entry: new URL('consumers/ledger-account.ts', import.meta.url),
+  entry: new URL('consumers/ledger-account.consumer.ts', import.meta.url),
   input: { mode: 'scope', scopeKind: 'ledger:account', streams: [accountFamily.stream] },
   tables: {
     ledger_account: defineTable({

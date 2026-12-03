@@ -1,6 +1,6 @@
 {
   "name": "@pepys/kit",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "description": "Declare a pepys plug-in or deployment: fact families, sources, consumers, tables, links and queries",
   "license": "MIT",
   "repository": {
@@ -16,8 +16,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./generators": "./src/generators.ts",
-    "./send": "./src/send.ts",
+    "./generators": "./src/generators/index.ts",
+    "./send": "./src/send/index.ts",
     "./test-utils/*": "./src/test-utils/*.ts"
   },
   "publishConfig": {

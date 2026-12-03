@@ -68,7 +68,7 @@ const calledAt = defineLinkType({
 
 export const harbourVesselConsumer = defineConsumer({
   name: 'harbour_vessel',
-  entry: new URL('consumers/harbour-vessel.ts', import.meta.url),
+  entry: new URL('consumers/harbour-vessel.consumer.ts', import.meta.url),
   input: { mode: 'fact', streams: [vesselFamily.stream] },
   tables: {
     harbour_vessel: defineTable({
@@ -107,7 +107,7 @@ export const harbourVesselConsumer = defineConsumer({
 
 export const harbourVoyageConsumer = defineConsumer({
   name: 'harbour_voyage',
-  entry: new URL('consumers/harbour-voyage.ts', import.meta.url),
+  entry: new URL('consumers/harbour-voyage.consumer.ts', import.meta.url),
   input: { mode: 'fact', streams: [voyageFamily.stream] },
   tables: {
     harbour_voyage: defineTable({
