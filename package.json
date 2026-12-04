@@ -87,7 +87,6 @@
     "test:e2e:prepare": "cargo build --bin pepys --locked && bun run consumers:build",
     "ci:tool-paths": "bun scripts/e2e/write-tool-paths.ts",
     "ci:verify-gate": "bun scripts/verify-gate/run-verify-gate.ts",
-    "ci:agent-sdk-bump": "bun scripts/agent-sdk-bump/write-agent-sdk-bump.ts",
     "ci:pack-packages": "bun scripts/release/write-package-tarballs.ts",
     "ci:write-host-asset": "bun scripts/release/write-host-asset.ts",
     "ci:check-host-asset": "bun scripts/release/check-host-asset.ts",

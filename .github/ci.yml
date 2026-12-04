@@ -14,5 +14,3 @@ slow-tests:
   e2e: always
   # the release build of the host ships, so every passed run stores one
   host-build: always
-  # spends the model API, so it runs on the daily run or when a dispatch names it
-  model-api: daily

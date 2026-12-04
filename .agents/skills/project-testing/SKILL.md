@@ -163,14 +163,10 @@ To run them:
 
 ## Tests that call hosted models
 
-The `model-api` job in [`main.yml`](../../../.github/workflows/main.yml) runs
-`cargo nextest run --profile model-api` on the daily run, and the `agent-sdk-bump` job in
-[`pr.yml`](../../../.github/workflows/pr.yml) runs it on a pull request that changes the version of
-`@anthropic-ai/claude-agent-sdk` in `bun.lock`. A new SDK version can change the requests that reach
-the models. On a pull request that leaves that version as it is, the job skips the tests.
-
-To run a new `model_api::` test before merge, dispatch the main run on your branch:
-`gh workflow run main.yml --ref <your-branch> -f tests=model-api`.
+No CI job runs `cargo nextest run --profile model-api`, because the repo holds no `model_api` test.
+When you add the first one, add its job in the same pull request: a `daily` entry under `slow-tests`
+in [`.github/ci.yml`](../../../.github/ci.yml), and a job in
+[`main.yml`](../../../.github/workflows/main.yml) that runs the profile.
 
 ## Tests that call a live API
 
@@ -182,4 +178,4 @@ module `gmail_api`. They call no model, so keep them out of `model_api`. With th
 2. Add the module's test path to the paths that the `default-filter` of the default profile leaves
    out.
 3. Add a `daily` entry for the profile's job under `slow-tests` in
-   [`.github/ci.yml`](../../../.github/ci.yml), and a job in `main.yml` in the shape of `model-api`.
+   [`.github/ci.yml`](../../../.github/ci.yml), and a job in `main.yml` that runs the profile.

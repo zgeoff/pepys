@@ -1,5 +1,5 @@
 # repo-sync owns only the zgeoff/tools pins in this file, and keeps the jobs
-# written here, such as rust and agent-sdk-bump.
+# written here, such as rust.
 name: PR
 
 on:
@@ -77,42 +77,10 @@ jobs:
       - name: Doctests
         run: cargo test --workspace --doc --locked
 
-  # A pull request that changes the Agent SDK releases that bun.lock holds runs the model API
-  # lane, which spends the model API and so never runs on every pull request.
-  agent-sdk-bump:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .bun-version
-      # the script imports nothing, so the job skips the install
-      - name: Compare the Agent SDK releases
-        id: compare
-        run: bun run --silent ci:agent-sdk-bump
-      # rustup reads the channel and components from rust-toolchain.toml
-      - name: Install the pinned toolchain
-        if: ${{ steps.compare.outputs.bumped == 'true' }}
-        run: rustup toolchain install
-      - name: Install cargo-nextest
-        if: ${{ steps.compare.outputs.bumped == 'true' }}
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
-        with:
-          tool: cargo-nextest@0.9.148
-      - name: Model API tests
-        if: ${{ steps.compare.outputs.bumped == 'true' }}
-        run: cargo nextest run --workspace --locked --profile model-api --no-tests=pass
-
   # the one status the main ruleset requires, `pr / checks`: it runs even when a job it needs
   # failed, and passes only when every one of them succeeded or was skipped by its path gate
   pr:
-    needs: [checks, paths-changed, rust, agent-sdk-bump]
+    needs: [checks, paths-changed, rust]
     if: always()
     permissions:
       contents: read

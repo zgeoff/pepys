@@ -77,39 +77,6 @@ jobs:
       - name: Doctests
         run: cargo test --workspace --doc --locked
 
-  # The same job as in pr.yml: it runs the model API lane when the commit changes the Agent SDK
-  # releases that bun.lock holds. The daily run of model-api covers the rest.
-  # chex-allow main-run-shape: a fast check that runs beside checks, not a slow test that pick-tests picks
-  agent-sdk-bump:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .bun-version
-      # the script imports nothing, so the job skips the install
-      - name: Compare the Agent SDK releases
-        id: compare
-        run: bun run --silent ci:agent-sdk-bump
-      # rustup reads the channel and components from rust-toolchain.toml
-      - name: Install the pinned toolchain
-        if: ${{ steps.compare.outputs.bumped == 'true' }}
-        run: rustup toolchain install
-      - name: Install cargo-nextest
-        if: ${{ steps.compare.outputs.bumped == 'true' }}
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
-        with:
-          tool: cargo-nextest@0.9.148
-      - name: Model API tests
-        if: ${{ steps.compare.outputs.bumped == 'true' }}
-        run: cargo nextest run --workspace --locked --profile model-api --no-tests=pass
-
   # The host and the consumers are built in steps of their own, outside the lane's per-test limit.
   # Any change can break the GitHub pull request path, so the test is `always` in .github/ci.yml.
   e2e:
@@ -208,28 +175,6 @@ jobs:
           overwrite: true
           retention-days: 14
 
-  # The real model API tests spend money, so they run on the daily run, or when a dispatch names
-  # them: `gh workflow run main.yml --ref <branch> -f tests=model-api`.
-  model-api:
-    needs: [pick-tests, checks, rust]
-    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['model-api'] }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # rustup reads the channel and components from rust-toolchain.toml
-      - name: Install the pinned toolchain
-        run: rustup toolchain install
-      - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
-        with:
-          tool: cargo-nextest@0.9.148
-      - name: Model API tests
-        run: cargo nextest run --workspace --locked --profile model-api --no-tests=pass
-
   # Packs each public package with no credential, so a package's code never shares a runner with
   # one, and installs the tarballs outside the repo. The publish job sends these tarballs, after it
   # checks their digests.
@@ -276,7 +221,7 @@ jobs:
   # that the run tested. release-please opens or updates the release PR on every passed run, and
   # tags a release PR that has merged.
   release:
-    needs: [pick-tests, checks, rust, agent-sdk-bump, e2e, host-build, model-api, pack]
+    needs: [pick-tests, checks, rust, e2e, host-build, pack]
     if: >-
       ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled') }}
