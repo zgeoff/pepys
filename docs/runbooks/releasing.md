@@ -98,7 +98,7 @@ has at `<version>`, and publishes the rest. The next passing push run does the s
   the glibc version the binary needs. Find that update in the commits since the last release, such
   as a bump in `Cargo.lock` or `rust-toolchain.toml`. Undo or replace the update on `main`.
 - **A deploy's `sha256sum -c SHA256SUMS` fails on the release's files.** The job never changes a
-  file the release holds, so it leaves broken files in place.
+  file the release holds.
 
   > **CAUTION:** while the files are deleted, every deploy that fetches this version fails.
 
