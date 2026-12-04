@@ -7,12 +7,12 @@ export interface Release {
   assetNames: readonly string[];
 }
 
-// `missing`: release-please made no published release of the tag. `upload`: the release holds
-// neither file, or one of them, which the upload replaces. `check`: it holds both, and is never changed.
+// `missing`: release-please made no published release of the tag. `held`: the release holds both
+// files, and is never changed. `upload`: the names of the files it lacks.
 export type ReleaseStep =
   | { kind: 'missing' }
-  | { kind: 'upload'; replace: boolean }
-  | { kind: 'check' };
+  | { kind: 'held' }
+  | { kind: 'upload'; names: readonly string[] };
 
 // Picks what a run of the host job does with the release that release-please made for its tag.
 export function pickReleaseStep(releases: readonly Release[], tag: string): ReleaseStep {
@@ -22,13 +22,13 @@ export function pickReleaseStep(releases: readonly Release[], tag: string): Rele
     return { kind: 'missing' };
   }
 
-  const held = [HOST_ASSET_NAME, SUMS_FILE_NAME].filter((name) =>
-    published.assetNames.includes(name),
+  const lacking = [HOST_ASSET_NAME, SUMS_FILE_NAME].filter(
+    (name) => !published.assetNames.includes(name),
   );
 
-  if (held.length === 2) {
-    return { kind: 'check' };
+  if (lacking.length === 0) {
+    return { kind: 'held' };
   }
 
-  return { kind: 'upload', replace: held.length === 1 };
+  return { kind: 'upload', names: lacking };
 }

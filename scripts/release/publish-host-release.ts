@@ -1,8 +1,6 @@
-// Attaches the host asset and SHA256SUMS in PEPYS_HOST_DIST_DIR to the GitHub release of the version
-// in the manifest at PEPYS_RELEASE_MANIFEST, when its tag names GITHUB_SHA. Any other run attaches
-// nothing and passes. It never changes a release that holds both files: it checks they agree.
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+// Attaches each of the host asset and SHA256SUMS in PEPYS_HOST_DIST_DIR that the release of the
+// manifest's version lacks, when GITHUB_SHA holds the tagged commit. Run it in a checkout with both
+// commits. Any other run attaches nothing and passes.
 import { join } from 'node:path';
 import { isRecord } from '../utils/is-record.ts';
 import { collectSumsProblems } from './collect-sums-problems.ts';
@@ -67,39 +65,25 @@ if (step.kind === 'missing') {
   process.exit(0);
 }
 
+if (step.kind === 'held') {
+  console.log(`the release ${tag} holds the host already`);
+  process.exit(0);
+}
+
 const tagCommitOutput = await runGH(['api', `repos/{owner}/{repo}/commits/${tag}`, '--jq', '.sha']);
 
 const tagCommit = tagCommitOutput.trim();
 
-if (tagCommit !== commitSHA) {
-  console.log(
-    `the release ${tag} names ${tagCommit}, not the commit ${commitSHA} that this run built`,
-  );
-
+// Merges that land together test only the last of them, so the run of the tagged commit may never
+// come. A later run holds the tagged commit and attaches instead.
+if (!(await probeAncestor(tagCommit, commitSHA))) {
+  console.log(`the release ${tag} names ${tagCommit}, which the commit ${commitSHA} does not hold`);
   process.exit(0);
 }
 
-if (step.kind === 'check') {
-  const problems = await readPublishedProblems(tag);
+await runGH(['release', 'upload', tag, ...step.names.map((name) => join(distDirectory, name))]);
 
-  for (const problem of problems) {
-    console.error(problem);
-  }
-
-  if (problems.length > 0) {
-    console.error(`the published release ${tag} has files that disagree; delete them, then rerun`);
-    process.exit(1);
-  }
-
-  console.log(`the release ${tag} holds the host already, and its files agree`);
-  process.exit(0);
-}
-
-const replaceFlags = step.replace ? ['--clobber'] : [];
-
-await runGH(['release', 'upload', tag, assetPath, sumsPath, ...replaceFlags]);
-
-console.log(`attached ${HOST_ASSET_NAME} and ${SUMS_FILE_NAME} to ${tag}`);
+console.log(`attached ${step.names.join(' and ')} to ${tag}`);
 
 async function readTag(path: string): Promise<string> {
   const manifest: unknown = await Bun.file(path).json();
@@ -113,36 +97,22 @@ async function readTag(path: string): Promise<string> {
   return `v${version}`;
 }
 
-async function readPublishedProblems(releaseTag: string): Promise<string[]> {
-  const directory = await mkdtemp(join(tmpdir(), 'pepys-published-'));
+// `git merge-base --is-ancestor` exits 0 when the first commit is an ancestor of the second, or the
+// same commit, and 1 when it is not.
+async function probeAncestor(ancestor: string, descendant: string): Promise<boolean> {
+  const child = Bun.spawn(['git', 'merge-base', '--is-ancestor', ancestor, descendant], {
+    stdout: 'ignore',
+    stderr: 'inherit',
+  });
 
-  try {
-    // a failed download stops the run here, so only files that arrived are judged
-    await runGH([
-      'release',
-      'download',
-      releaseTag,
-      '--dir',
-      directory,
-      '--pattern',
-      HOST_ASSET_NAME,
-      '--pattern',
-      SUMS_FILE_NAME,
-    ]);
+  const exitCode = await child.exited;
 
-    const sumsFile = Bun.file(join(directory, SUMS_FILE_NAME));
-    const asset = join(directory, HOST_ASSET_NAME);
-
-    const hasSums = await sumsFile.exists();
-    const hasAsset = await Bun.file(asset).exists();
-
-    const sumsText = hasSums ? await sumsFile.text() : null;
-    const assetSHA256 = hasAsset ? await readSHA256(asset) : null;
-
-    return collectSumsProblems(sumsText, assetSHA256);
-  } finally {
-    await rm(directory, { recursive: true, force: true });
+  if (exitCode !== 0 && exitCode !== 1) {
+    console.error(`git merge-base exited with ${exitCode}`);
+    process.exit(1);
   }
+
+  return exitCode === 0;
 }
 
 async function runGH(args: string[]): Promise<string> {

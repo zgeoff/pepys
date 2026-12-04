@@ -63,7 +63,7 @@ while the other succeeds. A version can then reach npm with no binary, or GitHub
 To re-run a job, open the workflow run in GitHub Actions, and re-run the failed job. A re-run uses
 the same commit and the same stored builds, so it fixes only a cause outside the repo, such as an
 npm outage. When the cause is in the code, fix it on `main`, and the next passing push run tries
-again. Its `host-release` attaches the host only when the run is on the tagged commit (see
+again. Its `host-release` attaches the host when the release still lacks it (see
 [release fails](#release-fails)). npm never takes a second publish of one version. Leave a broken
 version as it is.
 
@@ -71,9 +71,9 @@ version as it is.
 
 `host-release` still runs when `release` fails, because release-please can make the GitHub release
 and then fail while it updates the release pull request. It finds the release by the tag of the
-version in `.release-please-manifest.json`, and attaches the host when that tag names the commit of
-the run. Re-run the whole run, not a later one: a later commit is not the tagged commit, so its
-`host-release` attaches nothing.
+version in `.release-please-manifest.json`. It attaches each host file the release lacks when the
+commit of the run holds the tagged commit, so a re-run or a later passing push run attaches the
+host.
 
 When the run failed before the tag, merge nothing more into the release pull request, and re-run the
 job. When release-please reports an untagged release whose merge commit it cannot tag, follow the
@@ -87,7 +87,7 @@ has at `<version>`, and publishes the rest. The next passing push run does the s
 ### host-release fails
 
 - **The job stopped during its upload.** The release then holds one of the two files, or none, and
-  no deploy can use it. Re-run the job. The re-run uploads both files again.
+  no deploy can use it. Re-run the job. The re-run uploads each file the release lacks.
 - **The job reports that the stored host asset has a different SHA-256.** The artifact of the run
   does not hold the build that `host-build` output. Re-run the whole main run, never a lone job.
 - **The job cannot find the stored host.** The artifact is kept for 14 days. Release the next
@@ -97,12 +97,9 @@ has at `<version>`, and publishes the rest. The next passing push run does the s
   (see [Fetch the host](./deploying.md#3-fetch-the-host)). A dependency or toolchain update raised
   the glibc version the binary needs. Find that update in the commits since the last release, such
   as a bump in `Cargo.lock` or `rust-toolchain.toml`. Undo or replace the update on `main`.
-- **On a re-run, the job reports that the release's files disagree.** The release holds both files,
-  and they do not match each other. The job leaves the files as they are, so deploys keep failing
-  the check instead of running an unverified binary.
+- **A deploy's `sha256sum -c SHA256SUMS` fails on the release's files.** The job never changes a
+  file the release holds, so it leaves broken files in place.
 
-  > **CAUTION:** while the files are deleted, every deploy that fetches this version fails. Delete
-  > them only when they are broken, such as when a deploy's `sha256sum -c SHA256SUMS` fails.
+  > **CAUTION:** while the files are deleted, every deploy that fetches this version fails.
 
-  To replace broken files, delete both assets from the GitHub release of the tag. Then re-run the
-  job.
+  Delete both assets from the GitHub release of the tag. Then re-run the job.

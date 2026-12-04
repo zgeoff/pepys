@@ -15,15 +15,15 @@ test.each([
   {
     title: 'uploads both files to a release that holds neither',
     releases: [{ id: 7, tagName: 'v1.0.0', isDraft: false, assetNames: ['notes.txt'] }],
-    step: { kind: 'upload', replace: false },
+    step: { kind: 'upload', names: ['pepys-host-linux-x64', 'SHA256SUMS'] },
   },
   {
-    title: 'uploads both files over a release that holds only one',
+    title: 'uploads only the file that a release lacks',
     releases: [{ id: 7, tagName: 'v1.0.0', isDraft: false, assetNames: ['SHA256SUMS'] }],
-    step: { kind: 'upload', replace: true },
+    step: { kind: 'upload', names: ['pepys-host-linux-x64'] },
   },
   {
-    title: 'checks a release that holds both files',
+    title: 'leaves a release that holds both files',
     releases: [
       {
         id: 7,
@@ -32,7 +32,7 @@ test.each([
         assetNames: ['pepys-host-linux-x64', 'SHA256SUMS'],
       },
     ],
-    step: { kind: 'check' },
+    step: { kind: 'held' },
   },
 ])('it $title', (row) => {
   expect(pickReleaseStep(row.releases, 'v1.0.0')).toStrictEqual(row.step);

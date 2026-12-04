@@ -22,6 +22,7 @@ are in your agent's own install. This repo's own skills are in `.agents/skills/`
 | `cold-read`            | checking a skill you wrote or changed, before its PR                                              |
 | `deslop`               | editing the prose of a skill you wrote or changed, before its PR                                  |
 | `ci-design`            | adding or changing a CI workflow, a required check, a package script CI runs, or a dependency pin |
+| `project-ci-design`    | the same, beside `ci-design` — pepys's departures from it                                         |
 
 When you write or edit a skill:
 

@@ -254,9 +254,10 @@ jobs:
       packed: ${{ needs.pack.outputs.packed }}
 
   # Attaches the host that this run built to the GitHub release of the version in the manifest, when
-  # the tag of that release names this commit. The script finds the release by its tag, so a rerun
-  # that reports no new release still attaches. It attaches nothing on a run whose commit is not
-  # tagged. Nothing builds the host again: a missing stored build fails the job.
+  # this commit holds the tagged commit and the release lacks the host files. Merges that land
+  # together run once, on the last of them, so the run that attaches may test a later commit than the
+  # tag. The script finds the release by its tag, so a rerun that reports no new release still
+  # attaches. Nothing builds the host again: a missing stored build fails the job.
   host-release:
     needs: [release, host-build]
     if: >-
@@ -268,9 +269,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      # the full history, so the script can tell whether this commit holds the tagged one
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
