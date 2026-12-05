@@ -15,11 +15,11 @@ permissions:
 jobs:
   # the shared checks, then the package scripts that .github/ci.yml lists
   checks:
-    uses: zgeoff/tools/.github/workflows/checks.yml@7352bcca3ae0467f535db396bca6212017d7201f # main
+    uses: zgeoff/tools/.github/workflows/checks.yml@b6da9f73071d85e6ce583d1f8cf9517783cdb8e0 # main
 
   # the path gate for the Rust job: a pull request that touches no Rust input skips it
   paths-changed:
-    uses: zgeoff/tools/.github/workflows/paths-changed.yml@7352bcca3ae0467f535db396bca6212017d7201f # main
+    uses: zgeoff/tools/.github/workflows/paths-changed.yml@b6da9f73071d85e6ce583d1f8cf9517783cdb8e0 # main
     with:
       paths: |
         crates/**
@@ -86,6 +86,6 @@ jobs:
       contents: read
       pull-requests: write
       actions: read
-    uses: zgeoff/tools/.github/workflows/pr-gate.yml@7352bcca3ae0467f535db396bca6212017d7201f # main
+    uses: zgeoff/tools/.github/workflows/pr-gate.yml@b6da9f73071d85e6ce583d1f8cf9517783cdb8e0 # main
     with:
       needs: ${{ toJSON(needs) }}
