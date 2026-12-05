@@ -42,6 +42,7 @@ export const corePaths = [
   'crates/host/**',
   'stack/**',
 
-  // the `local` app of the verify CLI, which starts the host and the stack that each journey drives
-  'scripts/verify/local/**',
+  // the `local` app of the verify CLI: the files that start the host and the stack that each
+  // journey drives
+  'scripts/verify/local/{control-contract,create-host-process,host-process-machine,run-local-stack,serve-control,write-service-token-file}.ts',
 ] as const;

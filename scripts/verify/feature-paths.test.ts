@@ -150,6 +150,9 @@ test.each([
   'scripts/verify/core-paths.ts',
   'scripts/verify/verify.ts',
   'scripts/verify/doctor/check-api.ts',
+  'scripts/verify/local/run-store-sqlite.ts',
+  'scripts/verify/local/pick-store-read.ts',
+  'scripts/verify/local/create-local-mcp-client.ts',
 ])('it flags only the first smoke feature for a change to the verify tool at %s', async (path) => {
   const ctx = await setupTest();
 
@@ -179,6 +182,16 @@ test('it leaves the manifest and the files of a new package unmapped', async () 
   expect(ctx.isIgnored('packages/new-thing/package.json')).toBeFalse();
   expect(ctx.collectFlagged('packages/new-thing/package.json')).toStrictEqual([]);
   expect(ctx.collectFlagged('packages/new-thing/src/index.ts')).toStrictEqual([]);
+});
+
+test.each([
+  'packages/new-thing/src/test-utils/make-thing.ts',
+  'research/new-spike/package.json',
+  'research/new-spike/run.ts',
+])('it does not ignore %s, so a new package or spike stays unmapped', async (path) => {
+  const ctx = await setupTest();
+
+  expect(ctx.isIgnored(path)).toBeFalse();
 });
 
 test('it places every package folder in a list', async () => {
@@ -266,5 +279,17 @@ test('it keeps no ignored glob that matches no tracked file', async () => {
 
   expect(
     globs.filter((glob) => !ctx.trackedPaths.some((path) => isGlobMatch(path, [glob]))),
+  ).toStrictEqual([]);
+});
+
+test('it leaves a package unplaced when a glob names its folder but matches none of its files', () => {
+  expect(
+    getUnplacedPackages(['packages/fir/src/run.ts'], ['packages/fir/src/missing.ts']),
+  ).toStrictEqual(['fir']);
+});
+
+test('it places a package when a glob that names its folder matches one of its files', () => {
+  expect(
+    getUnplacedPackages(['packages/fir/src/run.ts'], ['packages/{fir,spruce}/src/*.ts']),
   ).toStrictEqual([]);
 });

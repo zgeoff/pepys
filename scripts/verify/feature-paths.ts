@@ -74,8 +74,14 @@ export type FeatureName = keyof typeof ownPaths;
 
 // The verify tool: its CLI, commands, registry, path map and targets, and its doctor. They drive
 // and read the app and never shape it, so the first smoke journey alone checks a change to them.
-// The `local` app that starts the host is a core path.
-const verifyToolPaths = ['scripts/verify/*.ts', 'scripts/verify/doctor/**'] as const;
+// The files of the `local` app that start the host and the stack are core paths.
+const verifyToolPaths = [
+  'scripts/verify/*.ts',
+  'scripts/verify/doctor/**',
+
+  // the `local` app's readers: the MCP client and the SQLite driver of `db query`
+  'scripts/verify/local/{create-local-mcp-client,pick-store-read,run-store-sqlite}.ts',
+] as const;
 
 // The journeys that run for a change to the core paths or to any feature's files: a webhook's whole
 // path through ingest, the host and a read, and a host that stops and starts again. The first one
@@ -123,8 +129,9 @@ function getNamedPackages(glob: string): string[] {
   return alternatives.filter((alternative) => /^[\w.-]+$/u.test(alternative));
 }
 
-// Names each folder under `packages/` that no list places. Only a glob that spells out the package's
-// name in its folder part places it: `**/test-utils/**` and `packages/f*/**` never do.
+// Names each folder under `packages/` that no list places. A glob places a package only when its
+// folder part spells out the package's name, as `packages/fir/**` does, and it matches one of the
+// package's files: `**/test-utils/**` and `packages/f*/**` never place one.
 export function getUnplacedPackages(
   trackedFiles: readonly string[],
   placedGlobs: readonly string[] = [
@@ -134,8 +141,6 @@ export function getUnplacedPackages(
     ...ignoredPaths,
   ],
 ): string[] {
-  const placed = new Set(placedGlobs.flatMap((glob) => getNamedPackages(glob)));
-
   const names = new Set(
     trackedFiles.flatMap((path) => {
       const [folder, name] = path.split('/');
@@ -144,7 +149,17 @@ export function getUnplacedPackages(
     }),
   );
 
-  return [...names].filter((name) => !placed.has(name));
+  return [...names].filter((name) => {
+    const prefix = `packages/${name}/`;
+
+    const globs = placedGlobs
+      .filter((glob) => getNamedPackages(glob).includes(name))
+      .map((glob) => new Bun.Glob(glob));
+
+    return !trackedFiles.some(
+      (path) => path.startsWith(prefix) && globs.some((glob) => glob.match(path)),
+    );
+  });
 }
 
 // A path that one of these globs matches counts as no change, even where a feature's glob matches it
@@ -160,7 +175,7 @@ export const ignoredPaths = [
   '**/*.test.ts',
   'packages/cli/e2e/*.ts',
   'packages/ingest/e2e/**',
-  'research/**',
+  'research/{host-throughput,source-retention}/**',
 
   // 2. Build, lint, CI and editor wiring, which Bun never reads when it runs the source.
   '**/tsconfig*.json',
@@ -219,7 +234,7 @@ export const ignoredPaths = [
 
   // 5. Test doubles: helpers and the host's test modules, the stub deployment's dock plug-in, and
   //    the tests' mock network.
-  'packages/*/src/**/test-utils/**',
+  'packages/{api,cli,ingest,kit,source-github,source-telemetry,testing}/src/**/test-utils/**',
   'crates/host/src/{e2e,test_utils,blob_store/fixtures,fact_log/fixtures}.rs',
   'crates/host/src/{e2e,test_utils}/**',
   'packages/testing/src/dock/**',
