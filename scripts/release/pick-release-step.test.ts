@@ -3,31 +3,36 @@ import { pickReleaseStep } from './pick-release-step.ts';
 
 test.each([
   {
-    title: 'creates a release when the tag has none',
-    releases: [{ id: 1, tagName: 'v0.9.0', isDraft: false }],
-    step: { staleDraftIDs: [], hasPublished: false },
+    title: 'finds no release when only other tags have one',
+    releases: [{ id: 1, tagName: 'v0.9.0', isDraft: false, assetNames: [] }],
+    step: { kind: 'missing' },
   },
   {
-    title: 'removes each draft of the tag, then creates a release',
+    title: 'ignores a draft of the tag',
+    releases: [{ id: 4, tagName: 'v1.0.0', isDraft: true, assetNames: [] }],
+    step: { kind: 'missing' },
+  },
+  {
+    title: 'uploads both files to a release that holds neither',
+    releases: [{ id: 7, tagName: 'v1.0.0', isDraft: false, assetNames: ['notes.txt'] }],
+    step: { kind: 'upload', names: ['pepys-host-linux-x64', 'SHA256SUMS'] },
+  },
+  {
+    title: 'uploads only the file that a release lacks',
+    releases: [{ id: 7, tagName: 'v1.0.0', isDraft: false, assetNames: ['SHA256SUMS'] }],
+    step: { kind: 'upload', names: ['pepys-host-linux-x64'] },
+  },
+  {
+    title: 'leaves a release that holds both files',
     releases: [
-      { id: 4, tagName: 'v1.0.0', isDraft: true },
-      { id: 5, tagName: 'v1.0.0', isDraft: true },
-      { id: 6, tagName: 'v0.9.0', isDraft: true },
+      {
+        id: 7,
+        tagName: 'v1.0.0',
+        isDraft: false,
+        assetNames: ['pepys-host-linux-x64', 'SHA256SUMS'],
+      },
     ],
-    step: { staleDraftIDs: [4, 5], hasPublished: false },
-  },
-  {
-    title: 'checks the published release of the tag',
-    releases: [{ id: 7, tagName: 'v1.0.0', isDraft: false }],
-    step: { staleDraftIDs: [], hasPublished: true },
-  },
-  {
-    title: 'removes a draft beside the published release of the tag',
-    releases: [
-      { id: 7, tagName: 'v1.0.0', isDraft: false },
-      { id: 8, tagName: 'v1.0.0', isDraft: true },
-    ],
-    step: { staleDraftIDs: [8], hasPublished: true },
+    step: { kind: 'held' },
   },
 ])('it $title', (row) => {
   expect(pickReleaseStep(row.releases, 'v1.0.0')).toStrictEqual(row.step);

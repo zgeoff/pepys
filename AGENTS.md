@@ -22,6 +22,7 @@ are in your agent's own install. This repo's own skills are in `.agents/skills/`
 | `cold-read`            | checking a skill you wrote or changed, before its PR                                              |
 | `deslop`               | editing the prose of a skill you wrote or changed, before its PR                                  |
 | `ci-design`            | adding or changing a CI workflow, a required check, a package script CI runs, or a dependency pin |
+| `project-ci-design`    | the same, beside `ci-design` — pepys's departures from it                                         |
 
 When you write or edit a skill:
 
@@ -70,12 +71,14 @@ docs/
   plug-in's own options, so shipped code type-checks with the options in the
   [kit's README](packages/kit/README.md#configuration), and needs every type it uses from a
   dependency, never a peer.
-- Give every public package the same version. To release, set that version in each public
-  `package.json` in one pull request, with `bun.lock` written by the pinned bun. Then push the tag
-  `v<version>` on `main`: [`release.yml`](.github/workflows/release.yml) checks the tag against each
-  version, packs each package once, installs the tarballs outside the repo, and publishes them to
-  npm with provenance. Its `release-host` job builds the host binary and makes the GitHub release of
-  the tag with the binary and its `SHA256SUMS`. For the rules a deploy of that binary relies on, see
+- Give every public package the same version. To release, merge the release pull request that
+  release-please keeps open: it sets that version in each public `package.json` and in
+  `.release-please-manifest.json`, and the main run of the merge tags `v<version>`.
+  [`release-please-config.json`](release-please-config.json) lists each public `package.json`, so
+  add a new public package there. [`main.yml`](.github/workflows/main.yml) packs each package once,
+  installs the tarballs outside the repo, and publishes them to npm with provenance. Its
+  `host-release` job attaches the host binary and its `SHA256SUMS` to the GitHub release of the tag.
+  For the rules a deploy of that binary relies on, see
   [Fetch the host](docs/runbooks/deploying.md#3-fetch-the-host). For a run that fails, see
   [Releasing](docs/runbooks/releasing.md).
 - `bun run check:outside-install` installs every public package into an empty folder outside the
@@ -135,7 +138,8 @@ docs/
      consumers.
   4. Run `bun run test:e2e`.
 
-  The `e2e` job in `pr.yml` runs the lane on every pull request.
+  The `e2e` job in `main.yml` runs the lane on each merge to `main`. To run it on a branch before
+  merge, dispatch `main.yml`: `gh workflow run main.yml --ref <branch> -f tests=e2e`.
 
 - The host, `target/debug/pepys`, runs `up [<consumer>]`, `run [--up]` and `preview <consumer>` from
   the `consumers.json` at `PEPYS_CONSUMERS`, such as `build/consumers/consumers.json`, with the

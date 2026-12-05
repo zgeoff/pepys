@@ -1,48 +1,34 @@
 # repo-sync owns only the zgeoff/tools pins in this file, and keeps the jobs
-# written here, such as rust and e2e.
+# written here, such as rust.
 name: PR
 
 on:
   pull_request:
-  push:
-    branches: [main]
 
-# a newer pull request run cancels the older one, but each push to main gets a
-# group of its own and is never cancelled, so every merged commit is tested
 concurrency:
-  group:
-    ${{ github.event_name == 'pull_request' && format('{0}-{1}', github.workflow, github.ref) ||
-    format('{0}-push-{1}', github.workflow, github.sha) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  # bun-checks fails before running anything when a listed script is missing,
-  # so a renamed script cannot drop a check without notice.
-  ci:
-    permissions:
-      contents: read
-      pull-requests: write
-    uses: zgeoff/tools/.github/workflows/bun-checks.yml@ceb808b7fc94b932d5a245de48cbb32b11c4786f # main
-    with:
-      scripts:
-        audit deadcode format:check lint:full lint:toml check check:outside-install schema:check
-        test typecheck verify:lint
+  # the shared checks, then the package scripts that .github/ci.yml lists
+  checks:
+    uses: zgeoff/tools/.github/workflows/checks.yml@f6f164aca2134034f59951a0dbf8302836d8bb6d # main
 
-  # the path gate for the Rust job: a pull request that touches no Rust input
-  # skips it, and every push to main runs it
-  changes:
-    permissions:
-      contents: read
-    uses: zgeoff/tools/.github/workflows/paths-changed.yml@ceb808b7fc94b932d5a245de48cbb32b11c4786f # main
+  # the path gate for the Rust job: a pull request that touches no Rust input skips it
+  paths-changed:
+    uses: zgeoff/tools/.github/workflows/paths-changed.yml@f6f164aca2134034f59951a0dbf8302836d8bb6d # main
     with:
       paths: |
         crates/**
         packages/ingest/src/fact-log/fixtures/**
         packages/ingest/src/blob-store/fixtures/**
         packages/source-github/src/generated/github-pull-request.sql
+        packages/api/src/test-utils/host-tables.json
+        packages/testing/src/ledger/ledger-journey.json
+        packages/testing/src/dock/dock-journey.json
         packages/kit/src/fact-envelope-cases.json
         packages/kit/src/links/link-check-cases.json
         packages/testing/src/scope-replace/scope-replace-cases.json
@@ -55,19 +41,24 @@ jobs:
         .config/nextest.toml
         .github/workflows/pr.yml
 
+  # the cache saves on main only, so a pull request restores main's entry and never replaces it
   rust:
-    needs: [changes]
-    if: ${{ !cancelled() && needs.changes.outputs.changed != 'false' }}
+    needs: [paths-changed]
+    if: ${{ !cancelled() && needs.paths-changed.outputs.changed != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
+    timeout-minutes: 10
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # rustup reads the channel and components from rust-toolchain.toml
       - name: Install the pinned toolchain
         run: rustup toolchain install
+      - name: Restore the build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install the cargo tools
         uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
@@ -80,76 +71,21 @@ jobs:
         run: cargo shear
       - name: Advisories, licenses and sources
         run: cargo deny --locked check
-      # nextest skips doctests, so they run on their own after it
       - name: Tests
         run: cargo nextest run --workspace --locked --profile ci --no-tests=pass
+      # nextest skips doctests, so they run on their own after it
       - name: Doctests
         run: cargo test --workspace --doc --locked
 
-  # bun-checks installs no Rust, zig or wasm-tools, so the e2e lane runs here,
-  # with the host and the consumers built in steps of their own, outside the
-  # lane's per-test limit. Any change can break the GitHub pull request
-  # path, so it has no path gate.
-  e2e:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  # the one status the main ruleset requires, `pr / checks`: it runs even when a job it needs
+  # failed, and passes only when every one of them succeeded or was skipped by its path gate
+  pr:
+    needs: [checks, paths-changed, rust]
+    if: always()
     permissions:
       contents: read
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # rustup reads the channel and components from rust-toolchain.toml
-      - name: Install the pinned toolchain
-        run: rustup toolchain install
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .bun-version
-      - name: Install
-        run: bun install --frozen-lockfile
-      - name: Install zig
-        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
-        with:
-          version: 0.16.0
-      - name: Install wasm-tools and nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
-        with:
-          tool: wasm-tools@1.262.0,cargo-nextest@0.9.148
-      - name: Export the zig and wasm-tools paths
-        run: bun run --silent ci:tool-paths
-      - name: Build the host
-        run: cargo build --bin pepys --locked
-      - name: Build the consumers
-        run: bun run consumers:build
-      - name: End-to-end tests
-        run: bun run test:e2e
-      # the Rust lane starts a stack of its own, so the Bun lane's stack is gone by then
-      - name: Rust end-to-end tests
-        run: bun run test:e2e:rust
-
-  # the one status the main ruleset requires: it runs even when a job it needs
-  # failed, and passes only when every one of them succeeded or was skipped by
-  # its path gate
-  checks:
-    needs: [ci, changes, rust, e2e]
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .bun-version
-      # the script imports nothing, so the job skips the install
-      - name: Require every check
-        env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: bun run --silent ci:require-checks
+      pull-requests: write
+      actions: read
+    uses: zgeoff/tools/.github/workflows/pr-gate.yml@f6f164aca2134034f59951a0dbf8302836d8bb6d # main
+    with:
+      needs: ${{ toJSON(needs) }}

@@ -16,6 +16,7 @@ async function setupTest() {
 
   return {
     packDirectory: join(directory, 'packs'),
+    outputFile: join(directory, 'github-output'),
     readPackages: () => readPublicPackages(join(import.meta.dir, '..', '..')),
     readTarballs: async () => {
       const names = await readdir(join(directory, 'packs'));
@@ -64,4 +65,27 @@ test('it fails with no PEPYS_PACK_DIR', async () => {
   const result = await ctx.runScript({});
 
   expect(result).toStrictEqual({ exitCode: 1, stderr: 'needs PEPYS_PACK_DIR set\n' });
+});
+
+test('it writes the packed list that npm-publish.yml reads to GITHUB_OUTPUT', async () => {
+  const ctx = await setupTest();
+  const packages = await ctx.readPackages();
+
+  await ctx.runScript({ PEPYS_PACK_DIR: ctx.packDirectory, GITHUB_OUTPUT: ctx.outputFile });
+
+  const output = await Bun.file(ctx.outputFile).text();
+
+  const packed: unknown = JSON.parse(output.replace(/^packed=/u, ''));
+
+  expect(output).toStartWith('packed=');
+
+  expect(packed).toStrictEqual(
+    packages.map((pkg) => ({
+      folder: `packages/${pkg.folder.split('/').at(-1)}`,
+      name: pkg.name,
+      version: pkg.version,
+      file: `${pkg.name.slice(1).replace('/', '-')}-${pkg.version}.tgz`,
+      sha256: expect.stringMatching(/^[0-9a-f]{64}$/u),
+    })),
+  );
 });

@@ -1,23 +1,34 @@
+import { HOST_ASSET_NAME, SUMS_FILE_NAME } from './constants.ts';
+
 export interface Release {
   id: number;
   tagName: string;
   isDraft: boolean;
+  assetNames: readonly string[];
 }
 
-export interface ReleaseStep {
-  // drafts of the tag that a run cut off left behind; no deploy can download a draft
-  staleDraftIDs: readonly number[];
+// `missing`: release-please made no published release of the tag. `held`: the release holds both
+// files, and is never changed. `upload`: the names of the files it lacks.
+export type ReleaseStep =
+  | { kind: 'missing' }
+  | { kind: 'held' }
+  | { kind: 'upload'; names: readonly string[] };
 
-  // a published release is never changed, only checked
-  hasPublished: boolean;
-}
-
-// Picks what a run of the host job does with the releases that already exist for its tag.
+// Picks what a run of the host job does with the release that release-please made for its tag.
 export function pickReleaseStep(releases: readonly Release[], tag: string): ReleaseStep {
-  const ofTag = releases.filter((release) => release.tagName === tag);
+  const published = releases.find((release) => release.tagName === tag && !release.isDraft);
 
-  return {
-    staleDraftIDs: ofTag.filter((release) => release.isDraft).map((release) => release.id),
-    hasPublished: ofTag.some((release) => !release.isDraft),
-  };
+  if (published === undefined) {
+    return { kind: 'missing' };
+  }
+
+  const lacking = [HOST_ASSET_NAME, SUMS_FILE_NAME].filter(
+    (name) => !published.assetNames.includes(name),
+  );
+
+  if (lacking.length === 0) {
+    return { kind: 'held' };
+  }
+
+  return { kind: 'upload', names: lacking };
 }
