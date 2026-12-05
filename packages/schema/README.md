@@ -27,7 +27,8 @@ To write a plug-in, you need only [`@pepys/kit`](../kit/README.md).
 ```ts
 import { consumerBuildManifestSchema } from '@pepys/schema';
 
-const manifest = consumerBuildManifestSchema.parse(await Bun.file('build/consumers.json').json());
+const json = await Bun.file('build/consumers.json').json();
+const manifest = consumerBuildManifestSchema.parse(json);
 ```
 
 ## Features

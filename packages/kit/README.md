@@ -81,11 +81,11 @@ export const shelfTitleQuery = defineQuery({
   input: z.object({ id: entityIDSchema }),
   output: z.object({ title: z.string() }),
   reads: [shelfBookConsumer],
-  handler: async ({ db, input }) =>
-    db
+  handler: (ctx) =>
+    ctx.db
       .selectFrom('shelf_book')
       .select('title')
-      .where('id', '=', input.id)
+      .where('id', '=', ctx.input.id)
       .executeTakeFirstOrThrow(),
 });
 
