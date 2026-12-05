@@ -30,9 +30,10 @@ journeys. Every other feature holds only its own paths. The first smoke feature 
 
 A journey reaches a path when its sends, its reads or its `caught-up` run that path. Ingest, the API
 and the host load every plug-in at start-up, and `bun verify doctor` runs before every journey, but
-neither makes a path core. Put a part that only start-up loads, such as a GitHub event family that
-no journey sends, in each feature whose journey sends to that plug-in. A change that breaks start-up
-or `doctor` still fails each journey that the change flags.
+neither makes a path core. A plug-in's part that only start-up loads, such as a GitHub event family
+that no journey sends, is the one exception: give it to each feature whose journey sends to that
+plug-in, because those journeys start the plug-in. A change that breaks start-up or `doctor` still
+fails each journey that the change flags.
 
 1. Put each path in the list for the journeys that reach it:
    - Add a path that one journey or a few reach to the own paths of those features.
@@ -61,8 +62,9 @@ or `doctor` still fails each journey that the change flags.
    Fix the glob or the entry named in the failure, and run the test again. When you move a path on
    purpose, change the features that the test expects for its sample file.
 
-Put the features and the globs in any order. A changed file that no ignore glob matches counts for
-every feature whose glob matches it. The order of the features sets only the row order of
+Put the globs in any order, and the features in any order but one: the first entry of
+`smokeFeatures` holds `verifyToolPaths`. A changed file that no ignore glob matches counts for every
+feature whose glob matches it. Apart from that, the order of the features sets only the row order of
 `bun verify features` and the report.
 
 After you add a feature, write its file under `references/`, and run the steps in

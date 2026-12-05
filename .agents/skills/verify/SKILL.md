@@ -172,13 +172,13 @@ for its commands.
 <!-- repo: registry -->
 
 A smoke feature's `paths` hold `corePaths` and every feature's own paths. Any other feature's
-`paths` hold only what its own journey reaches. Read [the registry](references/registry.md) before
-you add a feature or a glob.
+`paths` hold only what its own journey reaches, as the registry defines it. Read
+[the registry](references/registry.md) before you add a feature or a glob.
 
 In the registry, map each file your change adds: add a glob that matches it to a feature's own
 paths, to `corePaths`, to `verifyToolPaths` or to `ignoredPaths`. The gate fails on a changed file
-that no glob matches. Add a file that the running app never reads, such as a test, to `.ignore()`.
-`bun verify features` lists the globs.
+that no glob matches. Add a file that the running app never reads, such as a test, to
+`ignoredPaths`. `bun verify features` lists the globs.
 
 <!-- /repo -->
 
