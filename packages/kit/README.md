@@ -135,7 +135,7 @@ toStreamOffset(7); // a StreamOffset
 Declare link types, and check links, facts and deliveries:
 
 ```ts
-defineLinkType({ name: 'cites', from: ['shelf:book'], to: ['shelf:book'], hub: false }); // for links
+defineLinkType({ name: 'cites', from: ['shelf:book'], to: ['shelf:book'], hub: false });
 const registry = checked.ok ? buildLinkRegistry(checked.value.linkTypes) : null; // name → type
 findLinkProblem(consumer, link); // undefined, or { kind: 'not-declared' | 'wrong-kind' | ... }
 parseFactEnvelope(json); // { ok: true, value: envelope }, or { ok: false, failure: ZodError }
