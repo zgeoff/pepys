@@ -11,12 +11,8 @@
   </p>
 </div>
 
-Test a pepys plug-in on Bun, with no host and no network.
-
-The test store runs a plug-in's consumers over one in-memory database, with every table, the link
-table and the shared views, and answers the plug-in's queries. It repeats the host's link check and
-scope replace in TypeScript. A passing test proves nothing about the scriptc compile or the Rust
-host.
+**testing** runs your pepys plug-in's consumers and queries in memory, so you can test a plug-in
+with no host and no network.
 
 ## Install
 
@@ -26,8 +22,9 @@ bun add -d @pepys/testing
 
 Set the compiler options from the [kit's README](../kit/README.md#configuration).
 
-Then apply facts, and test a query on the rows that the plug-in's consumers write from them. Seed a
-query test through the consumers, so the test fails when a consumer changes the shape of its rows:
+## Usage
+
+Apply facts, then test a query on the rows your consumers wrote from them:
 
 ```ts
 import { expect, test } from 'bun:test';
@@ -53,20 +50,38 @@ test('it answers a query from the row that a shelved fact gives', async () => {
 });
 ```
 
-```sh
-bun test
+Read what the store holds, or seed rows directly:
+
+```ts
+await store.writeRows(shelfBookConsumer, 'shelf_book', [
+  { id: entityIDSchema.parse('shelf:book:atlas'), title: 'Atlas' },
+]);
+const rows = await store.readRows('shelf_book');
+const links = await store.readLinks();
 ```
+
+Check that your consumers give the same rows for the facts in their given order and reversed, and
+replay what ingest stored in a memory fact log:
+
+```ts
+const report = await applyInBothOrders({ plugins: [shelfPlugin], source: shelfSource, facts });
+expect(report.isSame).toBe(true); // { given, reversed, isSame }
+
+await applyFactLog(store, log, checkedDeployment); // applies what no earlier call applied
+```
+
+When the store refuses a batch, it throws `ApplyError`. Read its `failure` for the reason.
 
 ## Features
 
-- `createTestStore`: apply facts or write rows, then run a query, read rows and read links.
-- `applyFactLog`: apply the facts that `createIngest` of `@pepys/ingest` stored in a memory fact log
-  to a test store, in place of the host. A second call applies only the records the log stored after
-  the first.
-- `applyInBothOrders`: apply facts in two orders and compare the stores.
-- The memory adapter of the store reader, for a test of a core query.
+- **[Seed through the consumers](../../docs/architecture/consumers/plug-ins-and-build.md#the-test-store):**
+  a query test fails when a consumer changes the rows the query reads.
+- **[The host's rules](../../docs/architecture/consumers/plug-ins-and-build.md#the-test-store):**
+  the store repeats the host's link check and scope replace. It proves nothing about the scriptc
+  compile or the Rust host.
+- **Core queries:** `store.reader` is a memory store reader, to test a core query.
 
 ## Documentation
 
-For the plug-in that the test store runs, read
-[Plug-ins and the build](../../docs/architecture/consumers/plug-ins-and-build.md).
+Read [Plug-ins and the build](../../docs/architecture/consumers/plug-ins-and-build.md) for the
+plug-in that the test store runs.

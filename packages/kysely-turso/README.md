@@ -11,10 +11,7 @@
   </p>
 </div>
 
-A Kysely dialect for Turso databases on Bun.
-
-`createTursoDialect` takes a function that opens a `@tursodatabase/database` database, and gives
-Kysely a dialect that queries it. The pepys test store and the pepys API use it.
+**kysely-turso** is a Kysely dialect for Turso databases on Bun.
 
 ## Install
 
@@ -22,7 +19,7 @@ Kysely a dialect that queries it. The pepys test store and the pepys API use it.
 bun add @pepys/kysely-turso
 ```
 
-Open a Kysely instance over a Turso file:
+## Usage
 
 ```ts
 import { createTursoDialect } from '@pepys/kysely-turso';
@@ -37,13 +34,22 @@ const db = new Kysely<Tables>({
   dialect: createTursoDialect({ database: () => connect('shelf.db') }),
 });
 
+await db.schema
+  .createTable('book')
+  .ifNotExists()
+  .addColumn('id', 'text')
+  .addColumn('title', 'text')
+  .execute();
+
 const books = await db.selectFrom('book').selectAll().execute();
 ```
 
 ## Features
 
-- `createTursoDialect`: the dialect to pass to `new Kysely({ dialect })`.
+- **Any Turso database:** pass a function that opens a `@tursodatabase/database` database.
+- **[Used by pepys](../../docs/architecture/queries/api.md):** the pepys API and its test store read
+  through it.
 
 ## Documentation
 
-For the store reader that uses this dialect, read [the API](../../docs/architecture/queries/api.md).
+Read [the API](../../docs/architecture/queries/api.md) for the store reader that uses this dialect.

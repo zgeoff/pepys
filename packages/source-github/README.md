@@ -12,11 +12,8 @@
   </p>
 </div>
 
-The pepys GitHub plug-in, for Bun.
-
-The plug-in receives GitHub's webhook deliveries as facts. Its consumers build tables of pull
-requests, releases, commits and deploys from them, and its delivery query returns when each pull
-request merged, released and deployed.
+**source-github** brings GitHub into pepys, so you can ask when each pull request merged, released
+and deployed.
 
 ## Install
 
@@ -25,8 +22,11 @@ bun add @pepys/source-github @pepys/kit
 bun add -d @pepys/cli
 ```
 
-Add the plug-in to a deployment, then build its consumers. Install zig and wasm-tools first: the
-build needs them to compile each consumer ([CLI README](../cli/README.md)).
+Install zig and wasm-tools too. The build compiles each consumer with them.
+
+## Usage
+
+Add the plug-in to a deployment, then build its consumers:
 
 ```ts
 // deployment.ts
@@ -42,11 +42,14 @@ bunx pepys build deployment.ts --out build
 
 ## Features
 
-- `githubPlugin`: the plug-in, to add to a deployment.
-- `githubPullRequestConsumer`: the consumer of pull request facts, with its SQL schema.
-- `githubDelivery`: the parts of the delivery query. To read when each pull request merged, released
-  and deployed from another plug-in's query, pass `consumers` as that query's `reads`, run
-  `select(input).execute(db)`, and give the result's `rows` to `parse`.
+- **[Webhook facts](../../docs/architecture/plug-ins/github.md):** `githubPlugin` receives GitHub's
+  webhook deliveries as facts.
+- **[Tables](../../docs/architecture/plug-ins/github.md#families-and-consumers):** its consumers,
+  such as `githubPullRequestConsumer`, build tables of pull requests, releases, commits and deploys.
+- **[The delivery query](../../docs/architecture/plug-ins/github.md#the-delivery-query):** to read
+  when each pull request merged, released and deployed from your own query, pass
+  `githubDelivery.consumers` as its `reads`, run `select(input).execute(db)`, and give the result's
+  `rows` to `parse`.
 
 ## Documentation
 

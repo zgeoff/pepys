@@ -11,30 +11,45 @@
   </p>
 </div>
 
-The `pepys` command line, for Bun.
-
-`pepys build` checks a deployment or a plug-in, and writes the glue of each consumer: its boundary
-types and its SQL schema. With `--out`, it also compiles each consumer with scriptc and writes
-`consumers.json`. `pepys start` runs a whole deployment: ingest, the API and the host.
+**cli** is the `pepys` command: it checks and builds your plug-ins and deployments, and starts a
+whole deployment with one command.
 
 ## Install
 
 ```sh
 bun add -d @pepys/cli
+```
+
+## Usage
+
+Check a plug-in and write its glue, each consumer's boundary types and SQL schema:
+
+```sh
 bunx pepys build src/plugin.ts
+```
+
+Compile each consumer to WebAssembly, check the glue in CI, and run a deployment with the settings
+that [the deploying runbook](../../docs/runbooks/deploying.md#start-every-process-with-one-command)
+lists:
+
+```sh
+bunx pepys build deployment.ts --out build
+bunx pepys build deployment.ts --check
+bunx pepys start deployment.ts
 ```
 
 ## Features
 
-- `pepys build`: check the deployment or plug-in that a file exports, and write its glue
-  ([Plug-ins and the build](../../docs/architecture/consumers/plug-ins-and-build.md)).
-- Compile each consumer to WebAssembly, which needs zig and wasm-tools
-  ([Build the consumers](../../docs/runbooks/deploying.md#2-build-the-consumers)).
-- `pepys build --check`: check that every glue file is current, for CI.
-- `pepys start`: run ingest, the API and the host of a deployment from one command
-  ([Start every process with one command](../../docs/runbooks/deploying.md#start-every-process-with-one-command)).
+- **[Glue you never write](../../docs/architecture/consumers/plug-ins-and-build.md):** `build`
+  writes each consumer's boundary types and SQL schema from what the plug-in declares.
+- **[WebAssembly consumers](../../docs/runbooks/deploying.md#2-build-the-consumers):** `--out`
+  compiles each consumer with zig and wasm-tools, and writes `consumers.json`.
+- **[A CI check](../../docs/architecture/consumers/plug-ins-and-build.md#the-glue):** `--check`
+  fails when a glue file is stale.
+- **[One command to run it all](../../docs/runbooks/deploying.md#start-every-process-with-one-command):**
+  `start` runs ingest, the API and the host, with the settings the runbook lists.
 
 ## Documentation
 
-To learn how `pepys build` works, read
-[Plug-ins and the build](../../docs/architecture/consumers/plug-ins-and-build.md).
+Read [Plug-ins and the build](../../docs/architecture/consumers/plug-ins-and-build.md) for how
+`pepys build` works.

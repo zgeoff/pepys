@@ -76,12 +76,13 @@ those syncs. A power failure therefore loses nothing that the forwarder has acte
 
 ## The send loop
 
-The send loop has one request in flight. Before each request it picks the newest spool file that
-holds an unsent line, and sends the first unsent line of that file. An export of today therefore
-never waits behind the unsent lines of earlier days. The send loop has two waits, each with a length
-fixed in the code. The retry wait doubles after each answer of the table's last row, up to a limit,
-and returns to its first length when the position moves. The slow wait is one fixed length, longer
-than that limit. The send loop acts on each answer of ingest by the first row that fits:
+The send loop starts in `sending`, before ingest has answered, and has one request in flight. Before
+each request it picks the newest spool file that holds an unsent line, and sends the first unsent
+line of that file. An export of today therefore never waits behind the unsent lines of earlier days.
+The send loop has two waits, each with a length fixed in the code. The retry wait doubles after each
+answer of the table's last row, up to a limit, and returns to its first length when the position
+moves. The slow wait is one fixed length, longer than that limit. The send loop acts on each answer
+of ingest by the first row that fits:
 
 | Ingest answers             | The send loop                                                     | Send state |
 | -------------------------- | ----------------------------------------------------------------- | ---------- |
@@ -133,7 +134,7 @@ deployment, and ingest then trusts the machine. The deployment never holds the p
 
 `install` enables and starts nothing, and never replaces a key or a machine ID that the identity
 folder holds. A second `install` therefore prints the same trust document. For the commands and the
-settings, see [the package README](../../../packages/source-telemetry/README.md#the-forwarder).
+settings, see [Set up a machine](#set-up-a-machine).
 
 The send loop signs a new token for each request. The token's `iat` is earlier than the machine's
 clock by a fixed shift, because ingest refuses a token whose `iat` is ahead of its own clock, and
@@ -144,3 +145,41 @@ The receiver takes an export with no credential, so every process on the machine
 loopback address can send exports through the forwarder, including the processes of a second user.
 Every process of the machine's user can also read the key. Ingest therefore cannot tell the
 processes of one machine apart, and tells only one machine from another.
+
+## Set up a machine
+
+On a machine that impz does not run, such as the owner's PC, run `pepys-telemetry-forwarder`, the
+forwarder that `@pepys/source-telemetry` ships. It spools each OTLP log export of a coding agent,
+and sends it to ingest's [sender route](./telemetry.md#the-sender-route) with an identity token that
+the machine signs with its own key.
+
+1. Install the package for the machine's user, and run `install`. It makes the machine's key and ID,
+   writes a systemd user unit that it never starts, and prints the machine's trust document, which
+   holds its issuer name and public key.
+
+   ```sh
+   bun add --global --exact @pepys/source-telemetry@<version>
+   pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.example \
+     --ingest-url https://ingest.tailnet.example > study-pc.json
+   ```
+
+2. Copy `study-pc.json` into ingest's folder at `PEPYS_TELEMETRY_FORWARDER_ISSUERS`.
+3. Run `systemctl --user enable --now pepys-telemetry-forwarder.service` to start the unit.
+4. Point the agent's OTLP/HTTP JSON log exporter at `http://127.0.0.1:4318`.
+
+The unit runs `run`, which takes no flags and reads the variables below. `install` writes the last
+three into the unit from its flags, and copies each of the first four that is set in its own
+environment. A second `run` on the same spool folder exits 1.
+
+| Variable                       | Holds                                                                            | Default                                    |
+| ------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------ |
+| `PEPYS_FORWARDER_HOST`         | the address the receiver listens on                                              | `127.0.0.1`                                |
+| `PEPYS_FORWARDER_PORT`         | the port the receiver listens on                                                 | `4318`                                     |
+| `PEPYS_FORWARDER_SPOOL_DIR`    | the spool folder                                                                 | `~/.local/state/pepys-telemetry-forwarder` |
+| `PEPYS_FORWARDER_IDENTITY_DIR` | the folder of the private key and the machine's ID, mode 0700                    | `~/.config/pepys-telemetry-forwarder`      |
+| `PEPYS_FORWARDER_INGEST_URL`   | the URL of ingest, `https://<host>`; unset, the forwarder only receives          | none                                       |
+| `PEPYS_FORWARDER_ISSUER`       | the `issuer` of the trust document; needed with an ingest URL                    | none                                       |
+| `PEPYS_FORWARDER_AUDIENCE`     | the deployment's `PEPYS_TELEMETRY_FORWARDER_AUDIENCE`; needed with an ingest URL | none                                       |
+
+The receiver answers `GET /health` on the same port with the [send state](#the-send-loop) and a
+count of failed lines, as [The receiver](#the-receiver) says.
