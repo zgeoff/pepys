@@ -2,65 +2,105 @@
   <h1>pepys</h1>
 
   <p>
+    <a href="https://github.com/zgeoff/pepys/releases/latest"><img src="https://img.shields.io/github/v/release/zgeoff/pepys" alt="latest release"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
   </p>
 
   <p>
     <a href="./docs/README.md">Documentation</a> •
-    <a href="./AGENTS.md">Agent Guidelines</a>
+    <a href="./docs/runbooks/deploying.md">Deploying</a> •
+    <a href="./docs/architecture/overview.md">Architecture</a>
   </p>
 </div>
 
-A personal data hub for the owner's own data.
+**pepys** keeps your work as facts and weaves them into one graph, so you can ask what's waiting on
+you, across everything.
 
-pepys ingests data from pluggable sources as immutable facts, in a log on object storage with one
-stream per fact family. Consumers compiled to sandboxed WebAssembly turn the facts into queryable
-tables of entities and the links between them. pepys serves those tables through typed queries and
-MCP.
+Like its namesake, it writes everything down and never rewrites a line. Every table it builds can be
+thrown away and replayed from the facts.
+
+## Install
+
+```sh
+bun add --exact @pepys/kit @pepys/ingest @pepys/api @pepys/cli @pepys/source-github
+```
+
+Download `pepys-host-linux-x64` from the [latest release](https://github.com/zgeoff/pepys/releases).
+pepys also needs an s2-lite server and an object storage bucket. Set up both with the
+[deploying runbook](./docs/runbooks/deploying.md).
+
+## Usage
+
+### Declare a deployment
+
+```ts
+import { defineDeployment } from '@pepys/kit';
+import { githubPlugin } from '@pepys/source-github';
+
+export const deployment = defineDeployment({ name: 'home', plugins: [githubPlugin] });
+```
+
+```sh
+bunx pepys build deployment.ts --out build
+bunx pepys start deployment.ts
+```
+
+### Ask it things
+
+```ts
+const api: DeploymentClient<typeof deployment> = createORPCClient(
+  new RPCLink({ url: '/rpc', origin: 'http://127.0.0.1:8081' }),
+);
+
+const pullRequest = await api.get_entity({ id: 'github:pull_request:9001' });
+```
+
+### Test a plug-in
+
+```ts
+await using store = await createTestStore({ plugins: [shelfPlugin] });
+
+await store.apply(shelfSource, [
+  {
+    type: 'shelf.book.shelved',
+    event: 'evt-1',
+    entity: 'shelf:book:atlas',
+    at: '2026-11-01T08:00:00.000Z',
+    payload: { title: 'The Coral Atlas' },
+  },
+]);
+
+expect(await store.query(shelfTitleQuery, { id: 'shelf:book:atlas' })).toStrictEqual({
+  title: 'The Coral Atlas',
+});
+```
+
+## Features
+
+- **[One graph](./docs/architecture/queries/entities-and-links.md):** a pull request, its release
+  and its deploy link up, and `neighbourhood` walks the links.
+- **[Typed and MCP, from one declaration](./docs/architecture/queries/api.md):** each query is an
+  oRPC route at `/rpc` and an MCP tool at `/mcp`.
+- **[Consumers in WebAssembly](./docs/decisions/0005-consumers-compile-to-webassembly.md):** write
+  them in TypeScript, and the build refuses anything that isn't deterministic.
+- **[Upgrades with no downtime](./docs/architecture/consumers/versions.md):** `pepys up` replays a
+  new version beside the live one, then swaps.
+- **[Plug-ins in your own repo](./docs/architecture/consumers/plug-ins-and-build.md):** a plug-in
+  needs only the published packages, and `@pepys/testing` runs it with no host and no network.
+- **[Passkeys at the door](./docs/runbooks/serving-mcp.md):** `/mcp` sits behind pepys's own OAuth
+  server, and you sign in with a passkey.
 
 ## Packages
 
-- [`@pepys/kit`](./packages/kit/README.md): declare a plug-in or a deployment.
-- [`@pepys/testing`](./packages/testing/README.md): test a plug-in on an in-memory store.
-- [`@pepys/cli`](./packages/cli/README.md): `pepys build`, which writes each consumer's glue.
-- [`@pepys/kysely-turso`](./packages/kysely-turso/README.md): a Kysely dialect for Turso.
-- [`@pepys/schema`](./packages/schema/README.md): the consumer manifest types.
-- [`@pepys/contract`](./packages/contract/README.md): the oRPC contract of the core queries.
-- [`@pepys/ingest`](./packages/ingest/README.md): the receive routes and the fact log.
-- [`@pepys/api`](./packages/api/README.md): typed queries over the store.
-- [`@pepys/source-github`](./packages/source-github/README.md): the GitHub plug-in.
-- [`@pepys/source-telemetry`](./packages/source-telemetry/README.md): the telemetry plug-in.
-
-## Quick start
-
-Install Bun 1.4.4, the version that `.bun-version` pins, then run:
-
-```sh
-bun install
-bun run test
-```
-
-## Checks
-
-- `bun run typecheck`, `bun run lint` and `bun run test` are the local checks.
-- CI also runs `bun run lint:full`, `bun run deadcode`, `bun run schema:check`, the Rust checks and
-  the shared checks: the audit, the branch's commit messages and local paths, the workflow lint, the
-  test timeouts and the dependency gates. The scripts that CI runs are listed in
-  [`.github/ci.yml`](.github/ci.yml). For what each one does, see the Commands section of
-  [AGENTS.md](./AGENTS.md). The e2e lanes and the release build of the host run on each merge to
-  `main`, not on a pull request. The model API tests run on the daily run, and on a pull request
-  that changes the version of `@anthropic-ai/claude-agent-sdk` in `bun.lock`.
-- `bun run format` writes the formatting, and `bun run format:check` verifies it.
-
-## Layout
-
-- `crates/` holds the Rust crates, one folder each.
-- `packages/` holds the `@pepys/*` workspace packages.
-- `stack/` holds the Docker stack of s2-lite and Garage that the e2e lanes run on.
-- `research/` holds the spikes, one Bun package each.
-- `scripts/` holds the repo tooling.
-- `docs/` holds the documentation.
+- [`@pepys/kit`](./packages/kit/README.md) declares a plug-in or a deployment.
+- [`@pepys/testing`](./packages/testing/README.md) tests a plug-in on an in-memory store.
+- [`@pepys/cli`](./packages/cli/README.md) builds the consumers and starts a deployment.
+- [`@pepys/api`](./packages/api/README.md) serves typed queries over the store.
+- [`@pepys/ingest`](./packages/ingest/README.md) receives facts and writes the log.
+- [`@pepys/source-github`](./packages/source-github/README.md) and
+  [`@pepys/source-telemetry`](./packages/source-telemetry/README.md) are the plug-ins.
 
 ## Documentation
 
-Find every doc in the [docs index](./docs/README.md).
+Read [docs/](./docs/README.md) for the architecture, the decisions and the runbooks, and
+[AGENTS.md](./AGENTS.md) for the checks and the rules for working in this repo.
