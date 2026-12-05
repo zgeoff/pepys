@@ -34,6 +34,13 @@ const db = new Kysely<Tables>({
   dialect: createTursoDialect({ database: () => connect('shelf.db') }),
 });
 
+await db.schema
+  .createTable('book')
+  .ifNotExists()
+  .addColumn('id', 'text')
+  .addColumn('title', 'text')
+  .execute();
+
 const books = await db.selectFrom('book').selectAll().execute();
 ```
 

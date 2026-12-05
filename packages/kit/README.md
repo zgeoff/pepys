@@ -28,7 +28,7 @@ a `define*` call. Then set the [compiler options](#configuration).
 
 ## Usage
 
-Declare a plug-in, then list it in a deployment:
+Declare a plug-in in its own file, with each consumer's code in its `entry` file:
 
 ```ts
 import {
@@ -60,7 +60,7 @@ export const shelfSource = defineSource({
   }),
 });
 
-const shelfBookConsumer = defineConsumer({
+export const shelfBookConsumer = defineConsumer({
   name: 'shelf_book',
   entry: new URL('consumers/shelf-book.consumer.ts', import.meta.url),
   input: { mode: 'fact', streams: [bookFamily.stream] },
@@ -76,7 +76,7 @@ const shelfBookConsumer = defineConsumer({
   links: [],
 });
 
-const shelfTitleQuery = defineQuery({
+export const shelfTitleQuery = defineQuery({
   name: 'shelf_title',
   description: 'The title of one book.',
   input: z.object({ id: entityIDSchema }),
@@ -96,14 +96,19 @@ export const shelfPlugin = definePlugin({
   consumers: [shelfBookConsumer],
   queries: [shelfTitleQuery],
 });
+```
 
+List it in a deployment, in another file:
+
+```ts
+// deployment.ts
 export const deployment = defineDeployment({ name: 'home', plugins: [shelfPlugin] });
 ```
 
 Check a deployment before you run it:
 
 ```ts
-const checked = checkDeployment(deployment); // { ok: true, value } or a list of faults
+const checked = checkDeployment(deployment); // { ok: true, value }, or { ok: false, failure } with a list of faults
 const routes = listReceiveRoutes(deployment); // [{ source, route, check, reach, stores }]
 hostTableNames.includes('entity'); // the table names a consumer may not declare
 ```
@@ -131,15 +136,15 @@ Declare link types, and check links, facts and deliveries:
 
 ```ts
 // put it in a consumer's links
-const writtenBy = defineLinkType({
-  name: 'written_by',
+const cites = defineLinkType({
+  name: 'cites',
   from: ['shelf:book'],
-  to: ['shelf:author'],
+  to: ['shelf:book'],
   hub: false,
 });
-const registry = buildLinkRegistry(checked.value.linkTypes); // link type name → declaration
+const registry = checked.ok ? buildLinkRegistry(checked.value.linkTypes) : null; // link type name → declaration
 findLinkProblem(consumer, link); // undefined, or { kind: 'not-declared' | 'wrong-kind' | ... }
-parseFactEnvelope(json); // { ok: true, value: envelope } or a ZodError
+parseFactEnvelope(json); // { ok: true, value: envelope }, or { ok: false, failure: ZodError }
 readFactBatch({ headers, body }, shelfSource); // { kind: 'batch' | 'ignored' | 'refused', ... }
 isDeliveryAuthentic(check, secret, headers, body); // true when the signature or token matches
 ```
@@ -166,10 +171,12 @@ const sent = await send([{ type: 'shelf.book.shelved', event: 'e-1', entity, at,
 - **[An append-only fact log](../../docs/architecture/ingest/fact-log.md):** a source sends facts,
   records of what happened that pepys never changes.
 - **[Signed deliveries](../../docs/architecture/ingest/ingest.md#a-delivery-step-by-step):**
-  `createFactBatchSender` signs each batch the way its route checks it.
-- **Typed IDs:** entity, fact and stream IDs are branded types, built and checked by the kit. In a
-  consumer, build IDs with the functions of its own boundary file: `pepys build` compiles a consumer
-  from its package's `src/` alone.
+  `createFactBatchSender` sends each batch with the proof its route checks: an HMAC signature or the
+  bearer secret.
+- **Typed IDs:** entity, fact and stream IDs are branded types, built and checked by the kit. Use
+  `entityIDSchema` for each ID field of a query's input and output; an MCP client sees it as a plain
+  string. In a consumer, build IDs with the functions of its own boundary file: `pepys build`
+  compiles a consumer from its package's `src/` alone.
 
 ## Configuration
 

@@ -53,7 +53,8 @@ pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.e
 - **[Two consumers](../../docs/architecture/plug-ins/telemetry.md):**
   `telemetryModelRequestConsumer` and `telemetryTurnCostConsumer` build the model request and turn
   cost tables.
-- **A session query:** `sessionModelRequestsQuery` returns the model requests of one session.
+- **A session query:** `sessionModelRequestsQuery` returns the model requests of one session that a
+  named sender, by `issuer` and `subject`, stored.
 - **[A forwarder](../../docs/architecture/plug-ins/telemetry-forwarder.md#set-up-a-machine):**
   `pepys-telemetry-forwarder` spools each export on your machine, and sends it to ingest signed with
   the machine's own key.

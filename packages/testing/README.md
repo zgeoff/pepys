@@ -54,13 +54,14 @@ Read what the store holds, or seed rows directly:
 
 ```ts
 await store.writeRows(shelfBookConsumer, 'shelf_book', [
-  { id: 'shelf:book:atlas', title: 'Atlas' },
+  { id: entityIDSchema.parse('shelf:book:atlas'), title: 'Atlas' },
 ]);
 const rows = await store.readRows('shelf_book');
 const links = await store.readLinks();
 ```
 
-Check that your consumers give the same rows in any order, and replay what ingest stored:
+Check that your consumers give the same rows for the facts in their given order and reversed, and
+replay what ingest stored in a memory fact log:
 
 ```ts
 const report = await applyInBothOrders({ plugins: [shelfPlugin], source: shelfSource, facts });
@@ -73,7 +74,8 @@ When the store refuses a batch, it throws `ApplyError`. Read its `failure` for t
 
 ## Features
 
-- **Seed through the consumers:** a query test fails when a consumer changes the shape of its rows.
+- **Seed through the consumers:** a query test fails when a consumer changes the rows the query
+  reads.
 - **The host's rules:** the store repeats the host's link check and scope replace. It proves nothing
   about the scriptc compile or the Rust host.
 - **Core queries:** `store.reader` is a memory store reader, to test a core query.

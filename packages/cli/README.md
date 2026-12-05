@@ -44,7 +44,7 @@ bunx pepys start deployment.ts
   compiles each consumer with zig and wasm-tools, and writes `consumers.json`.
 - **A CI check:** `--check` fails when a glue file is stale.
 - **[One command to run it all](../../docs/runbooks/deploying.md#start-every-process-with-one-command):**
-  `start` runs ingest, the API and the host.
+  `start` runs ingest, the API and the host, with the settings the runbook lists.
 
 ## Documentation
 

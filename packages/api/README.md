@@ -56,7 +56,7 @@ const pullRequest = await api.get_entity({ id: 'github:pull_request:9001' });
 - **[Typed queries](../../docs/architecture/queries/api.md):** the core queries and each plug-in's,
   at `/rpc`, with `DeploymentClient` to type a client.
 - **[MCP tools](../../docs/architecture/queries/oauth-server.md):** the same queries at `/mcp`,
-  behind the API's own OAuth server.
+  behind the API's own OAuth server, once you set `PEPYS_API_PUBLIC_URL` and `PEPYS_AUTH_DIR`.
 - **Admin commands:** `passkeys`, `clients` and `grants` manage the OAuth server from the same
   entry.
 - **A single binary:** compile the entry with `bun build --compile`. Import `@pepys/api` before any

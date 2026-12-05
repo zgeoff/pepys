@@ -164,7 +164,7 @@ the machine signs with its own key.
 
 2. Copy `study-pc.json` into ingest's folder at `PEPYS_TELEMETRY_FORWARDER_ISSUERS`.
 3. Run `systemctl --user enable --now pepys-telemetry-forwarder.service` to start the unit.
-4. Point the agent's OTLP exporter at `http://127.0.0.1:4318`.
+4. Point the agent's OTLP/HTTP JSON log exporter at `http://127.0.0.1:4318`.
 
 The unit runs `run`, which takes no flags and reads the variables below. `install` writes the last
 three into the unit from its flags, and copies each of the first four that is set in its own
@@ -180,13 +180,5 @@ environment. A second `run` on the same spool folder exits 1.
 | `PEPYS_FORWARDER_ISSUER`       | the `issuer` of the trust document; needed with an ingest URL                    | none                                       |
 | `PEPYS_FORWARDER_AUDIENCE`     | the deployment's `PEPYS_TELEMETRY_FORWARDER_AUDIENCE`; needed with an ingest URL | none                                       |
 
-The receiver answers `GET /health` on the same port with `{"send":"sending","failed":0}`: the state
-of the send loop, and the count of lines that ingest refused for good. It answers 503 when `send` is
-`stopped`, and 200 otherwise.
-
-| `send`    | Means                                                                                  |
-| --------- | -------------------------------------------------------------------------------------- |
-| `off`     | no ingest URL is set; the spool keeps each export for a later `run` with one           |
-| `sending` | ingest took the last export                                                            |
-| `waiting` | ingest gave no answer, or a 503; the send loop tries again after a short wait          |
-| `stopped` | ingest answered 401, 403, 404 or 500; the send loop waits longer before it tries again |
+The receiver answers `GET /health` on the same port with the [send state](#the-send-loop) and a
+count of failed lines, as [The receiver](#the-receiver) says.

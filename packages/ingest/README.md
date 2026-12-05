@@ -43,9 +43,10 @@ PEPYS_S2_ENDPOINT=http://127.0.0.1:8090 PEPYS_S2_BASIN=pepys bun serve-ingest.ts
 
 - **[Checked deliveries](../../docs/architecture/ingest/ingest.md):** each route checks its
   delivery's signature or token before it appends a fact.
-- **Sender routes:** a route can check a worker machine's identity token, through
-  `@impz/client/identity`.
-- **No listener needed:** `createIngest` returns the routes as one fetch function.
+- **Sender routes:** a sender route checks a worker machine's identity token, through
+  `@impz/client/identity`, in place of the shared secret.
+- **No listener needed:** `createIngest` returns the routes as one `handleRequest` function, with
+  `runPull` and `resyncMarks`.
 - **[Swappable storage](../../docs/architecture/ingest/fact-log.md):** the fact log runs on S2 or in
   memory, and the blob store on Garage or a local folder.
 
