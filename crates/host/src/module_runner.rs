@@ -2,7 +2,7 @@ use std::fmt::Write;
 use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
-use wasmtime::{Caller, Engine, Extern, Instance, Linker, Memory, Module, Store};
+use wasmtime::{Caller, Config, Engine, Extern, Instance, Linker, Memory, Module, Store};
 use wasmtime_wasi::p1::{self, WasiP1Ctx};
 
 use crate::batch::FactRunner;
@@ -62,9 +62,10 @@ pub fn hash_module(bytes: &[u8]) -> String {
 
 impl ModuleRunner {
     /// # Errors
-    /// Fails when the bytes are not a valid module.
+    /// Fails when the bytes are not a valid module, or when wasmtime can't compile for this CPU, such
+    /// as a riscv64 host without the vector extension that wasm SIMD needs.
     pub fn new(bytes: &[u8], manifest: Arc<ConsumerManifest>) -> Result<Self, HostError> {
-        let engine = Engine::default();
+        let engine = Engine::new(&Config::default())?;
         let module = Module::new(&engine, bytes)?;
 
         Ok(Self {
