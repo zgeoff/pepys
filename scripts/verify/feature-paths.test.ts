@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { collectFeatureScopes, isGlobMatch } from '@wringer/core';
 import { z } from 'zod';
 import { createVerifyRegistry } from './create-verify-registry.ts';
+import { ignoredPaths } from './feature-paths.ts';
 
 async function setupTest() {
   const gateSchema = z.object({ match: z.string(), skills: z.array(z.string()) });
@@ -155,5 +156,34 @@ test('it maps every tracked file to a feature or the ignore list', async () => {
     ctx.trackedPaths.filter(
       (path) => !ctx.isIgnored(path) && ctx.collectFlagged(path).length === 0,
     ),
+  ).toStrictEqual([]);
+});
+
+test('it keeps no ignored glob that matches no tracked file', async () => {
+  const ctx = await setupTest();
+
+  const globs: string[] = [...ignoredPaths];
+
+  // each pass expands the first brace group of every glob, so a glob with several groups expands fully
+  for (let pass = 0; pass < 10; pass += 1) {
+    globs.splice(
+      0,
+      globs.length,
+      ...globs.flatMap((glob) => {
+        const open = glob.indexOf('{');
+        const close = glob.indexOf('}', open);
+
+        return open === -1
+          ? [glob]
+          : glob
+              .slice(open + 1, close)
+              .split(',')
+              .map((option) => glob.slice(0, open) + option + glob.slice(close + 1));
+      }),
+    );
+  }
+
+  expect(
+    globs.filter((glob) => !ctx.trackedPaths.some((path) => isGlobMatch(path, [glob]))),
   ).toStrictEqual([]);
 });
