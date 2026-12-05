@@ -142,7 +142,6 @@ test.each([
   const ctx = await setupTest();
 
   expect(ctx.collectFlagged(path)).toStrictEqual(ctx.withSmoke([]));
-  expect(ctx.collectFlagged(path)).toStrictEqual([...smokeFeatures]);
 });
 
 test.each([
