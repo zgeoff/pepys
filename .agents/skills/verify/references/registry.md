@@ -4,25 +4,27 @@ Edit the globs in [`feature-paths.ts`](../../../../scripts/verify/feature-paths.
 [`core-paths.ts`](../../../../scripts/verify/core-paths.ts). Write each glob relative to the repo
 root. Edit the rest of a feature, such as its name and summary, in
 [`create-verify-registry.ts`](../../../../scripts/verify/create-verify-registry.ts). The registry
-reads each feature's `paths` from `featurePaths`, passes `sharedPaths` to `.shared()`, and passes
-`ignoredPaths` to `.ignore()`. `sharedPaths` and `ignoredPaths` live in `feature-paths.ts`.
+reads each feature's `paths` from `featurePaths` and passes `ignoredPaths` to `.ignore()`. It uses
+no `.shared()` list. `ignoredPaths` lives in `feature-paths.ts`.
 
 `featurePaths` builds each feature's `paths` from these lists:
 
-- `corePaths`, the packages and globs that every journey runs, such as the host, the stack, the kit,
-  and the part of ingest and the API that every send and every query goes through. It also holds
-  each file that the app reads but that you can't trace to a journey. Each entry has a comment on
-  why it is there.
-- the feature's `packages`, each a package folder that its journey runs whole, such as
-  `packages/source-telemetry`, with the folder of each workspace package it depends on.
-  `feature-paths.ts` reads the dependencies from each `package.json` when it loads.
-- the feature's `paths`, the globs for the parts of a package that its journey runs, such as the
-  OAuth server in `packages/api`. `feature-paths.ts` adds the folders of that package's workspace
-  dependencies itself, so list only the globs.
+- `corePaths`, the globs that every journey runs, such as the host, the stack, the kit, and the part
+  of ingest and the API that every send and every query goes through. It also holds each file that
+  the app reads but that you can't trace to a journey, and the `local` app that starts the host.
+  Each entry has a comment on why it is there.
+- the feature's own paths, the globs for the folders and files that its journey runs, such as
+  `packages/source-telemetry/**` or the OAuth server in `packages/api`.
+- `verifyToolPaths`, the CLI, commands, registry, path map and doctor of the verify tool.
 
-When `feature-paths.ts` adds dependency folders, it skips each package that `corePaths` splits into
-globs, such as `packages/api`. The GitHub plug-in depends on the API, but each feature holds only
-the parts of the API that its own journey runs.
+Name each package in one of these lists or in `ignoredPaths`. Nothing reads a `package.json` or
+globs over every package, so a package that no list names stays unmapped and the gate fails on it
+until you place it.
+
+`smokeFeatures` names the journeys that every run of the app needs. A smoke feature's `paths` hold
+`corePaths` and the own paths of every feature, so a change to a core file runs only the smoke
+journeys. Every other feature holds only its own paths. The first smoke feature also holds
+`verifyToolPaths`, so a change to the verify tool runs that journey alone.
 
 A journey reaches a path when its sends, its reads or its `caught-up` run that path. Ingest, the API
 and the host load every plug-in at start-up, and `bun verify doctor` runs before every journey, but
@@ -31,25 +33,28 @@ no journey sends, in each feature whose journey sends to that plug-in. A change 
 or `doctor` still fails each journey that the change flags.
 
 1. Put each path in the list for the journeys that reach it:
-   - Add a path that one journey or a few reach to the `packages` or `paths` of those features.
+   - Add a path that one journey or a few reach to the own paths of those features.
    - Add a path that every journey reaches, by that rule, to `corePaths`, with a comment on why.
-   - Add a file that the running app reads, but that you can't trace to a journey, to `corePaths`.
-     An extra journey run costs less than a missed feature.
+   - Add a file that the running app reads, but that you can't trace to a journey, to `corePaths`. A
+     smoke run costs less than a missed feature.
    - Add a file that the running app never reads, such as a test or a test helper, to
      `ignoredPaths`. Ignore code that no journey reaches too, such as `pepys start`, which the
      `local` app replaces with its own start. `bun verify gate` never asks for a verdict on a change
      to an ignored file, even when a feature's glob matches it too.
-   - Add a verify helper that `bun verify up` runs to `sharedPaths`.
-2. For each glob you add to `corePaths`, a feature or `sharedPaths`, check that an entry in
+   - Add a verify helper that shapes the app that `bun verify up` starts to `corePaths`, and the
+     rest of the verify tool to `verifyToolPaths`.
+   - Add a new package to a list at once, and its `package.json` to `ignoredPaths` by name. Never
+     use `**/package.json`.
+2. For each glob you add to `corePaths` or a feature, check that an entry in
    [`skill-gate.json`](../../../../.claude/skill-gate.json) matches it, such as
    `{ "match": "packages/cli/e2e/fixtures/**", "skills": ["verify"] }`. With the entry, the
    skill-gate hook blocks an edit to a matching file until the agent loads this skill. The hook is a
    separate check from `bun verify gate`. For a glob you remove, delete an entry that only it used.
 3. Run `bun test scripts/verify/feature-paths.test.ts`. Expect: the test passes. It fails when:
-   - a tracked file that a feature or `sharedPaths` holds matches no `verify` entry in
-     `skill-gate.json`;
+   - a tracked file that a feature holds matches no `verify` entry in `skill-gate.json`;
    - a sample file flags other features than the test expects;
-   - a tracked file matches no feature, shared or ignore glob.
+   - a tracked file matches no feature or ignore glob;
+   - a folder under `packages/` is in no list.
 
    Fix the glob or the entry named in the failure, and run the test again. When you move a path on
    purpose, change the features that the test expects for its sample file.

@@ -19,7 +19,7 @@ import { checkContainers } from './doctor/check-containers.ts';
 import { checkHost } from './doctor/check-host.ts';
 import { checkMCPDoor } from './doctor/check-mcp-door.ts';
 import { checkMCPSignIn } from './doctor/check-mcp-sign-in.ts';
-import { featurePaths, ignoredPaths, sharedPaths } from './feature-paths.ts';
+import { featurePaths, ignoredPaths } from './feature-paths.ts';
 import { createLocalMCPClient } from './local/create-local-mcp-client.ts';
 import { parseRunEndpoints } from './parse-run-endpoints.ts';
 import { readConsumerProgress } from './read-consumer-progress.ts';
@@ -417,7 +417,6 @@ export function createVerifyRegistry(): Wringer {
         paths: featurePaths['mcp-queries'],
       },
     )
-    .shared(...sharedPaths)
     .ignore(...ignoredPaths)
     .build();
 }

@@ -171,8 +171,9 @@ for its commands.
 
 <!-- repo: registry -->
 
-Each feature's `paths` holds `corePaths` and the paths that its own journey reaches. Read
-[the registry](references/registry.md) before you add a feature or a glob.
+A smoke feature's `paths` hold `corePaths` and every feature's own paths. Any other feature's
+`paths` hold only what its own journey reaches. Read [the registry](references/registry.md) before
+you add a feature or a glob.
 
 <!-- /repo -->
 
