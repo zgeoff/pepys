@@ -34,12 +34,12 @@ jobs:
     permissions:
       contents: read
       actions: read # reads past runs to find the base
-    uses: zgeoff/tools/.github/workflows/pick-tests.yml@0fdda0a2bda6fc444cc2194e5b4420c90a23eb50 # main
+    uses: zgeoff/tools/.github/workflows/pick-tests.yml@e644b2ffda4e1f21e6e967935107a15647d46ad0 # main
     with:
       only: ${{ inputs.tests }}
 
   checks:
-    uses: zgeoff/tools/.github/workflows/checks.yml@0fdda0a2bda6fc444cc2194e5b4420c90a23eb50 # main
+    uses: zgeoff/tools/.github/workflows/checks.yml@e644b2ffda4e1f21e6e967935107a15647d46ad0 # main
 
   # The same job as in pr.yml, with no path gate, so every run tests the whole Rust workspace. The
   # build cache saves here, on main, and a dispatch on a branch only restores it.
@@ -228,7 +228,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: zgeoff/tools/.github/workflows/release-please.yml@0fdda0a2bda6fc444cc2194e5b4420c90a23eb50 # main
+    uses: zgeoff/tools/.github/workflows/release-please.yml@e644b2ffda4e1f21e6e967935107a15647d46ad0 # main
     with:
       app-id: ${{ vars.RELEASE_APP_ID }}
     secrets:
@@ -248,7 +248,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: zgeoff/tools/.github/workflows/npm-publish.yml@0fdda0a2bda6fc444cc2194e5b4420c90a23eb50 # main
+    uses: zgeoff/tools/.github/workflows/npm-publish.yml@e644b2ffda4e1f21e6e967935107a15647d46ad0 # main
     with:
       artifact: npm-tarballs
       packed: ${{ needs.pack.outputs.packed }}
