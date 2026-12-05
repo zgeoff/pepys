@@ -23,8 +23,7 @@ bun add zod@"$(npm view @pepys/kit dependencies.zod)"
 bun add -d @types/bun typescript
 ```
 
-Install the zod version that the kit pins: a schema from another zod version fails the type check of
-a `define*` call. Then set the [compiler options](#configuration).
+Install the zod that the kit pins: another zod fails the type check of a `define*` call.
 
 ## Usage
 
@@ -167,10 +166,11 @@ const sent = await send([{ type: 'shelf.book.shelved', event: 'e-1', entity, at,
 - **[Signed deliveries](../../docs/architecture/ingest/ingest.md#a-delivery-step-by-step):**
   `createFactBatchSender` sends each batch with the proof its route checks: an HMAC signature or the
   bearer secret.
-- **Typed IDs:** entity, fact and stream IDs are branded types, built and checked by the kit. Use
-  `entityIDSchema` for each ID field of a query's input and output; an MCP client sees it as a plain
-  string. In a consumer, build IDs with the functions of its own boundary file: `pepys build`
-  compiles a consumer from its package's `src/` alone.
+- **[Typed IDs](../../docs/architecture/consumers/plug-ins-and-build.md#the-glue):** entity, fact
+  and stream IDs are branded types, built and checked by the kit. Use `entityIDSchema` for each ID
+  field of a query's input and output; an MCP client sees it as a plain string. In a consumer, build
+  IDs with the functions of its own boundary file: `pepys build` compiles a consumer from its
+  package's `src/` alone.
 
 ## Configuration
 

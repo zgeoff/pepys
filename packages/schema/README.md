@@ -32,9 +32,11 @@ const manifest = consumerBuildManifestSchema.parse(await Bun.file('build/consume
 
 ## Features
 
-- **A strict manifest:** `consumerBuildManifestSchema` refuses any field it doesn't know.
+- **[A strict manifest](../../docs/architecture/consumers/plug-ins-and-build.md#consumersjson):**
+  `consumerBuildManifestSchema` refuses any field it doesn't know.
 - **Shared types:** the types of a consumer's execution and of the link registry.
-- **Store types:** the Kysely type generator for the store schema.
+- **[Store types](../../docs/decisions/0010-kysely-for-api-queries.md):** the Kysely type generator
+  for the store schema.
 
 ## Documentation
 

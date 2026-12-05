@@ -76,12 +76,13 @@ those syncs. A power failure therefore loses nothing that the forwarder has acte
 
 ## The send loop
 
-The send loop has one request in flight. Before each request it picks the newest spool file that
-holds an unsent line, and sends the first unsent line of that file. An export of today therefore
-never waits behind the unsent lines of earlier days. The send loop has two waits, each with a length
-fixed in the code. The retry wait doubles after each answer of the table's last row, up to a limit,
-and returns to its first length when the position moves. The slow wait is one fixed length, longer
-than that limit. The send loop acts on each answer of ingest by the first row that fits:
+The send loop starts in `sending`, before ingest has answered, and has one request in flight. Before
+each request it picks the newest spool file that holds an unsent line, and sends the first unsent
+line of that file. An export of today therefore never waits behind the unsent lines of earlier days.
+The send loop has two waits, each with a length fixed in the code. The retry wait doubles after each
+answer of the table's last row, up to a limit, and returns to its first length when the position
+moves. The slow wait is one fixed length, longer than that limit. The send loop acts on each answer
+of ingest by the first row that fits:
 
 | Ingest answers             | The send loop                                                     | Send state |
 | -------------------------- | ----------------------------------------------------------------- | ---------- |

@@ -28,7 +28,9 @@ Check a plug-in and write its glue, each consumer's boundary types and SQL schem
 bunx pepys build src/plugin.ts
 ```
 
-Compile each consumer to WebAssembly, check the glue in CI, and run a deployment:
+Compile each consumer to WebAssembly, check the glue in CI, and run a deployment with the settings
+that [the deploying runbook](../../docs/runbooks/deploying.md#start-every-process-with-one-command)
+lists:
 
 ```sh
 bunx pepys build deployment.ts --out build
@@ -42,7 +44,8 @@ bunx pepys start deployment.ts
   writes each consumer's boundary types and SQL schema from what the plug-in declares.
 - **[WebAssembly consumers](../../docs/runbooks/deploying.md#2-build-the-consumers):** `--out`
   compiles each consumer with zig and wasm-tools, and writes `consumers.json`.
-- **A CI check:** `--check` fails when a glue file is stale.
+- **[A CI check](../../docs/architecture/consumers/plug-ins-and-build.md#the-glue):** `--check`
+  fails when a glue file is stale.
 - **[One command to run it all](../../docs/runbooks/deploying.md#start-every-process-with-one-command):**
   `start` runs ingest, the API and the host, with the settings the runbook lists.
 

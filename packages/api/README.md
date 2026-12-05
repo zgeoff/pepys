@@ -22,7 +22,8 @@ bun add @pepys/api
 
 ## Usage
 
-Serve a deployment's queries from an entry file:
+Serve a deployment's queries from an entry file. It serves `/rpc` at once, and `/mcp` once you set
+`PEPYS_API_PUBLIC_URL` and `PEPYS_AUTH_DIR`:
 
 ```ts
 // serve-api.ts
@@ -57,8 +58,8 @@ const pullRequest = await api.get_entity({ id: 'github:pull_request:9001' });
   at `/rpc`, with `DeploymentClient` to type a client.
 - **[MCP tools](../../docs/architecture/queries/oauth-server.md):** the same queries at `/mcp`,
   behind the API's own OAuth server, once you set `PEPYS_API_PUBLIC_URL` and `PEPYS_AUTH_DIR`.
-- **Admin commands:** `passkeys`, `clients` and `grants` manage the OAuth server from the same
-  entry.
+- **[Admin commands](../../docs/architecture/queries/oauth-server.md#the-database-and-the-admin-commands):**
+  `passkeys`, `clients` and `grants` manage the OAuth server from the same entry.
 - **A single binary:** compile the entry with `bun build --compile`. Import `@pepys/api` before any
   other package that loads the MCP SDK, or the binary exits at start with
   `undefined is not a constructor (evaluating 'new ZodLazy(...)')`.

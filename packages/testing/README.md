@@ -67,17 +67,18 @@ replay what ingest stored in a memory fact log:
 const report = await applyInBothOrders({ plugins: [shelfPlugin], source: shelfSource, facts });
 expect(report.isSame).toBe(true); // { given, reversed, isSame }
 
-await applyFactLog(store, log, checkedDeployment); // applies only what is new since the last call
+await applyFactLog(store, log, checkedDeployment); // applies what no earlier call applied
 ```
 
 When the store refuses a batch, it throws `ApplyError`. Read its `failure` for the reason.
 
 ## Features
 
-- **Seed through the consumers:** a query test fails when a consumer changes the rows the query
-  reads.
-- **The host's rules:** the store repeats the host's link check and scope replace. It proves nothing
-  about the scriptc compile or the Rust host.
+- **[Seed through the consumers](../../docs/architecture/consumers/plug-ins-and-build.md#the-test-store):**
+  a query test fails when a consumer changes the rows the query reads.
+- **[The host's rules](../../docs/architecture/consumers/plug-ins-and-build.md#the-test-store):**
+  the store repeats the host's link check and scope replace. It proves nothing about the scriptc
+  compile or the Rust host.
 - **Core queries:** `store.reader` is a memory store reader, to test a core query.
 
 ## Documentation
