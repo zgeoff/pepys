@@ -108,7 +108,7 @@ export const deployment = defineDeployment({ name: 'home', plugins: [shelfPlugin
 Check a deployment before you run it:
 
 ```ts
-const checked = checkDeployment(deployment); // { ok: true, value }, or { ok: false, failure } with a list of faults
+const checked = checkDeployment(deployment); // { ok: true, value } or { ok: false, failure: [...] }
 const routes = listReceiveRoutes(deployment); // [{ source, route, check, reach, stores }]
 hostTableNames.includes('entity'); // the table names a consumer may not declare
 ```
@@ -135,14 +135,8 @@ toStreamOffset(7); // a StreamOffset
 Declare link types, and check links, facts and deliveries:
 
 ```ts
-// put it in a consumer's links
-const cites = defineLinkType({
-  name: 'cites',
-  from: ['shelf:book'],
-  to: ['shelf:book'],
-  hub: false,
-});
-const registry = checked.ok ? buildLinkRegistry(checked.value.linkTypes) : null; // link type name → declaration
+defineLinkType({ name: 'cites', from: ['shelf:book'], to: ['shelf:book'], hub: false }); // for links
+const registry = checked.ok ? buildLinkRegistry(checked.value.linkTypes) : null; // name → type
 findLinkProblem(consumer, link); // undefined, or { kind: 'not-declared' | 'wrong-kind' | ... }
 parseFactEnvelope(json); // { ok: true, value: envelope }, or { ok: false, failure: ZodError }
 readFactBatch({ headers, body }, shelfSource); // { kind: 'batch' | 'ignored' | 'refused', ... }
@@ -201,6 +195,6 @@ Your compiler checks the kit's source with your `tsconfig.json`, so set at least
 
 ## Documentation
 
-Read the [pepys docs](../../docs/README.md) for each part of pepys, and
+Read the [pepys docs](../../docs/README.md) and
 [Plug-ins and the build](../../docs/architecture/consumers/plug-ins-and-build.md) for what a plug-in
 declares.
