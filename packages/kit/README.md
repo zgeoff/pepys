@@ -12,15 +12,8 @@
   </p>
 </div>
 
-Declare a pepys plug-in or deployment with the kit's `define*` functions.
-
-A plug-in brings one or more sources of data to pepys, such as GitHub. A source sends facts: records
-of what happened, which pepys never changes. Each source declares its facts, and the routes and
-timers through which [ingest](../../docs/architecture/ingest/ingest.md) takes them in. The plug-in
-also declares the consumers that turn facts into table rows, and the queries that read the rows. A
-deployment lists the plug-ins that one pepys install runs. For each part, see
-[What a plug-in declares](../../docs/architecture/consumers/plug-ins-and-build.md#what-a-plug-in-declares).
-The package ships its TypeScript source and runs on Bun.
+**kit** is how you write a pepys plug-in: declare your sources, tables, consumers and queries, and
+pepys builds the rest.
 
 ## Install
 
@@ -30,43 +23,153 @@ bun add zod@"$(npm view @pepys/kit dependencies.zod)"
 bun add -d @types/bun typescript
 ```
 
-Install the zod version that the kit pins, as the second line does: a schema from another zod
-version fails the type check of a `define*` call.
+Install the zod version that the kit pins: a schema from another zod version fails the type check of
+a `define*` call. Then set the [compiler options](#configuration).
 
-Test the plug-in with [`@pepys/testing`](../testing/README.md), and build it with
-[`@pepys/cli`](../cli/README.md).
+## Usage
+
+Declare a plug-in, then list it in a deployment:
+
+```ts
+import {
+  defineConsumer,
+  defineDeployment,
+  defineFactFamily,
+  definePlugin,
+  defineQuery,
+  defineSource,
+  defineTable,
+  entityIDSchema,
+  receiveFactBatch,
+} from '@pepys/kit';
+import { z } from 'zod';
+
+const bookFamily = defineFactFamily({
+  stream: 'facts.shelf.book',
+  api: 'shelf/1',
+  entityKind: 'shelf:book',
+  types: { 'shelf.book.shelved': z.object({ title: z.string() }) },
+});
+
+export const shelfSource = defineSource({
+  name: 'shelf',
+  families: [bookFamily],
+  live: receiveFactBatch({
+    route: '/shelf/facts',
+    check: { kind: 'token', header: 'authorization', secretEnv: 'SHELF_TOKEN' },
+  }),
+});
+
+const shelfBookConsumer = defineConsumer({
+  name: 'shelf_book',
+  entry: new URL('consumers/shelf-book.consumer.ts', import.meta.url),
+  input: { mode: 'fact', streams: [bookFamily.stream] },
+  tables: {
+    shelf_book: defineTable({
+      columns: { id: { kind: 'entityID' }, title: { kind: 'text' } },
+      primaryKey: ['id'],
+      indexes: [],
+    }),
+  },
+  entityViews: [],
+  reads: [],
+  links: [],
+});
+
+const shelfTitleQuery = defineQuery({
+  name: 'shelf_title',
+  description: 'The title of one book.',
+  input: z.object({ id: entityIDSchema }),
+  output: z.object({ title: z.string() }),
+  reads: [shelfBookConsumer],
+  handler: async ({ db, input }) =>
+    db
+      .selectFrom('shelf_book')
+      .select('title')
+      .where('id', '=', input.id)
+      .executeTakeFirstOrThrow(),
+});
+
+export const shelfPlugin = definePlugin({
+  name: 'shelf',
+  sources: [shelfSource],
+  consumers: [shelfBookConsumer],
+  queries: [shelfTitleQuery],
+});
+
+export const deployment = defineDeployment({ name: 'home', plugins: [shelfPlugin] });
+```
+
+Check a deployment before you run it:
+
+```ts
+const checked = checkDeployment(deployment); // { ok: true, value } or a list of faults
+const routes = listReceiveRoutes(deployment); // [{ source, route, check, reach, stores }]
+hostTableNames.includes('entity'); // the table names a consumer may not declare
+```
+
+Build and read IDs:
+
+```ts
+buildEntityID({ source: 'github', kind: 'pull_request', id: '9001' }); // { ok: true, value: ... }
+parseEntityID('github:user:583231'); // { ok: true, value: { source, kind, id } }
+isEntityID(text); // narrows text to EntityID
+z.object({ id: entityIDSchema }); // a query field that takes only an entity ID
+
+buildEventFactID({ source: 'ledger', event: 'evt-3c1d' }); // 'event:ledger:evt-3c1d'
+buildWebhookFactID({ source: 'github', deliveryID: 'd-4f1c' }); // 'webhook:github:d-4f1c'
+buildObservationFactID({ source: 'gmail', entity, sourceUpdateTime: '2026-10-24T01:02:03Z' });
+buildEnrichmentFactID({ job: 'summarise', jobVersion: '3', inputHash: 'ab12' });
+buildManualFactID(clientID, requestID); // 'manual:<sha-256>'
+
+parseStreamName('facts.github.pull_request'); // { ok: true, value: { source, family } }
+toStreamName(bookFamily.stream); // a StreamName
+toStreamOffset(7); // a StreamOffset
+```
+
+Declare link types, and check links, facts and deliveries:
+
+```ts
+// put it in a consumer's links
+const writtenBy = defineLinkType({
+  name: 'written_by',
+  from: ['shelf:book'],
+  to: ['shelf:author'],
+  hub: false,
+});
+const registry = buildLinkRegistry(checked.value.linkTypes); // link type name → declaration
+findLinkProblem(consumer, link); // undefined, or { kind: 'not-declared' | 'wrong-kind' | ... }
+parseFactEnvelope(json); // { ok: true, value: envelope } or a ZodError
+readFactBatch({ headers, body }, shelfSource); // { kind: 'batch' | 'ignored' | 'refused', ... }
+isDeliveryAuthentic(check, secret, headers, body); // true when the signature or token matches
+```
+
+Log, and send facts from your own code:
+
+```ts
+import { createFactBatchSender } from '@pepys/kit/send';
+
+const log = createLogger(process.stderr); // one JSON line per log.warn() or log.error()
+
+const send = createFactBatchSender({ source: shelfSource, url, secret });
+const sent = await send([{ type: 'shelf.book.shelved', event: 'e-1', entity, at, payload }]);
+// { ok: true, value: { stored: 1 } }, or a failure of kind 'refused' or 'retry'
+```
+
+`pepys build` writes each consumer's glue with `@pepys/kit/generators`, so a plug-in never imports
+`generateBoundaryGlue`, `generateSqliteSchema` or `toPascalCase` itself.
 
 ## Features
 
-- `@pepys/kit` holds the `define*` functions, the [entity ID checks](#entity-ids), and
-  `checkDeployment`, which returns each fault in a deployment, such as two plug-ins that declare the
-  same stream of the [fact log](../../docs/architecture/ingest/fact-log.md). `toStreamName` and
-  `toStreamOffset` turn text into the `StreamName` and `StreamOffset` types that the fact log
-  functions take.
-- `@pepys/kit` also holds `createLogger`, which writes one JSON line per call to any destination,
-  such as an object that pushes each line onto an array in a test. Ingest gives its own logger, as
-  `log`, to a source's `read` for each request on a route and to its `pull` on each timer. For the
-  format, see [Log lines](../../docs/architecture/ingest/ingest.md#log-lines).
-- `@pepys/kit/send` holds `createFactBatchSender`. Give it the source, the URL of the source's
-  ingest route and the route's secret. It posts each batch of facts with the proof that the route's
-  [delivery check](../../docs/architecture/ingest/ingest.md#a-delivery-step-by-step) asks for: an
-  HMAC-SHA256 signature of the body, or the secret as a bearer token.
-- `@pepys/kit/generators` holds the functions that write a consumer's SQL schema and its boundary
-  file, which holds the TypeScript types of the consumer's rows and operations. `pepys build` calls
-  them, so a plug-in never imports them.
-
-## Entity IDs
-
-An entity ID is text of the form `<source>:<kind>:<id>`, such as `github:pull_request:9001`, and its
-type is `EntityID`. In a query, or in any code outside a consumer, check text with one of these:
-
-- `isEntityID(text)`: a type guard that narrows the text to `EntityID` when it has that form.
-- `entityIDSchema`: a zod schema that refuses any other text. Use it for each ID field in the input
-  and output of a query. The API serves each query as an MCP tool too, and the tool's JSON Schema
-  shows such a field to an MCP client as a plain string.
-
-Import neither in a consumer. `pepys build` compiles a consumer from a copy of its package's `src/`
-alone, so build a consumer's IDs with the functions of its own boundary file.
+- **[Plug-ins](../../docs/architecture/consumers/plug-ins-and-build.md#what-a-plug-in-declares):**
+  declare what a plug-in brings, and `pepys build` writes the glue.
+- **[An append-only fact log](../../docs/architecture/ingest/fact-log.md):** a source sends facts,
+  records of what happened that pepys never changes.
+- **[Signed deliveries](../../docs/architecture/ingest/ingest.md#a-delivery-step-by-step):**
+  `createFactBatchSender` signs each batch the way its route checks it.
+- **Typed IDs:** entity, fact and stream IDs are branded types, built and checked by the kit. In a
+  consumer, build IDs with the functions of its own boundary file: `pepys build` compiles a consumer
+  from its package's `src/` alone.
 
 ## Configuration
 

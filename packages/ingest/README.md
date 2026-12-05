@@ -11,11 +11,8 @@
   </p>
 </div>
 
-pepys ingest, for Bun, receives each source's deliveries and appends them to the fact log.
-
-A deployment serves one receive route for each receive path of its sources. Each route checks its
-delivery, and appends the facts it reads to the fact log. A receive path can also declare sender
-routes, which check only a sender's identity token.
+**ingest** takes in each source's deliveries, checks them, and appends their facts to the pepys fact
+log.
 
 ## Install
 
@@ -23,8 +20,9 @@ routes, which check only a sender's identity token.
 bun add @pepys/ingest
 ```
 
-Serve a deployment's routes from an entry file, with the S2 settings and each secret its routes
-name:
+## Usage
+
+Serve a deployment's receive routes from an entry file:
 
 ```ts
 // serve-ingest.ts
@@ -34,6 +32,8 @@ import { deployment } from './deployment.ts';
 await serveIngest({ deployment, environment: process.env });
 ```
 
+Run it with the S2 settings, and each secret its routes name:
+
 ```sh
 export PEPYS_S2_ACCESS_TOKEN  # the S2 access token, set in your shell beforehand
 PEPYS_S2_ENDPOINT=http://127.0.0.1:8090 PEPYS_S2_BASIN=pepys bun serve-ingest.ts
@@ -41,13 +41,13 @@ PEPYS_S2_ENDPOINT=http://127.0.0.1:8090 PEPYS_S2_BASIN=pepys bun serve-ingest.ts
 
 ## Features
 
-- `serveIngest` serves a deployment's receive routes, and `createIngest` returns them as one fetch
-  function with no listener.
-- The sender proof port, with the adapter that verifies a worker machine's identity token through
+- **[Checked deliveries](../../docs/architecture/ingest/ingest.md):** each route checks its
+  delivery's signature or token before it appends a fact.
+- **Sender routes:** a route can check a worker machine's identity token, through
   `@impz/client/identity`.
-- The fact log port, with its S2 and memory adapters.
-- The blob store port, with its Garage and local folder adapters, for a large file stored beside the
-  log. Ingest's routes write no blob.
+- **No listener needed:** `createIngest` returns the routes as one fetch function.
+- **[Swappable storage](../../docs/architecture/ingest/fact-log.md):** the fact log runs on S2 or in
+  memory, and the blob store on Garage or a local folder.
 
 ## Documentation
 

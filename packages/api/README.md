@@ -11,9 +11,8 @@
   </p>
 </div>
 
-The pepys API, for Bun: typed queries over the store that the host writes.
-
-It serves a deployment's queries, the core queries and each plug-in's, over oRPC and as MCP tools.
+**api** serves your pepys deployment's queries, typed over oRPC and as MCP tools behind its own
+OAuth server.
 
 ## Install
 
@@ -21,7 +20,9 @@ It serves a deployment's queries, the core queries and each plug-in's, over oRPC
 bun add @pepys/api
 ```
 
-Serve a deployment's queries from an entry file, then call them with a typed client:
+## Usage
+
+Serve a deployment's queries from an entry file:
 
 ```ts
 // serve-api.ts
@@ -34,6 +35,8 @@ serveAPI({ deployment, environment: process.env, argv: process.argv.slice(2) });
 ```sh
 PEPYS_STORE_DIR=./store bun serve-api.ts
 ```
+
+Call them with a typed client:
 
 ```ts
 import { createORPCClient } from '@orpc/client';
@@ -48,18 +51,17 @@ const api: DeploymentClient<typeof deployment> = createORPCClient(
 const pullRequest = await api.get_entity({ id: 'github:pull_request:9001' });
 ```
 
-To compile the entry with `bun build --compile`, import `@pepys/api` before any other package that
-loads the MCP SDK. Bun's bundler can leave out the zod start-up code that the MCP SDK needs, and
-`@pepys/api` runs that code first. With another such package first, the binary exits at start with
-`undefined is not a constructor (evaluating 'new ZodLazy(...)')`.
-
 ## Features
 
-- `serveAPI`, which serves a deployment's queries at `/rpc`, and as MCP tools at `/mcp` behind the
-  API's own OAuth server ([the API](../../docs/architecture/queries/api.md)). It also runs the OAuth
-  server's admin commands: `passkeys`, `clients` and `grants`.
-- `DeploymentClient`, the type of a typed client of a deployment's queries.
-- The store reader over the host's Turso files.
+- **[Typed queries](../../docs/architecture/queries/api.md):** the core queries and each plug-in's,
+  at `/rpc`, with `DeploymentClient` to type a client.
+- **[MCP tools](../../docs/architecture/queries/oauth-server.md):** the same queries at `/mcp`,
+  behind the API's own OAuth server.
+- **Admin commands:** `passkeys`, `clients` and `grants` manage the OAuth server from the same
+  entry.
+- **A single binary:** compile the entry with `bun build --compile`. Import `@pepys/api` before any
+  other package that loads the MCP SDK, or the binary exits at start with
+  `undefined is not a constructor (evaluating 'new ZodLazy(...)')`.
 
 ## Documentation
 
