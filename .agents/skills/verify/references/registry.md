@@ -12,11 +12,12 @@ no `.shared()` list. `ignoredPaths` lives in `feature-paths.ts`.
 - `corePaths`, the globs that every journey runs, such as the host, the stack, the kit, and the part
   of ingest and the API that every send and every query goes through. It also holds each file that
   the app reads but that you can't trace to a journey, and the files of the `local` app that start
-  the host and the stack. Each entry has a comment on why it is there.
+  the host and the stack, and the MCP client that mints the service token's digest. Each entry has a
+  comment on why it is there.
 - the feature's own paths, the globs for the folders and files that its journey runs, such as
   `packages/source-telemetry/**` or the OAuth server in `packages/api`.
 - `verifyToolPaths`, the CLI, commands, registry, path map and doctor of the verify tool, and the
-  files of the `local` app that only read, such as the SQLite driver of `db query`.
+  files of the `local` app that only read the store, such as the SQLite driver of `db query`.
 
 Name each package in one of these lists or in `ignoredPaths`. Nothing reads a `package.json` or
 globs over every package, so a package that no list names stays unmapped and the gate fails on it

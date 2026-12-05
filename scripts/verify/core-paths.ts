@@ -43,6 +43,6 @@ export const corePaths = [
   'stack/**',
 
   // the `local` app of the verify CLI: the files that start the host and the stack that each
-  // journey drives
-  'scripts/verify/local/{control-contract,create-host-process,host-process-machine,run-local-stack,serve-control,write-service-token-file}.ts',
+  // journey drives, and the MCP client whose secret digest goes into the app's service-token file
+  'scripts/verify/local/{control-contract,create-host-process,create-local-mcp-client,host-process-machine,run-local-stack,serve-control,write-service-token-file}.ts',
 ] as const;

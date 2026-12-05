@@ -79,8 +79,8 @@ const verifyToolPaths = [
   'scripts/verify/*.ts',
   'scripts/verify/doctor/**',
 
-  // the `local` app's readers: the MCP client and the SQLite driver of `db query`
-  'scripts/verify/local/{create-local-mcp-client,pick-store-read,run-store-sqlite}.ts',
+  // the `local` app's readers: the SQLite driver of `db query`
+  'scripts/verify/local/{pick-store-read,run-store-sqlite}.ts',
 ] as const;
 
 // The journeys that run for a change to the core paths or to any feature's files: a webhook's whole

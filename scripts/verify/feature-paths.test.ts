@@ -137,6 +137,7 @@ test.each([
   'packages/cli/e2e/fixtures/start-e2e-stack.ts',
   'packages/testing/src/ledger/ledger-plugin.ts',
   'scripts/verify/local/run-local-stack.ts',
+  'scripts/verify/local/create-local-mcp-client.ts',
 ])('it flags only the smoke features for a change to the core file %s', async (path) => {
   const ctx = await setupTest();
 
@@ -152,7 +153,6 @@ test.each([
   'scripts/verify/doctor/check-api.ts',
   'scripts/verify/local/run-store-sqlite.ts',
   'scripts/verify/local/pick-store-read.ts',
-  'scripts/verify/local/create-local-mcp-client.ts',
 ])('it flags only the first smoke feature for a change to the verify tool at %s', async (path) => {
   const ctx = await setupTest();
 
