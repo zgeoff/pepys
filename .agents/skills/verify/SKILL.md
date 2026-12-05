@@ -171,15 +171,16 @@ for its commands.
 
 <!-- repo: registry -->
 
-Each feature's `paths` holds `corePaths` and the paths that its own journey reaches. Read
+A smoke feature's `paths` hold `corePaths` and every feature's own paths. Any other feature's
+`paths` hold only what its own journey reaches, as the registry defines it. Read
 [the registry](references/registry.md) before you add a feature or a glob.
 
-<!-- /repo -->
+In the registry, map each file your change adds: add a glob that matches it to a feature's own
+paths, to `corePaths`, to `verifyToolPaths` or to `ignoredPaths`. The gate fails on a changed file
+that no glob matches. Add a file that the running app never reads, such as a test, to
+`ignoredPaths`. `bun verify features` lists the globs.
 
-In the registry, map each file your change adds: add a glob that matches it to a feature's `paths`,
-to `.shared()` or to `.ignore()`. The gate fails on a changed file that no glob matches. Add a file
-that the running app never reads, such as a test, to `.ignore()`. `bun verify features` lists the
-globs.
+<!-- /repo -->
 
 When a change to a feature breaks its journey, fix the journey in the same PR. Before you edit this
 skill or a feature file, read [Edit the skill](references/edit-the-skill.md). After you change this

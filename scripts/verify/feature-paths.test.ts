@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { collectFeatureScopes, isGlobMatch } from '@wringer/core';
 import { z } from 'zod';
 import { createVerifyRegistry } from './create-verify-registry.ts';
-import { ignoredPaths } from './feature-paths.ts';
+import { getUnplacedPackages, ignoredPaths, smokeFeatures } from './feature-paths.ts';
 
 async function setupTest() {
   const gateSchema = z.object({ match: z.string(), skills: z.array(z.string()) });
@@ -21,6 +21,14 @@ async function setupTest() {
   return {
     rules,
     featureNames: registry.features.map((feature) => feature.name),
+
+    // the features in registry order that own a path, and the smoke features, which hold every path
+    withSmoke: (owners: readonly string[]) =>
+      registry.features
+        .map((feature) => feature.name)
+        .filter(
+          (name) => owners.includes(name) || smokeFeatures.some((smokeName) => smokeName === name),
+        ),
     trackedPaths: trackedText.trim().split('\n'),
     isIgnored: (path: string) => isGlobMatch(path, registry.ignore),
     collectFlagged: (path: string) =>
@@ -109,10 +117,10 @@ test.each([
       'mcp-queries',
     ],
   },
-])('it flags only the features whose journey reaches $path', async (row) => {
+])('it flags the features whose journey reaches $path, and the smoke features', async (row) => {
   const ctx = await setupTest();
 
-  expect(ctx.collectFlagged(row.path)).toStrictEqual([...row.flagged]);
+  expect(ctx.collectFlagged(row.path)).toStrictEqual(ctx.withSmoke(row.flagged));
 });
 
 test.each([
@@ -128,11 +136,96 @@ test.each([
   'packages/cli/e2e/fixtures/e2e-deployment.ts',
   'packages/cli/e2e/fixtures/start-e2e-stack.ts',
   'packages/testing/src/ledger/ledger-plugin.ts',
-  'scripts/verify/create-verify-registry.ts',
-])('it flags every feature for a change to the core file %s', async (path) => {
+  'scripts/verify/local/run-local-stack.ts',
+  'scripts/verify/local/create-local-mcp-client.ts',
+])('it flags only the smoke features for a change to the core file %s', async (path) => {
   const ctx = await setupTest();
 
-  expect(ctx.collectFlagged(path)).toStrictEqual(ctx.featureNames);
+  expect(ctx.collectFlagged(path)).toStrictEqual(ctx.withSmoke([]));
+});
+
+test.each([
+  'scripts/verify/create-verify-registry.ts',
+  'scripts/verify/feature-paths.ts',
+  'scripts/verify/core-paths.ts',
+  'scripts/verify/verify.ts',
+  'scripts/verify/doctor/check-api.ts',
+  'scripts/verify/local/run-store-sqlite.ts',
+  'scripts/verify/local/pick-store-read.ts',
+])('it flags only the first smoke feature for a change to the verify tool at %s', async (path) => {
+  const ctx = await setupTest();
+
+  expect(ctx.collectFlagged(path)).toStrictEqual([smokeFeatures[0]]);
+});
+
+test.each([
+  'package.json',
+  'packages/api/package.json',
+  'packages/cli/e2e/fixtures/logbook-plugin/package.json',
+  'bun.lock',
+  '.bun-version',
+  '.release-please-manifest.json',
+  'release-please-config.json',
+])(
+  'it flags no feature for a change to %s, so a dependency bump needs no verdict',
+  async (path) => {
+    const ctx = await setupTest();
+
+    expect(ctx.collectFlagged(path)).toStrictEqual([]);
+  },
+);
+
+test('it leaves the manifest and the files of a new package unmapped', async () => {
+  const ctx = await setupTest();
+
+  expect(ctx.isIgnored('packages/new-thing/package.json')).toBeFalse();
+  expect(ctx.collectFlagged('packages/new-thing/package.json')).toStrictEqual([]);
+  expect(ctx.collectFlagged('packages/new-thing/src/index.ts')).toStrictEqual([]);
+});
+
+test.each([
+  'packages/new-thing/src/test-utils/make-thing.ts',
+  'research/new-spike/package.json',
+  'research/new-spike/run.ts',
+])('it does not ignore %s, so a new package or spike stays unmapped', async (path) => {
+  const ctx = await setupTest();
+
+  expect(ctx.isIgnored(path)).toBeFalse();
+});
+
+test('it places every package folder in a list', async () => {
+  const ctx = await setupTest();
+
+  expect(ctx.trackedPaths.some((path) => path.startsWith('packages/'))).toBeTrue();
+  expect(getUnplacedPackages(ctx.trackedPaths)).toStrictEqual([]);
+});
+
+test('it finds a new package that holds only a manifest and a test helper', () => {
+  expect(
+    getUnplacedPackages([
+      'packages/new-thing/package.json',
+      'packages/new-thing/test-utils/make-thing.ts',
+      'packages/kit/src/index.ts',
+    ]),
+  ).toStrictEqual(['new-thing']);
+});
+
+test('it places a package only when a glob spells out its name', () => {
+  const files = ['packages/fir/package.json', 'packages/fir/src/run-thing.ts'];
+
+  expect({
+    named: getUnplacedPackages(files, ['packages/fir/**']),
+    inBraceGroup: getUnplacedPackages(files, ['packages/{fir,spruce}/**']),
+    unnamed: getUnplacedPackages(files, ['**/package.json']),
+    wildcardPrefix: getUnplacedPackages(files, ['packages/{f*,spruce}/**']),
+    wildcardAll: getUnplacedPackages(files, ['packages/*/**']),
+  }).toStrictEqual({
+    named: [],
+    inBraceGroup: [],
+    unnamed: ['fir'],
+    wildcardPrefix: ['fir'],
+    wildcardAll: ['fir'],
+  });
 });
 
 test.each([
@@ -185,5 +278,17 @@ test('it keeps no ignored glob that matches no tracked file', async () => {
 
   expect(
     globs.filter((glob) => !ctx.trackedPaths.some((path) => isGlobMatch(path, [glob]))),
+  ).toStrictEqual([]);
+});
+
+test('it leaves a package unplaced when a glob names its folder but matches none of its files', () => {
+  expect(
+    getUnplacedPackages(['packages/fir/src/run.ts'], ['packages/fir/src/missing.ts']),
+  ).toStrictEqual(['fir']);
+});
+
+test('it places a package when a glob that names its folder matches one of its files', () => {
+  expect(
+    getUnplacedPackages(['packages/fir/src/run.ts'], ['packages/{fir,spruce}/src/*.ts']),
   ).toStrictEqual([]);
 });
