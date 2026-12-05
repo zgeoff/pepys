@@ -9,7 +9,7 @@
     ],
     "catalog": {
       "@commitlint/cli": "21.2.4",
-      "@impz/client": "8.20.1",
+      "@impz/client": "8.25.0",
       "@impz/testing": "8.16.1",
       "@msw/data": "1.1.9",
       "@mswjs/interceptors": "0.45.12",
