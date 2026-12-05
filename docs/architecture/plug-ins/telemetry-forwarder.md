@@ -184,9 +184,9 @@ The receiver answers `GET /health` on the same port with `{"send":"sending","fai
 of the send loop, and the count of lines that ingest refused for good. It answers 503 when `send` is
 `stopped`, and 200 otherwise.
 
-| `send`    | Means                                                                            |
-| --------- | -------------------------------------------------------------------------------- |
-| `off`     | no ingest URL is set; the spool keeps each export for a later `run` with one     |
-| `sending` | ingest took the last export                                                      |
-| `waiting` | ingest gave no answer, or a 503; the send loop tries again after a short wait    |
-| `stopped` | ingest answered 401, 403, 404 or 500; the send loop tries again every 15 minutes |
+| `send`    | Means                                                                                  |
+| --------- | -------------------------------------------------------------------------------------- |
+| `off`     | no ingest URL is set; the spool keeps each export for a later `run` with one           |
+| `sending` | ingest took the last export                                                            |
+| `waiting` | ingest gave no answer, or a 503; the send loop tries again after a short wait          |
+| `stopped` | ingest answered 401, 403, 404 or 500; the send loop waits longer before it tries again |
