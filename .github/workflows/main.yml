@@ -259,7 +259,7 @@ jobs:
   # tag. The script finds the release by its tag, so a rerun that reports no new release still
   # attaches. Nothing builds the host again: a missing stored build fails the job.
   host-release:
-    needs: [release, host-build]
+    needs: [pick-tests, checks, rust, e2e, host-build, pack, release]
     if: >-
       ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled') }}
