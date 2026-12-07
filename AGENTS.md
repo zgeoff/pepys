@@ -71,9 +71,10 @@ docs/
   plug-in's own options, so shipped code type-checks with the options in the
   [kit's README](packages/kit/README.md#configuration), and needs every type it uses from a
   dependency, never a peer.
-- Give every public package the same version. To release, merge the release pull request that
-  release-please keeps open: it sets that version in each public `package.json` and in
-  `.release-please-manifest.json`, and the main run of the merge tags `v<version>`.
+- Give every public package the same version. Release nothing by hand: release-please keeps a
+  release pull request open, and the `release` job merges it once its checks pass. The pull request
+  sets that version in each public `package.json` and in `.release-please-manifest.json`, and the
+  main run of the merge tags `v<version>`.
   [`release-please-config.json`](release-please-config.json) lists each public `package.json`, so
   add a new public package there. [`main.yml`](.github/workflows/main.yml) packs each package once,
   installs the tarballs outside the repo, and publishes them to npm with provenance. Its

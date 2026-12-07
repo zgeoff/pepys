@@ -1,20 +1,30 @@
 # Releasing
 
-Release a version of pepys by merging its release pull request. A version is every public package on
-npm, plus the host binary on the GitHub release of the version's tag. The host is the Rust process
-that runs a deployment (see the [architecture overview](../architecture/overview.md)). Each merge to
-`main` runs [`main.yml`](../../.github/workflows/main.yml), which tests the commit and then releases
-it. When one of its release jobs fails, follow [When a job fails](#when-a-job-fails).
+pepys releases a version when its release pull request merges, and the `release` job merges that
+pull request once its checks pass. A version is every public package on npm, plus the host binary on
+the GitHub release of the version's tag. The host is the Rust process that runs a deployment (see
+the [architecture overview](../architecture/overview.md)). Each merge to `main` runs
+[`main.yml`](../../.github/workflows/main.yml), which tests the commit and then releases it. When
+one of its release jobs fails, follow [When a job fails](#when-a-job-fails).
 
 In this runbook, `<version>` is the version number with no leading `v`, such as `0.4.0`.
 
 ## Release a version
 
-1. Open the release pull request that release-please keeps current. Its title is
-   `chore: release <version>`. It sets `"version": "<version>"` in the `package.json` of each public
-   package and in `.release-please-manifest.json`, and it writes `CHANGELOG.md`. Find the public
-   packages under [Packages in AGENTS.md](../../AGENTS.md#packages).
-2. Check that the pull request's checks passed, then merge it.
+1. Merge a change to `main`, and wait for its main run to pass its tests.
+
+   Expect: the run's `release` job opens or updates the release pull request that release-please
+   keeps current. Its title is `chore(main): release <version>`. It sets `"version": "<version>"` in
+   the `package.json` of each public package and in `.release-please-manifest.json`, and it writes
+   `CHANGELOG.md`. Find the public packages under [Packages in AGENTS.md](../../AGENTS.md#packages).
+
+2. Wait for the `release` job to merge the release pull request. The job waits up to 15 minutes for
+   the pull request's checks.
+
+   Expect: the pull request is merged. When a check failed, the job leaves the pull request open
+   with a warning that names the check. Fix the cause on `main`, and the next passing push run tries
+   the merge again. To release sooner, merge the pull request yourself once its checks pass.
+
 3. Wait for the main run of the merge, or of a later commit, to pass its tests.
 
    Expect: the run's `release` job tags the merge commit `v<version>` and makes the GitHub release

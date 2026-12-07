@@ -1,8 +1,9 @@
 # Each merge, a daily run and a dispatch run the same checks and the slow tests. On a push, the
 # release jobs then ship the commit that the run tested, once every test job passed or was skipped:
-# release-please opens or updates the release PR and tags a merged one, the publish job sends each
-# package version that npm lacks from tarballs that the pack job made, and the host-release job
-# attaches the host build that this run stored. A dispatch on a branch runs the tests only.
+# release-please opens or updates the release PR, the release job merges it once its checks pass and
+# tags a merged one, the publish job sends each package version that npm lacks from tarballs that
+# the pack job made, and the host-release job attaches the host build that this run stored. A
+# dispatch on a branch runs the tests only.
 name: Main # repo sync and audit-fix find the workflow by this name
 
 on:
@@ -218,8 +219,8 @@ jobs:
           retention-days: 7
 
   # Runs on a push only, after every test job succeeded or was skipped, so it ships the commit
-  # that the run tested. release-please opens or updates the release PR on every passed run, and
-  # tags a release PR that has merged.
+  # that the run tested. release-please opens or updates the release PR on every passed run, the
+  # job merges it once its checks pass, and the run of the merge tags it.
   release:
     needs: [pick-tests, checks, rust, e2e, host-build, pack]
     if: >-
@@ -231,6 +232,8 @@ jobs:
     uses: zgeoff/tools/.github/workflows/release-please.yml@e626de8d93550cda5638979f0d659c6ec81b1cde # main
     with:
       app-id: ${{ vars.RELEASE_APP_ID }}
+      # below 1.0 a breaking change is a minor bump, so no release waits to collect several
+      merge: true
     secrets:
       app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
