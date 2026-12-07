@@ -71,15 +71,15 @@ docs/
   plug-in's own options, so shipped code type-checks with the options in the
   [kit's README](packages/kit/README.md#configuration), and needs every type it uses from a
   dependency, never a peer.
-- Give every public package the same version. Release nothing by hand: release-please keeps a
-  release pull request open, and the `release` job merges it once its checks pass. The pull request
-  sets that version in each public `package.json` and in `.release-please-manifest.json`, and the
-  main run of the merge tags `v<version>`.
-  [`release-please-config.json`](release-please-config.json) lists each public `package.json`, so
-  add a new public package there. [`main.yml`](.github/workflows/main.yml) packs each package once,
-  installs the tarballs outside the repo, and publishes them to npm with provenance. Its
-  `host-release` job attaches the host binary and its `SHA256SUMS` to the GitHub release of the tag.
-  For the rules a deploy of that binary relies on, see
+- Give every public package the same version. release-please keeps a release pull request open, and
+  the `release` job merges it once its checks pass. The pull request sets that version in each
+  public `package.json` and in `.release-please-manifest.json`, and the main run of the merge tags
+  `v<version>`. Add a new public package to
+  [`release-please-config.json`](release-please-config.json), which lists each public
+  `package.json`. [`main.yml`](.github/workflows/main.yml) packs each package once, installs the
+  tarballs outside the repo, and publishes them to npm with provenance. Its `host-release` job
+  attaches the host binary and its `SHA256SUMS` to the GitHub release of the tag. For the rules a
+  deploy of that binary relies on, see
   [Fetch the host](docs/runbooks/deploying.md#3-fetch-the-host). For a run that fails, see
   [Releasing](docs/runbooks/releasing.md).
 - `bun run check:outside-install` installs every public package into an empty folder outside the

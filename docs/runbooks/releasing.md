@@ -76,7 +76,7 @@ while the other succeeds. A version can then reach npm with no binary, or GitHub
 To re-run a job, open the workflow run in GitHub Actions, and re-run the failed job. A re-run uses
 the same commit and the same stored builds, so it fixes only a cause outside the repo, such as an
 npm outage. When the cause is in the code, fix it on `main`, and the next passing push run tries
-again. Its `host-release` attaches the host when the release still lacks it (see
+again, and its `host-release` attaches the host when the release still lacks it (see
 [release fails](#release-fails)). npm never takes a second publish of one version. Leave a broken
 version as it is.
 
