@@ -169,6 +169,7 @@ export const ignoredPaths = [
   // 1. No runtime effect: prose and tests. Never `**/*.md`: a package may read markdown at run time.
   'docs/**',
   '**/README.md',
+
   'AGENTS.md',
   'CLAUDE.md',
   'LICENSE',

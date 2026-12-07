@@ -11,29 +11,30 @@ In this runbook, `<version>` is the version number with no leading `v`, such as 
 
 ## Release a version
 
-1. Merge a change to `main`, and wait for its main run to pass its tests.
+1. Merge a change to `main`.
+2. Wait for the main run of the change to pass its tests.
 
    Expect: the run's `release` job opens or updates the release pull request that release-please
    keeps current. Its title is `chore(main): release <version>`. It sets `"version": "<version>"` in
    the `package.json` of each public package and in `.release-please-manifest.json`, and it writes
    `CHANGELOG.md`. Find the public packages under [Packages in AGENTS.md](../../AGENTS.md#packages).
 
-2. Wait for the `release` job to merge the release pull request. The job waits up to 15 minutes for
+3. Wait for the `release` job to merge the release pull request. The job waits up to 15 minutes for
    the pull request's checks.
 
-   Expect: the pull request is merged. When a check failed, the job leaves the pull request open
-   with a warning that names the check. Fix the cause on `main`, and the next passing push run tries
-   the merge again. To release sooner, merge the pull request yourself once its checks pass.
+   Expect: the pull request is merged. When a check failed or ran past the wait, the job leaves the
+   pull request open and prints the reason. Fix a failed check on `main`. The next passing push run
+   tries the merge again. To release sooner, merge the pull request yourself once its checks pass.
 
-3. Wait for the main run of the merge, or of a later commit, to pass its tests.
+4. Wait for the main run of the merge, or of a later commit, to pass its tests.
 
    Expect: the run's `release` job tags the merge commit `v<version>` and makes the GitHub release
    of the tag. Its `publish` job lists each public package at `<version>` on npm, and its
    `host-release` job attaches `pepys-host-linux-x64` and `SHA256SUMS` to the GitHub release.
 
-4. Make sure that Docker runs, `PEPYS_ZIG_BIN` points at zig 0.16.0, and `PEPYS_WASM_TOOLS_BIN`
+5. Make sure that Docker runs, `PEPYS_ZIG_BIN` points at zig 0.16.0, and `PEPYS_WASM_TOOLS_BIN`
    points at wasm-tools 1.262.0.
-5. Check the release outside the repo:
+6. Check the release outside the repo:
 
    ```bash
    PEPYS_OUTSIDE_VERSION=<version> PEPYS_OUTSIDE_HOST_TAG=v<version> bun run test:e2e:outside
@@ -43,7 +44,7 @@ In this runbook, `<version>` is the version number with no leading `v`, such as 
    downloads the binary, checks the binary against `SHA256SUMS`, and runs a small deployment of its
    own on it.
 
-When step 5 fails, the version is already on npm and GitHub. Fix the cause on `main`, and release
+When step 6 fails, the version is already on npm and GitHub. Fix the cause on `main`, and release
 the next version.
 
 ## Publish a new package for the first time
@@ -79,11 +80,11 @@ version as it is.
 
 ### release fails
 
-`host-release` still runs when `release` fails, because release-please can make the GitHub release
-and then fail while it updates the release pull request. It finds the release by the tag of the
-version in `.release-please-manifest.json`. It attaches each host file the release lacks when the
-commit of the run holds the tagged commit, so a re-run or a later passing push run attaches the
-host.
+A failed `release` skips `host-release`, even when release-please made the GitHub release before it
+failed, as it can while it updates the release pull request. `host-release` finds the release by the
+tag of the version in `.release-please-manifest.json`. It attaches each host file the release lacks
+when the commit of the run holds the tagged commit, so a re-run of the failed jobs or a later
+passing push run attaches the host.
 
 When the run failed before the tag, merge nothing more into the release pull request, and re-run the
 job. When release-please reports an untagged release whose merge commit it cannot tag, follow the
