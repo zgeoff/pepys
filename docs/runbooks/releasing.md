@@ -23,8 +23,10 @@ In this runbook, `<version>` is the version number with no leading `v`, such as 
    the pull request's checks.
 
    Expect: the pull request is merged. When a check failed or ran past the wait, the job leaves the
-   pull request open and prints the reason. Fix a failed check on `main`. The next passing push run
-   tries the merge again. To release sooner, merge the pull request yourself once its checks pass.
+   pull request open and prints the reason. Fix a failed check on `main`. After a check that ran
+   past the wait, GitHub merges the pull request when every check still running is a required one.
+   In every other case, the next passing push run tries the merge again. To release sooner, merge
+   the pull request yourself once its checks pass.
 
 4. Wait for the main run of the merge, or of a later commit, to pass its tests.
 
@@ -83,8 +85,8 @@ version as it is.
 A failed `release` skips `host-release`, even when release-please made the GitHub release before it
 failed, as it can while it updates the release pull request. `host-release` finds the release by the
 tag of the version in `.release-please-manifest.json`. It attaches each host file the release lacks
-when the commit of the run holds the tagged commit, so a re-run of the failed jobs or a later
-passing push run attaches the host.
+when the commit of the run holds the tagged commit, so a re-run of the failed jobs attaches the
+host. A later passing push run attaches it only while the manifest still names that version.
 
 When the run failed before the tag, merge nothing more into the release pull request, and re-run the
 job. When release-please reports an untagged release whose merge commit it cannot tag, follow the
