@@ -119,8 +119,9 @@ gets the files, and what to do when an upload fails part way, read the workflow'
   glibc version the binary needs. Find that update in the commits since the last release, such as a
   bump in `Cargo.lock` or `rust-toolchain.toml`. Undo or replace the update on `main`.
 - **The job reports that the release already holds a different file of the same name.** The job
-  never replaces a file the release holds, and uploads no `SHA256SUMS`. Delete that file from the
-  GitHub release of the tag, then re-run the job.
+  never replaces a file the release holds, and uploads no `SHA256SUMS`. When that file is the empty
+  placeholder of an upload that failed part way, delete it from the GitHub release of the tag, then
+  re-run the job. When it is a real host from an earlier run, leave it: a deploy may already use it.
 
 ### The release has no host
 
