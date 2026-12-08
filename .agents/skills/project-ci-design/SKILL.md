@@ -1,8 +1,8 @@
 ---
 name: project-ci-design
 description:
-  "pepys's required checks, and the ci-design rules its main run replaces: the rust and pack jobs
-  run on every main run with no slow-tests entry. Load it beside ci-design before you add or change
+  "pepys's required checks, and the ci-design rules its main run replaces. The rust and pack jobs
+  run on every main run, with no slow-tests entry. Load it beside ci-design before you add or change
   a workflow, a job or a step in pepys."
 metadata:
   kind: rule-set

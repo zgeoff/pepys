@@ -31,10 +31,10 @@ In this runbook, `<version>` is the version number with no leading `v`, such as 
 4. Wait for the main run of the merge, or of a later commit, to pass its tests.
 
    Expect: the run's `release` job tags the merge commit `v<version>` and makes the GitHub release
-   of the tag. Its `publish` job lists each public package at `<version>` on npm. When the run
-   tested the merge commit, its `host-release` job attaches `pepys-host-linux-x64` and `SHA256SUMS`
-   to the GitHub release. When the run tested a later commit, `host-release` attaches nothing and
-   warns: follow [The release has no host](#the-release-has-no-host).
+   of the tag. npm lists each public package at `<version>`. When the run tested the merge commit,
+   its `host-release` job attaches `pepys-host-linux-x64` and `SHA256SUMS` to the GitHub release.
+   When the run tested a later commit, `host-release` attaches nothing and warns. Then follow
+   [The release has no host](#the-release-has-no-host).
 
 5. Make sure that Docker runs, `PEPYS_ZIG_BIN` points at zig 0.16.0, and `PEPYS_WASM_TOOLS_BIN`
    points at wasm-tools 1.262.0.
@@ -69,10 +69,10 @@ publish rights on the `@pepys` npm scope to do these steps:
 
 The release jobs of the main run are `release`, `publish` and `host-release`. They run on a push to
 `main` only, after every test job passed or was skipped. A failed test job leaves the commit
-unreleased, and the next passing push run releases it. When the failed run was the run of a release
-pull request's merge, that later run tags the merge commit, and the release gets no host (see
-[The release has no host](#the-release-has-no-host)). To run the tests on a branch before merge, run
-`gh workflow run main.yml --ref <branch>`. A run on a branch never releases.
+unreleased, and the next passing push run releases it. When the failed run tested the merge of a
+release pull request, the next passing push run tags the merge commit, and the release gets no host
+(see [The release has no host](#the-release-has-no-host)). To run the tests on a branch before
+merge, run `gh workflow run main.yml --ref <branch>`. A run on a branch never releases.
 
 `publish` and `host-release` start after `release`, and neither waits for the other. One can fail
 while the other succeeds. A version can then reach npm with no binary, or GitHub with no packages.
@@ -80,15 +80,16 @@ while the other succeeds. A version can then reach npm with no binary, or GitHub
 To re-run a job, open the workflow run in GitHub Actions, and re-run the failed job. A re-run uses
 the same commit and the same stored builds, so it fixes only a cause outside the repo, such as an
 npm outage. When the cause is in the code, fix it on `main`, and the next passing push run publishes
-each package that npm lacks. npm never takes a second publish of one version. Leave a broken version
-as it is.
+each package that npm lacks. npm never takes a second publish of one version, so leave a broken
+version as it is.
 
 ### release fails
 
-A failed `release` skips `host-release`, even when release-please made the GitHub release before it
-failed, as it can while it updates the release pull request. When the cause is outside the repo,
-re-run the failed jobs. The re-run runs `host-release` too, which attaches the host when the tag
-points at the run's commit. Otherwise follow [The release has no host](#the-release-has-no-host).
+A failed `release` job skips `host-release`, even when release-please made the GitHub release before
+the job failed. release-please can make the release while it updates the release pull request. When
+the cause is outside the repo, re-run the failed jobs. The re-run also runs `host-release`, which
+attaches the host when the tag points at the run's commit. When the tag points at another commit,
+follow [The release has no host](#the-release-has-no-host).
 
 When the run failed before the tag, merge nothing more into the release pull request, and re-run the
 job. When release-please reports an untagged release whose merge commit it cannot tag, follow the
@@ -101,9 +102,9 @@ has at `<version>`, and publishes the rest. The next passing push run does the s
 
 ### host-release fails
 
-`host-release` calls the shared release-assets workflow from zgeoff/tools. Its
-[doc](https://github.com/zgeoff/tools/blob/main/docs/architecture/release-assets.md) says which
-release gets the files, and what to do when an upload fails part way.
+`host-release` calls the shared release-assets workflow from zgeoff/tools. To learn which release
+gets the files, and what to do when an upload fails part way, read the workflow's
+[doc](https://github.com/zgeoff/tools/blob/main/docs/architecture/release-assets.md).
 
 - **The job stopped during its upload.** Re-run the job. The re-run uploads each file the release
   lacks, then `SHA256SUMS`.
@@ -123,7 +124,8 @@ release gets the files, and what to do when an upload fails part way.
 
 ### The release has no host
 
-`host-release` attaches the host only when the release's tag points at the run's commit. Pushes that
-land close together run once, on the last of them, so the run that tags a release can test a later
-commit. That run then attaches nothing, and its `host-release` warns. No later run attaches the host
-to that release. Release the next version, and leave this one without a host.
+`host-release` attaches the host only when the release's tag points at the run's commit. When pushes
+land close together, GitHub runs `main.yml` once, on the last of them, so the run that tags a
+release can test a later commit. That run then attaches nothing, and its `host-release` warns. No
+later run attaches the host to that release. Release the next version, and leave this one without a
+host.

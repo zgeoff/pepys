@@ -88,9 +88,9 @@ docs/
   `v<version>`. Add a new public package to
   [`release-please-config.json`](release-please-config.json), which lists each public
   `package.json`. [`main.yml`](.github/workflows/main.yml) packs each package once, installs the
-  tarballs outside the repo, and publishes them to npm with provenance. Its `host-release` job calls
-  the shared release-assets workflow from zgeoff/tools, which attaches the host binary and its
-  `SHA256SUMS` to the GitHub release whose tag points at the run's commit. For the rules a deploy of
+  tarballs outside the repo, and publishes them to npm with provenance. Its `host-release` job
+  attaches the host binary and its `SHA256SUMS` to the GitHub release whose tag points at the run's
+  commit, through the shared release-assets workflow from zgeoff/tools. For the rules a deploy of
   that binary relies on, see [Fetch the host](docs/runbooks/deploying.md#3-fetch-the-host). For a
   run that fails, see [Releasing](docs/runbooks/releasing.md).
 - `bun run check:outside-install` installs every public package into an empty folder outside the
