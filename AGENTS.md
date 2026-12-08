@@ -4,6 +4,18 @@ pepys is a personal data hub: it ingests the owner's own data from pluggable sou
 facts, builds entities and cross-source links from them, and serves them through typed queries and
 MCP. The docs index is `docs/README.md`.
 
+## Vision
+
+Aim every design, build and review decision at these goals:
+
+- pepys holds all your data, so you can make interesting observations across data sets that rarely
+  meet.
+- Any source can join, and its facts link up with every other source's from the moment it does.
+- You can try a new way to read your data at any time, because pepys keeps every fact and rebuilds
+  everything else from them.
+- An agent can ask pepys anything you can, and finds links you didn't think to look for.
+- Your data stays on infrastructure you run.
+
 ## Required reading
 
 Load the skill for a task before you start it: this file doesn't repeat its rules. The shared skills
