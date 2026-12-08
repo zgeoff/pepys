@@ -2,9 +2,8 @@
 name: project-ci-design
 description:
   "pepys's required checks, and the ci-design rules its main run replaces: the rust and pack jobs
-  run on every main run with no slow-tests entry, and host-release may attach a later commit's host
-  to a release. Load it beside ci-design before you add or change a workflow, a job or a step in
-  pepys."
+  run on every main run with no slow-tests entry. Load it beside ci-design before you add or change
+  a workflow, a job or a step in pepys."
 metadata:
   kind: rule-set
 ---
@@ -28,6 +27,3 @@ run" or "Releases" section of the `ci-design` skill. Above each job that chex fl
   which `checks.yml` can't run, so it runs beside `checks`.
 - Run `pack` on every main run, with no `slow-tests` entry. `publish` sends the tarballs that `pack`
   made in the same run, so a run that skipped `pack` could release no package.
-- Let `host-release` attach the host of a later commit than the tag names, when the tested commit
-  holds the tagged one. Merges that land together run once, on the last of them, so the run of the
-  tagged commit may never come.
