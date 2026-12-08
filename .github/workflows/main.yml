@@ -257,8 +257,8 @@ jobs:
       packed: ${{ needs.pack.outputs.packed }}
 
   # Attaches the host that host-build stored to the GitHub release whose `v*` tag points at this
-  # run's commit. A run whose commit holds no such tag attaches nothing and warns. Nothing builds the
-  # host again: a missing stored build fails the job.
+  # run's commit. A run whose commit holds no such tag fails when the newest release lacks its
+  # `SHA256SUMS`. Nothing builds the host again: a missing stored build fails the job.
   host-release:
     needs: [pick-tests, checks, rust, e2e, host-build, pack, release]
     if: >-
@@ -269,7 +269,7 @@ jobs:
       contents: write
       id-token: write
       attestations: write
-    uses: zgeoff/tools/.github/workflows/release-assets.yml@224a6e0fc70d68bc0c9e1a95704fb4eb5ef101c8 # main
+    uses: zgeoff/tools/.github/workflows/release-assets.yml@ff97f3d4ea6d8a473085949a8851aef27ee0e9a8 # main
     with:
       artifact: pepys-host-${{ github.sha }}
       sums-sha256: ${{ needs.host-build.outputs.sums-sha256 }}

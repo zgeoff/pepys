@@ -33,7 +33,7 @@ In this runbook, `<version>` is the version number with no leading `v`, such as 
    Expect: the run's `release` job tags the merge commit `v<version>` and makes the GitHub release
    of the tag. npm lists each public package at `<version>`. When the run tested the merge commit,
    its `host-release` job attaches `pepys-host-linux-x64` and `SHA256SUMS` to the GitHub release.
-   When the run tested a later commit, `host-release` attaches nothing and warns. Then follow
+   When the run tested a later commit, `host-release` fails. Then follow
    [The release has no host](#the-release-has-no-host).
 
 5. Make sure that Docker runs, `PEPYS_ZIG_BIN` points at zig 0.16.0, and `PEPYS_WASM_TOOLS_BIN`
@@ -70,7 +70,7 @@ publish rights on the `@pepys` npm scope to do these steps:
 The release jobs of the main run are `release`, `publish` and `host-release`. They run on a push to
 `main` only, after every test job passed or was skipped. A failed test job leaves the commit
 unreleased, and the next passing push run releases it. When the failed run tested the merge of a
-release pull request, the next passing push run tags the merge commit, and the release gets no host
+release pull request, the next passing push run tags the merge commit, and that release gets no host
 (see [The release has no host](#the-release-has-no-host)). To run the tests on a branch before
 merge, run `gh workflow run main.yml --ref <branch>`. A run on a branch never releases.
 
@@ -89,7 +89,7 @@ A failed `release` job skips `host-release`, even when release-please made the G
 the job failed. release-please can make the release while it updates the release pull request. When
 the cause is outside the repo, re-run the failed jobs. The re-run also runs `host-release`, which
 attaches the host when the tag points at the run's commit. When the tag points at another commit,
-follow [The release has no host](#the-release-has-no-host).
+`host-release` fails, so follow [The release has no host](#the-release-has-no-host).
 
 When the run failed before the tag, merge nothing more into the release pull request, and re-run the
 job. When release-please reports an untagged release whose merge commit it cannot tag, follow the
@@ -103,7 +103,7 @@ has at `<version>`, and publishes the rest. The next passing push run does the s
 ### host-release fails
 
 `host-release` calls the shared release-assets workflow from zgeoff/tools. To learn which release
-gets the files, and what to do when an upload fails part way, read the workflow's
+gets the files, read the workflow's
 [doc](https://github.com/zgeoff/tools/blob/main/docs/architecture/release-assets.md).
 
 - **The job stopped during its upload.** Re-run the job. The re-run uploads each file the release
@@ -119,14 +119,12 @@ gets the files, and what to do when an upload fails part way, read the workflow'
   glibc version the binary needs. Find that update in the commits since the last release, such as a
   bump in `Cargo.lock` or `rust-toolchain.toml`. Undo or replace the update on `main`.
 - **The job reports that the release already holds a different file of the same name.** The job
-  never replaces a file the release holds, and uploads no `SHA256SUMS`. When that file is the empty
-  placeholder of an upload that failed part way, delete it from the GitHub release of the tag, then
-  re-run the job. When it is a real host from an earlier run, leave it: a deploy may already use it.
+  never replaces a file the release holds, and uploads no `SHA256SUMS`. Release the next version.
 
 ### The release has no host
 
 `host-release` attaches the host only when the release's tag points at the run's commit. When pushes
 land close together, GitHub runs `main.yml` once, on the last of them, so the run that tags a
-release can test a later commit. That run then attaches nothing, and its `host-release` warns. No
-later run attaches the host to that release. Release the next version, and leave this one without a
-host.
+release can test a later commit. A release gets all its files or the main run goes red: the run of
+that later commit fails `host-release` because the newest release has no `SHA256SUMS`, and every run
+fails the same way until the next release ships its files. Release the next version.
