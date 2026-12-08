@@ -125,6 +125,6 @@ gets the files, read the workflow's
 
 `host-release` attaches the host only when the release's tag points at the run's commit. When pushes
 land close together, GitHub runs `main.yml` once, on the last of them, so the run that tags a
-release can test a later commit. A release gets all its files or the main run goes red: the run of
+release can test a later commit. A release gets all its files or the main run goes red. The run of
 that later commit fails `host-release` because the newest release has no `SHA256SUMS`, and every run
-fails the same way until the next release ships its files. Release the next version.
+fails the same way until a release ships its files. Release the next version.
