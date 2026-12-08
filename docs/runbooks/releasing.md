@@ -69,8 +69,10 @@ publish rights on the `@pepys` npm scope to do these steps:
 
 The release jobs of the main run are `release`, `publish` and `host-release`. They run on a push to
 `main` only, after every test job passed or was skipped. A failed test job leaves the commit
-unreleased, and the next passing push run releases it. To run the tests on a branch before merge,
-run `gh workflow run main.yml --ref <branch>`. A run on a branch never releases.
+unreleased, and the next passing push run releases it. When the failed run was the run of a release
+pull request's merge, that later run tags the merge commit, and the release gets no host (see
+[The release has no host](#the-release-has-no-host)). To run the tests on a branch before merge, run
+`gh workflow run main.yml --ref <branch>`. A run on a branch never releases.
 
 `publish` and `host-release` start after `release`, and neither waits for the other. One can fail
 while the other succeeds. A version can then reach npm with no binary, or GitHub with no packages.
@@ -84,9 +86,9 @@ as it is.
 ### release fails
 
 A failed `release` skips `host-release`, even when release-please made the GitHub release before it
-failed, as it can while it updates the release pull request. Re-run the failed jobs: `host-release`
-then attaches the host when the tag points at the run's commit. Otherwise follow
-[The release has no host](#the-release-has-no-host).
+failed, as it can while it updates the release pull request. When the cause is outside the repo,
+re-run the failed jobs. The re-run runs `host-release` too, which attaches the host when the tag
+points at the run's commit. Otherwise follow [The release has no host](#the-release-has-no-host).
 
 When the run failed before the tag, merge nothing more into the release pull request, and re-run the
 job. When release-please reports an untagged release whose merge commit it cannot tag, follow the
@@ -110,11 +112,11 @@ release gets the files, and what to do when an upload fails part way.
   run, never a lone job.
 - **The job cannot find the stored host.** The artifact is kept for 14 days. Release the next
   version.
-- **The job reports that `pepys-host-linux-x64` needs a glibc newer than 2.35.** That check runs in
-  `host-build`, which fails the run, so nothing releases. Every deploy host runs glibc 2.35 or later
-  (see [Fetch the host](./deploying.md#3-fetch-the-host)). A dependency or toolchain update raised
-  the glibc version the binary needs. Find that update in the commits since the last release, such
-  as a bump in `Cargo.lock` or `rust-toolchain.toml`. Undo or replace the update on `main`.
+- **`host-build` reports that `pepys-host-linux-x64` needs a glibc newer than 2.35.** The failed
+  `host-build` fails the run, so nothing releases. Every deploy host runs glibc 2.35 or later (see
+  [Fetch the host](./deploying.md#3-fetch-the-host)). A dependency or toolchain update raised the
+  glibc version the binary needs. Find that update in the commits since the last release, such as a
+  bump in `Cargo.lock` or `rust-toolchain.toml`. Undo or replace the update on `main`.
 - **The job reports that the release already holds a different file of the same name.** The job
   never replaces a file the release holds, and uploads no `SHA256SUMS`. Delete that file from the
   GitHub release of the tag, then re-run the job.
