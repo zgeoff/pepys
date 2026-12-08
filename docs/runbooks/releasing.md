@@ -1,29 +1,42 @@
 # Releasing
 
-Release a version of pepys by merging its release pull request. A version is every public package on
-npm, plus the host binary on the GitHub release of the version's tag. The host is the Rust process
-that runs a deployment (see the [architecture overview](../architecture/overview.md)). Each merge to
-`main` runs [`main.yml`](../../.github/workflows/main.yml), which tests the commit and then releases
-it. When one of its release jobs fails, follow [When a job fails](#when-a-job-fails).
+pepys releases a version when its release pull request merges, and the `release` job merges that
+pull request once its checks pass. A version is every public package on npm, plus the host binary on
+the GitHub release of the version's tag. The host is the Rust process that runs a deployment (see
+the [architecture overview](../architecture/overview.md)). Each merge to `main` runs
+[`main.yml`](../../.github/workflows/main.yml), which tests the commit and then releases it. When
+one of its release jobs fails, follow [When a job fails](#when-a-job-fails).
 
 In this runbook, `<version>` is the version number with no leading `v`, such as `0.4.0`.
 
 ## Release a version
 
-1. Open the release pull request that release-please keeps current. Its title is
-   `chore: release <version>`. It sets `"version": "<version>"` in the `package.json` of each public
-   package and in `.release-please-manifest.json`, and it writes `CHANGELOG.md`. Find the public
-   packages under [Packages in AGENTS.md](../../AGENTS.md#packages).
-2. Check that the pull request's checks passed, then merge it.
-3. Wait for the main run of the merge, or of a later commit, to pass its tests.
+1. Merge a change to `main`.
+2. Wait for the main run of the change to pass its tests.
+
+   Expect: the run's `release` job opens or updates the release pull request that release-please
+   keeps current. Its title is `chore(main): release <version>`. It sets `"version": "<version>"` in
+   the `package.json` of each public package and in `.release-please-manifest.json`, and it writes
+   `CHANGELOG.md`. Find the public packages under [Packages in AGENTS.md](../../AGENTS.md#packages).
+
+3. Wait for the `release` job to merge the release pull request. The job waits up to 15 minutes for
+   the pull request's checks.
+
+   Expect: the pull request is merged. When a check failed or ran past the wait, the job leaves the
+   pull request open and prints the reason. Fix a failed check on `main`. After a check that ran
+   past the wait, GitHub merges the pull request when every check still running is a required one.
+   In every other case, the next passing push run tries the merge again. To release sooner, merge
+   the pull request yourself once its checks pass.
+
+4. Wait for the main run of the merge, or of a later commit, to pass its tests.
 
    Expect: the run's `release` job tags the merge commit `v<version>` and makes the GitHub release
    of the tag. Its `publish` job lists each public package at `<version>` on npm, and its
    `host-release` job attaches `pepys-host-linux-x64` and `SHA256SUMS` to the GitHub release.
 
-4. Make sure that Docker runs, `PEPYS_ZIG_BIN` points at zig 0.16.0, and `PEPYS_WASM_TOOLS_BIN`
+5. Make sure that Docker runs, `PEPYS_ZIG_BIN` points at zig 0.16.0, and `PEPYS_WASM_TOOLS_BIN`
    points at wasm-tools 1.262.0.
-5. Check the release outside the repo:
+6. Check the release outside the repo:
 
    ```bash
    PEPYS_OUTSIDE_VERSION=<version> PEPYS_OUTSIDE_HOST_TAG=v<version> bun run test:e2e:outside
@@ -33,7 +46,7 @@ In this runbook, `<version>` is the version number with no leading `v`, such as 
    downloads the binary, checks the binary against `SHA256SUMS`, and runs a small deployment of its
    own on it.
 
-When step 5 fails, the version is already on npm and GitHub. Fix the cause on `main`, and release
+When step 6 fails, the version is already on npm and GitHub. Fix the cause on `main`, and release
 the next version.
 
 ## Publish a new package for the first time
@@ -63,17 +76,17 @@ while the other succeeds. A version can then reach npm with no binary, or GitHub
 To re-run a job, open the workflow run in GitHub Actions, and re-run the failed job. A re-run uses
 the same commit and the same stored builds, so it fixes only a cause outside the repo, such as an
 npm outage. When the cause is in the code, fix it on `main`, and the next passing push run tries
-again. Its `host-release` attaches the host when the release still lacks it (see
+again, and its `host-release` attaches the host when the release still lacks it (see
 [release fails](#release-fails)). npm never takes a second publish of one version. Leave a broken
 version as it is.
 
 ### release fails
 
-`host-release` still runs when `release` fails, because release-please can make the GitHub release
-and then fail while it updates the release pull request. It finds the release by the tag of the
-version in `.release-please-manifest.json`. It attaches each host file the release lacks when the
-commit of the run holds the tagged commit, so a re-run or a later passing push run attaches the
-host.
+A failed `release` skips `host-release`, even when release-please made the GitHub release before it
+failed, as it can while it updates the release pull request. `host-release` finds the release by the
+tag of the version in `.release-please-manifest.json`. It attaches each host file the release lacks
+when the commit of the run holds the tagged commit, so a re-run of the failed jobs attaches the
+host. A later passing push run attaches it only while the manifest still names that version.
 
 When the run failed before the tag, merge nothing more into the release pull request, and re-run the
 job. When release-please reports an untagged release whose merge commit it cannot tag, follow the

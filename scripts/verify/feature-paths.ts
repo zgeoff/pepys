@@ -169,6 +169,7 @@ export const ignoredPaths = [
   // 1. No runtime effect: prose and tests. Never `**/*.md`: a package may read markdown at run time.
   'docs/**',
   '**/README.md',
+
   'AGENTS.md',
   'CLAUDE.md',
   'LICENSE',
@@ -208,8 +209,8 @@ export const ignoredPaths = [
   'scripts/*.{ts,sh}',
 
   // 3. The files that Renovate and release-please change: each package's version and the catalog,
-  //    the lock files, the toolchain pins and the release manifest. A dependency bump merges on
-  //    green CI, and a release pull request changes only versions.
+  //    the lock files, the toolchain pins, the release manifest and the changelog. A dependency
+  //    bump merges on green CI, and a release pull request changes only versions and the changelog.
   'package.json',
   'packages/{api,cli,contract,enrichment,ingest,kit,kysely-turso,mock-network,schema,source-github,source-telemetry,testing}/package.json',
   'packages/cli/e2e/fixtures/logbook-plugin/package.json',
@@ -217,6 +218,7 @@ export const ignoredPaths = [
   '.bun-version',
   '.release-please-manifest.json',
   'release-please-config.json',
+  'CHANGELOG.md',
   'Cargo.toml',
   'Cargo.lock',
   'rust-toolchain.toml',
