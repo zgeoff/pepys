@@ -86,10 +86,8 @@ version as it is.
 ### release fails
 
 A failed `release` job skips `host-release`, even when release-please made the GitHub release before
-the job failed. release-please can make the release while it updates the release pull request. When
-the cause is outside the repo, re-run the failed jobs. The re-run also runs `host-release`, which
-attaches the host when the tag points at the run's commit. When the tag points at another commit,
-`host-release` fails, so follow [The release has no host](#the-release-has-no-host).
+the job failed. release-please can make the release while it updates the release pull request. That
+release gets no host, so follow [The release has no host](#the-release-has-no-host).
 
 When the run failed before the tag, merge nothing more into the release pull request, and re-run the
 job. When release-please reports an untagged release whose merge commit it cannot tag, follow the
@@ -102,15 +100,13 @@ has at `<version>`, and publishes the rest. The next passing push run does the s
 
 ### host-release fails
 
-`host-release` calls the shared release-assets workflow from zgeoff/tools. To learn which release
-gets the files, read the workflow's
-[doc](https://github.com/zgeoff/tools/blob/main/docs/architecture/release-assets.md).
+`host-release` calls the shared release-assets workflow from zgeoff/tools. A release gets all its
+files or the main run goes red, and the fix is to release the next version. Find the cause in the
+job's log:
 
-- **The job stopped during its upload.** Re-run the job. The re-run uploads each file the release
-  lacks, then `SHA256SUMS`.
 - **The job reports that a file fails its SHA-256, or that the SHA-256 of `SHA256SUMS` is wrong.**
-  The artifact of the run does not hold the build that `host-build` output. Re-run the whole main
-  run, never a lone job.
+  The artifact of the run does not hold the build that `host-build` output. Release the next
+  version.
 - **The job cannot find the stored host.** The artifact is kept for 14 days. Release the next
   version.
 - **`host-build` reports that `pepys-host-linux-x64` needs a glibc newer than 2.35.** The failed

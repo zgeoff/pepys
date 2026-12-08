@@ -256,7 +256,7 @@ jobs:
       artifact: npm-tarballs
       packed: ${{ needs.pack.outputs.packed }}
 
-  # Attaches the host that host-build stored to the GitHub release whose `v*` tag points at this
+  # Attaches the host that host-build stored to the GitHub release whose `v<version>` tag points at this
   # run's commit. A run whose commit holds no such tag fails when the newest release lacks its
   # `SHA256SUMS`. Nothing builds the host again: a missing stored build fails the job.
   host-release:
@@ -273,4 +273,4 @@ jobs:
     with:
       artifact: pepys-host-${{ github.sha }}
       sums-sha256: ${{ needs.host-build.outputs.sums-sha256 }}
-      tag-match: 'v*'
+      tag-match: 'v[0-9]*.[0-9]*.[0-9]*'
