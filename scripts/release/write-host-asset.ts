@@ -1,6 +1,6 @@
 // Copies the built host binary in PEPYS_HOST_BINARY into PEPYS_HOST_DIST_DIR under its asset name,
-// and writes SHA256SUMS for it beside it. When GITHUB_OUTPUT is set, it also writes `sha256`, the
-// asset's digest, which the release job checks the stored build against.
+// and writes SHA256SUMS for it beside it. When GITHUB_OUTPUT is set, it also writes `sums-sha256`,
+// the SHA-256 of SHA256SUMS, which the release job checks the stored build against.
 import { appendFile, chmod, copyFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { HOST_ASSET_NAME, SUMS_FILE_NAME } from './constants.ts';
@@ -24,13 +24,14 @@ await chmod(asset, 0o755);
 const sha256 = await readSHA256(asset);
 
 const sums = formatSHA256Sums([{ name: HOST_ASSET_NAME, sha256 }]);
+const sumsPath = join(distDirectory, SUMS_FILE_NAME);
 
-await Bun.write(join(distDirectory, SUMS_FILE_NAME), sums);
+await Bun.write(sumsPath, sums);
 
 const outputFile = process.env['GITHUB_OUTPUT'];
 
 if (outputFile !== undefined && outputFile !== '') {
-  await appendFile(outputFile, `sha256=${sha256}\n`);
+  await appendFile(outputFile, `sums-sha256=${await readSHA256(sumsPath)}\n`);
 }
 
 process.stdout.write(sums);

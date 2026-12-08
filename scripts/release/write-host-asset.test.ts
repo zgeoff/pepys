@@ -86,7 +86,7 @@ test('it fails with no PEPYS_HOST_DIST_DIR', async () => {
   });
 });
 
-test('it writes the asset digest to GITHUB_OUTPUT', async () => {
+test('it writes the SHA-256 of SHA256SUMS to GITHUB_OUTPUT', async () => {
   const ctx = await setupTest();
 
   const binary = join(ctx.directory, 'pepys');
@@ -100,9 +100,11 @@ test('it writes the asset digest to GITHUB_OUTPUT', async () => {
     GITHUB_OUTPUT: outputFile,
   });
 
-  const digest = new Bun.CryptoHasher('sha256').update('a stand-in host binary\n').digest('hex');
+  const sums = await Bun.file(join(ctx.distDirectory, 'SHA256SUMS')).text();
+
+  const digest = new Bun.CryptoHasher('sha256').update(sums).digest('hex');
 
   const output = await Bun.file(outputFile).text();
 
-  expect(output).toBe(`sha256=${digest}\n`);
+  expect(output).toBe(`sums-sha256=${digest}\n`);
 });

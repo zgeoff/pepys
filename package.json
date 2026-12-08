@@ -90,7 +90,6 @@
     "ci:pack-packages": "bun scripts/release/write-package-tarballs.ts",
     "ci:write-host-asset": "bun scripts/release/write-host-asset.ts",
     "ci:check-host-asset": "bun scripts/release/check-host-asset.ts",
-    "ci:publish-host-release": "bun scripts/release/publish-host-release.ts",
     "test:related": "rig related",
     "typecheck": "tsrs --fast -p tsconfig.json --noEmit && bun run --if-present --filter './research/*' typecheck",
     "verify": "bun scripts/verify/verify.ts",

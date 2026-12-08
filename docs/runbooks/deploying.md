@@ -54,7 +54,10 @@ replays it from the first fact in the log.
 ## 3. Fetch the host
 
 Each release `v<version>` on the [pepys releases page](https://github.com/zgeoff/pepys/releases)
-carries the host as `pepys-host-linux-x64`, beside a `SHA256SUMS` file with one line for it.
+carries the host as `pepys-host-linux-x64`, beside a `SHA256SUMS` file with one line for it. When
+the release of your version lacks either file (see
+[The release has no host](./releasing.md#the-release-has-no-host)), move your `@pepys/*` packages to
+the next version whose release holds them.
 
 1. Download both files of the release whose version matches your `@pepys/*` packages into one
    folder.
