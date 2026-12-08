@@ -10,11 +10,10 @@ Aim every design, build and review decision at these goals:
 
 - pepys holds all your data, so you can make interesting observations across data sets that rarely
   meet.
-- Any source can join, and its facts link up with every other source's from the moment it does.
+- Any source can join, and its facts link up with every other source's.
 - You can try a new way to read your data at any time, because pepys keeps every fact and rebuilds
-  everything else from them.
+  every table from them.
 - An agent can ask pepys anything you can, and finds links you didn't think to look for.
-- Your data stays on infrastructure you run.
 
 ## Required reading
 
