@@ -2,14 +2,23 @@
 
 ## [0.4.7](https://github.com/zgeoff/pepys/compare/v0.4.6...v0.4.7) (2026-12-09)
 
-
 ### Bug Fixes
 
-* **deps:** update cross-spawn to clear the audit ([#412](https://github.com/zgeoff/pepys/issues/412)) ([c656fe4](https://github.com/zgeoff/pepys/commit/c656fe4f94c9a557e3d1ab66b325503aeff940eb))
-* **deps:** update cross-spawn to fix advisories ([#411](https://github.com/zgeoff/pepys/issues/411)) ([9f000d2](https://github.com/zgeoff/pepys/commit/9f000d27d9bd6dcbaecd80ce654518d8c6dd908e))
-* **deps:** update wasmtime to v51 to clear rustsec advisories ([#413](https://github.com/zgeoff/pepys/issues/413)) ([418cbbc](https://github.com/zgeoff/pepys/commit/418cbbc56a742d30926f9162f22bb3defc4eb8cd))
-* drop stale folders from the verify ignore list ([#422](https://github.com/zgeoff/pepys/issues/422)) ([a881289](https://github.com/zgeoff/pepys/commit/a88128929b73a1873831d7645b24c88c98b4df16))
-* **review:** drop the duplicate project-testing rule ([#426](https://github.com/zgeoff/pepys/issues/426)) ([c890092](https://github.com/zgeoff/pepys/commit/c890092c5d0eb6e0020aa6c39d6b2e4376fd9c1a))
+- **deps:** update cross-spawn to clear the audit
+  ([#412](https://github.com/zgeoff/pepys/issues/412))
+  ([c656fe4](https://github.com/zgeoff/pepys/commit/c656fe4f94c9a557e3d1ab66b325503aeff940eb))
+- **deps:** update cross-spawn to fix advisories
+  ([#411](https://github.com/zgeoff/pepys/issues/411))
+  ([9f000d2](https://github.com/zgeoff/pepys/commit/9f000d27d9bd6dcbaecd80ce654518d8c6dd908e))
+- **deps:** update wasmtime to v51 to clear rustsec advisories
+  ([#413](https://github.com/zgeoff/pepys/issues/413))
+  ([418cbbc](https://github.com/zgeoff/pepys/commit/418cbbc56a742d30926f9162f22bb3defc4eb8cd))
+- drop stale folders from the verify ignore list
+  ([#422](https://github.com/zgeoff/pepys/issues/422))
+  ([a881289](https://github.com/zgeoff/pepys/commit/a88128929b73a1873831d7645b24c88c98b4df16))
+- **review:** drop the duplicate project-testing rule
+  ([#426](https://github.com/zgeoff/pepys/issues/426))
+  ([c890092](https://github.com/zgeoff/pepys/commit/c890092c5d0eb6e0020aa6c39d6b2e4376fd9c1a))
 
 ## 0.4.6 and earlier
 
