@@ -7,8 +7,8 @@ to it with no `up`. It refuses every command that writes, so run no action and n
 - Run no `publish` after these steps. Keep the deployed store's data out of a public PR.
 
 1. Run `bun verify use --target prod`, then `bun verify use --feature mcp-queries`.
-2. Start the run with the secret of the read client `service:wringer-ro`. 1Password keeps the secret
-   in the item `pepys verify prod mcp client` of pepys's vault. Set `PEPYS_PROD_MCP_SECRET` on the
+2. Start the run with the secret of the read client `service:wringer-ro`. Read it from the item
+   `pepys verify prod mcp client` of pepys's vault in 1Password. Set `PEPYS_PROD_MCP_SECRET` on the
    `attach` command alone, and never print it. `attach` starts the run's supervisor, which keeps the
    secret and signs in for each later `mcp` command.
 

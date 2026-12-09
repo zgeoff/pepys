@@ -13,8 +13,8 @@ server, and calls the core queries and each plug-in's queries as tools.
   `logbook_harbour_voyages`.
 - tool call: a call runs the same query as `/rpc`. A call that fails, such as one with a missing
   field, comes back as a tool error with the reason.
-- the deployed door: the same calls against the deployed pepys, on the `prod` target, as
-  [Check the deployed door](prod.md) says.
+- the deployed door: the same calls against the deployed pepys, on the `prod` target. See
+  [Check the deployed door](prod.md).
 - owner sign-in: a person grants an MCP client access with a passkey. Can't be driven: no command
   signs in as the owner.
 

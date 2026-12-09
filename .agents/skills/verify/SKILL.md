@@ -90,7 +90,7 @@ These hold for every feature, so keep them here and out of each map.
   `data.content`.
 - `db query` reads a copy of the `github_pull_request` consumer's file alone: its table, its
   `offsets`, `applied_facts` and `link` tables.
-- Leave `--expect-data` off every command. It fails on a mismatch, so it hides what the app did.
+- Leave `--expect-data` off every command. It fails on a mismatch and hides what the app did.
 
 <!-- /repo -->
 
