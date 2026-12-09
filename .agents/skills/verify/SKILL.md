@@ -6,7 +6,7 @@ description:
   records the verdict that says what you checked. Load it before you check a change in the running
   app, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:51d01a922b41'
+  wringer-template: 'sha256:59f6e4e13a21'
   wringer-command: bun verify
 ---
 
@@ -47,11 +47,13 @@ drive that. When anything goes wrong, read [When it goes wrong](references/when-
    `bun verify doctor`. Expect: `data.passed: true`.
 3. Take one feature at a time. Run `bun verify use --feature <feature>`, then drive each path your
    change can affect with the map's "How to drive it", and open each file in `evidence`.
-4. Before the next feature, run `bun verify done --checked '<what you did, and what you then saw>'`.
+4. Before the next feature, run
+   `bun verify done --checked '<what you did, and what you then saw, in 1,000 characters or fewer>'`.
    Expect: `ok: true`, and no `warnings`.
-5. Run `bun verify report --human`. Expect: a tick for each feature. Stop the run with `down` or
-   `detach`, so the app frees its memory before the push's git hook. Push, open the PR, and run
-   `bun verify publish`. Expect: `ok: true`. Publish again after each later commit.
+5. Run `bun verify report --human`. Expect: a tick for each feature. Stop the run with `down`, or
+   with `detach` for an attached app, so the run's processes free their memory before the push's git
+   hook. Push, open the PR, and run `bun verify publish`. Expect: `ok: true`. Publish again after
+   each later commit.
 
 ## What counts as proof
 
@@ -76,9 +78,9 @@ These hold for every feature, so keep them here and out of each map.
 <!-- repo: conventions -->
 
 - `bun verify up` starts the e2e deployment: ingest, the host and the API, with the GitHub,
-  telemetry and logbook plug-ins, and only seeded ledger facts. The logbook plug-in stands in for a
-  source from outside pepys. Facts and rows stay for the whole run, so give each check a pull
-  request number, session or voyage that no earlier check used, and find it by that.
+  telemetry and logbook plug-ins, and only seeded ledger facts. Facts and rows stay for the whole
+  run, so give each check a pull request number, session or voyage that no earlier check used, and
+  find it by that.
 - A pull request from `send-webhook` is in the repo `Acme/Harbour`, by the GitHub user
   `github:user:4401`, and has the GitHub ID 1874433009 plus its number. Pull request #31 is
   `github:pull_request:1874433040`, with the alias `acme/harbour#31`. `send-telemetry` signs each
