@@ -1,25 +1,30 @@
 # entity-neighbourhood
 
-An API client calls `get_entity` to read one entity, by its ID or by an alias, and `neighbourhood`
-to list the entities linked to it. The CLI's `query entity` and `query neighbourhood` call them
-through the API. Run the journey, then compare what each query returns with the end state.
+Every source's facts become entities, and a source can link its entities to another source's. A tool
+reads one entity by its ID or an alias with `get_entity`, and walks the links around it with
+`neighbourhood`, across the sources.
 
-- Use the IDs the journey uses. `send-webhook` gives a pull request the GitHub ID 1874433009 + its
-  number, in the repo `Acme/Harbour`, by the GitHub user 4401. Pull request #47 therefore has the
-  entity ID `github:pull_request:1874433056`, the alias `acme/harbour#47`, and the `actor`
-  `github:user:4401`.
-- Call `query neighbourhood` with the entity ID: it refuses an alias.
-- Expect exactly one link. The e2e deployment's GitHub consumers never write a link. The test
-  plug-in `logbook` records voyages, and its consumer writes a `logbook_voyage_cites` link from a
-  voyage to each pull request the voyage cites. `send-voyage --cites 47` sends a voyage that cites
-  #47.
-- Read `direction` from the pull request: `neighbourhood` follows links in both directions, and
-  marks a link `incoming` when it points at the entity you asked about.
+## Sub-features
 
-## Journey
+- get_entity: reads one entity by its entity ID, or by an alias such as `acme/harbour#31`, and gives
+  its title, actor and the row it came from.
+- neighbourhood: lists the entities one link away from an entity, in both directions, with each link
+  and its direction. A link that points at the entity you asked about shows `incoming`.
+- links from another source: the logbook plug-in, a source from outside pepys, records voyages from
+  a signed fact batch. Its consumer writes a `logbook_voyage_cites` link from a voyage to each pull
+  request the voyage cites.
+- unresolved and skipped: `neighbourhood` names each link end it can't find, and each consumer it
+  skipped. Can't be driven: every consumer of the local run is current, and every link the run can
+  write has both ends.
 
-```bash
-bun verify use --feature entity-neighbourhood
+## How a user reaches it
+
+- A tool or an agent calls `get_entity` and `neighbourhood` through `/rpc`, or as MCP tools.
+- A source outside pepys posts a signed fact batch to ingest, as `send-voyage` does.
+
+## How to drive it
+
+```wringer
 bun verify action send-webhook --event opened --number 47 --title 'Chart the north channel' --at 2026-10-04T08:00:00Z
 bun verify action send-voyage --voyage v-47 --title 'Sounding the north channel' --cites 47 --at 2026-10-05T07:00:00Z
 bun verify caught-up
@@ -27,12 +32,10 @@ bun verify query entity --id 'acme/harbour#47'
 bun verify query neighbourhood --id github:pull_request:1874433056
 ```
 
-## End state
+- Read the pull request's neighbourhood before `send-voyage` and again after it, to show the voyage
+  made the link.
+- Walk from the voyage too, `--id logbook:voyage:v-47`, to see the same link from its other end.
 
-- `query entity` returns `data.entity` with `id` `github:pull_request:1874433056`, `title`
-  `Chart the north channel` and `actor` `github:user:4401`.
-- `query neighbourhood` returns exactly two entities in `data.entities`, in any order:
-  `github:pull_request:1874433056` at `depth` 0, and `logbook:voyage:v-47` at `depth` 1.
-- `query neighbourhood` returns exactly one link in `data.links`: `type` `logbook_voyage_cites`,
-  `from` `logbook:voyage:v-47`, `to` `github:pull_request:1874433056`, and `direction` `incoming`.
-- `query neighbourhood` returns `data.unresolved` and `data.skippedConsumers` as empty arrays.
+## Gotchas
+
+- `query neighbourhood` refuses an alias. Pass the entity ID, which `query entity` gives.
