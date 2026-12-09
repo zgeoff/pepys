@@ -6,7 +6,7 @@ description:
   records the verdict that says what you checked. Load it before you check a change in the running
   app, drive a feature, or put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:59f6e4e13a21'
+  wringer-template: 'sha256:30ce0ee0904c'
   wringer-command: bun verify
 ---
 
@@ -20,31 +20,31 @@ you could not check.
 
 - [Check a change](#check-a-change): drive what your change touches, `done`, then publish.
 - [What counts as proof](#what-counts-as-proof): the user's path, with trigger and end state.
-- [Drive this app](#drive-this-app): this repo's conventions and baseline.
-- [Write a map](#write-a-map): four sections, and one line for each sub-feature.
-- [Keep the map true](#keep-the-map-true): fix a wrong map in the same PR, assert no exact output,
-  and follow the item you created.
-- [Targets](#targets): a launch target, unless your task names another.
-- [Commands](#commands): `--help` before you guess a flag.
+- [Drive this app](#drive-this-app): this repo's targets, conventions and baseline.
 
 ## References
 
 - [Features](references/features.md): to find the feature your change touches, by area.
+- [Edit the skill](references/edit-the-skill.md): before you write or fix a map, or edit this skill
+  or the registry.
 - [When it goes wrong](references/when-it-goes-wrong.md): when a command fails, a feature misbehaves
   or `done` warns, and what to write in a verdict.
 - [Exit codes](references/exit-codes.md): what to do for a failed command's `error.code`.
 - [The envelope](references/envelope.md): to read a command's output, or print it in one line.
-- [Edit the skill](references/edit-the-skill.md): before you edit this skill, a map or the registry.
 
 ## Check a change
 
 A feature file is a map, with no steps to run in order. Decide what your change needs checked, and
-drive that. When anything goes wrong, read [When it goes wrong](references/when-it-goes-wrong.md).
+drive that. Run `bun verify --help` for the commands, and `bun verify <command> --help` for a
+command's flags, before you guess one. When anything goes wrong, read
+[When it goes wrong](references/when-it-goes-wrong.md).
 
 1. In [Features](references/features.md), find each feature your change touches or your task names,
    and read its map.
-2. Start the target your task names, or the first launch target in [Targets](#targets). Run
-   `bun verify doctor`. Expect: `data.passed: true`.
+2. Start the target your task names, or the first launch target in
+   [Drive this app](#drive-this-app). `up` starts a launch target's app from your worktree. `attach`
+   connects to an app that runs elsewhere, which never holds your edits. Run `bun verify doctor`.
+   Expect: `data.passed: true`.
 3. Take one feature at a time. Run `bun verify use --feature <feature>`, then drive each path your
    change can affect with the map's "How to drive it", and open each file in `evidence`.
 4. Before the next feature, run
@@ -73,14 +73,25 @@ Keep these rules in every check. A verdict is your claim that you kept them.
 
 ## Drive this app
 
-These hold for every feature, so keep them here and out of each map.
+These hold for every feature, so keep them here and out of each map. The help marks each command
+`[read]` or `[write]`, and a read-only target refuses each `[write]` command but `publish`.
 
 <!-- repo: conventions -->
 
-- `bun verify up` starts the e2e deployment: ingest, the host and the API, with the GitHub,
-  telemetry and logbook plug-ins, and only seeded ledger facts. Facts and rows stay for the whole
-  run, so give each check a pull request number, session or voyage that no earlier check used, and
-  find it by that.
+- Check a change on `local`, which is read-write. Run `bun run test:e2e:prepare`, then
+  `bun verify use --target local`, then `bun verify up`, which needs Docker.
+- `bun run test:e2e:prepare` builds the Rust host and the plug-ins' consumers. Follow the repo's
+  `AGENTS.md` to set `PEPYS_ZIG_BIN` and `PEPYS_WASM_TOOLS_BIN` first, or the consumer build fails.
+  Ingest and the API run from source. After you change the host or a consumer, run it again before
+  `bun verify up --restart`, or the restart runs the old build.
+- `prod` is the deployed pepys, read-only, through `/mcp` alone. Run `bun verify use --target prod`,
+  then `bun verify attach`, following [prod](references/prod.md). Run no action and no `caught-up`
+  there. Never publish what it shows, because the deployed store holds the owner's data and the PR
+  is public.
+- `bun verify up` starts the e2e deployment from your worktree: ingest, the host and the API, with
+  the GitHub, telemetry and logbook plug-ins, and only seeded ledger facts. Facts and rows stay for
+  the whole run, so give each check a pull request number, session or voyage that no earlier check
+  used, and find it by that.
 - A pull request from `send-webhook` is in the repo `Acme/Harbour`, by the GitHub user
   `github:user:4401`, and has the GitHub ID 1874433009 plus its number. Pull request #31 is
   `github:pull_request:1874433040`, with the alias `acme/harbour#31`. `send-telemetry` signs each
@@ -93,100 +104,19 @@ These hold for every feature, so keep them here and out of each map.
 - `db query` reads a copy of the `github_pull_request` consumer's file alone: its table, its
   `offsets`, `applied_facts` and `link` tables.
 - Leave `--expect-data` off every command. It fails on a mismatch and hides what the app did.
-
-<!-- /repo -->
-
-## Write a map
-
-Write each map in this shape, and keep it about this short:
-
-```markdown
-# <feature>
-
-<What the feature does for a user, in a sentence or two.>
-
-## Sub-features
-
-- <name>: <what exists, as a user sees it>
-- <name>: <what exists>. Can't be driven: <what blocks it>.
-
-## How a user reaches it
-
-- <each way in, such as a page and the button to press>
-
-## How to drive it
-
-<The commands that drive it, in a `wringer` block, and what each one is for.>
-
-## Gotchas
-
-- <what misleads an agent that drives this feature>
-```
-
-## Keep the map true
-
-- When a map disagrees with the app, or your change adds or changes behaviour, fix the map in the
-  same pull request.
-- Keep a map at the level of behaviour, and short enough to drive without reading the source. Split
-  a file when one of its sections needs its own preconditions.
-- When a feature needs another feature's setup, such as connecting an account, link that feature's
-  map instead of copying its steps.
-- Name what exists and what a user sees. Never assert an exact output, such as an exit code, a
-  payload or a message's full text. Never use a command flag that fails on a mismatch, such as
-  `--count`. Nothing checks a value in a map, so a map that asserts one is a test nobody runs. Put
-  that check in the repo's tests.
-- To show a write happened, find the item your check created, and show its state before and after
-  the trigger. Never compare a count with a baseline, because another check's write changes the
-  count too.
-- Mark each path the repo's commands can't drive with what blocks it, so the next agent names that
-  path in `--not-reached` and drives the closest one.
-
-## Targets
-
-`up` starts a launch target's app from your worktree, and `down` stops it. `attach` connects to an
-app that runs elsewhere and never holds your edits, and `detach` leaves it running. `use --target`
-picks the target for later commands.
-
-<!-- repo: targets -->
-
-| Target  | Start with                                                                                   | Access     | Notes                                                                                                              |
-| ------- | -------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------ |
-| `local` | `bun run test:e2e:prepare`, then `bun verify use --target local`, then `bun verify up`       | read-write | Starts the e2e deployment from your worktree. Needs Docker.                                                        |
-| `prod`  | `bun verify use --target prod`, then `bun verify attach`, as [prod](references/prod.md) says | read-only  | The deployed pepys, through `/mcp` alone. Run no action and no `caught-up` there, and never publish what it shows. |
-
-`bun run test:e2e:prepare` builds the Rust host and the plug-ins' consumers. Set `PEPYS_ZIG_BIN` and
-`PEPYS_WASM_TOOLS_BIN` first, as the repo's `AGENTS.md` says, or the consumer build fails. Ingest
-and the API run from source. After you change the host or a consumer, run it again before
-`bun verify up --restart`, or the restart runs the old build.
-
-<!-- /repo -->
-
-## Commands
-
-Run `bun verify --help` for the commands, each marked `[read]` or `[write]`, and
-`bun verify <command> --help` for a command's flags. A read-only target refuses each `[write]`
-command but `publish`.
-
-<!-- repo: commands -->
-
 - `query` calls a query through the API's `/rpc`, the way a tool does. `mcp call` calls the same
   query as an MCP tool at `/mcp`, signed in as the run's service client.
-- `stop-host` stops the host and leaves ingest and the API running. Until `start-host`, `caught-up`
-  and `doctor` fail, so drive [host-restart-recovery](references/feature-host-restart-recovery.md)
-  last.
-- `use --feature` marks the end of the `host` and `s2` logs. `stream read host` and `host-reads`
-  read from that mark.
+- `use --feature` marks the end of the `host` and `s2` logs, and `stream read host` and `host-reads`
+  read from that mark. Run it before the send you mean to check, or the reads miss it.
+- `action stop-host` stops the host, and `caught-up` and `doctor` fail until `action start-host`
+  starts it again. [host-restart-recovery](references/feature-host-restart-recovery.md) stops the
+  host, so drive it last.
 - `publish` uploads the evidence with a token. Check that `CLOUD_FILES_URL` and
   `CLOUD_FILES_TOKEN_REF` are set, and report a blocker when one is not. Then run
   `(CLOUD_FILES_TOKEN="$(op read "$CLOUD_FILES_TOKEN_REF")" && export CLOUD_FILES_TOKEN && bun verify publish)`.
-
-<!-- /repo -->
-
-<!-- repo: registry -->
-
-The registry, [`create-verify-registry.ts`](../../../scripts/verify/create-verify-registry.ts),
-declares the targets, actions, commands, doctor checks and features. CI runs `bun verify lint` on
-each PR, through [`.github/ci.yml`](../../../.github/ci.yml).
+- Declare the targets, actions, commands, doctor checks and features in the registry,
+  [`create-verify-registry.ts`](../../../scripts/verify/create-verify-registry.ts). CI runs
+  `bun verify lint` on each PR, through [`.github/ci.yml`](../../../.github/ci.yml).
 
 <!-- /repo -->
 
