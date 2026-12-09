@@ -147,10 +147,10 @@ picks the target for later commands.
 
 <!-- repo: targets -->
 
-| Target  | Start with                                                                                   | Access     | Notes                                                                                                   |
-| ------- | -------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------- |
-| `local` | `bun run test:e2e:prepare`, then `bun verify use --target local`, then `bun verify up`       | read-write | Starts the e2e deployment from your worktree. Needs Docker.                                             |
-| `prod`  | `bun verify use --target prod`, then `bun verify attach`, as [prod](references/prod.md) says | read-only  | The deployed pepys, through `/mcp` alone. Run the `mcp` commands only, and never publish what it shows. |
+| Target  | Start with                                                                                   | Access     | Notes                                                                                                              |
+| ------- | -------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| `local` | `bun run test:e2e:prepare`, then `bun verify use --target local`, then `bun verify up`       | read-write | Starts the e2e deployment from your worktree. Needs Docker.                                                        |
+| `prod`  | `bun verify use --target prod`, then `bun verify attach`, as [prod](references/prod.md) says | read-only  | The deployed pepys, through `/mcp` alone. Run no action and no `caught-up` there, and never publish what it shows. |
 
 `bun run test:e2e:prepare` builds the Rust host and the plug-ins' consumers. Set `PEPYS_ZIG_BIN` and
 `PEPYS_WASM_TOOLS_BIN` first, as the repo's `AGENTS.md` says, or the consumer build fails. Ingest

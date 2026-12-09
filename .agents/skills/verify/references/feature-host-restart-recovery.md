@@ -41,15 +41,15 @@ bun verify db query "select (select count(*) from applied_facts) as applied, (se
 bun verify stream read host
 ```
 
-- `send-webhook --count` sends that many pull requests, numbered up from `--number`. Pick numbers no
-  earlier check used.
+- `send-webhook --count` is a quantity, not a check: it sends that many pull requests, numbered up
+  from `--number`. Pick numbers no earlier check used.
 - `stop-host` and `start-host` each report the pull request consumer's saved offset, and the
-  stream's tail, the offset the next fact will get. Compare the two reports to see what arrived
-  while the host was down.
+  stream's tail, the offset the next fact will get. Offsets count from 0. Compare the two reports to
+  see what arrived while the host was down.
 - Run `use --feature` again after `stop-host`, so `host-reads` and `stream read host` show only the
   restart.
 - `db query` reads a copy of the store, so it answers while the host is down. Before `start-host`,
-  read the rows of the numbers you sent during the stop, and see none. After it, find each pull
+  read the rows of the numbers you sent during the stop, and see no rows. After it, find each pull
   request you sent, before and during the stop.
 
 ## Gotchas
