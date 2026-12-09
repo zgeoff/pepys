@@ -33,13 +33,12 @@ bun verify caught-up
 bun verify mcp tools
 bun verify mcp call github_pull_request_delivery --args '{"pullRequests":["github:pull_request:1874433061"],"environment":"production"}'
 bun verify mcp call telemetry_session_model_requests --args '{"session":"telemetry:session:s-channel","issuer":"harbour-broker","subject":"verify-agent"}'
-bun verify mcp call logbook_harbour_voyages --args '{"harbour":"Port Coral"}'
 ```
 
 - Pass a tool's input as a JSON object in `--args`. `mcp tools` gives each tool's input fields.
-- `logbook_harbour_voyages` lists the voyages that
-  [entity-neighbourhood](feature-entity-neighbourhood.md) sends. Send one first to see a voyage in
-  it.
+- `bun verify mcp call logbook_harbour_voyages --args '{"harbour":"Port Coral"}'` lists the voyages
+  that [entity-neighbourhood](feature-entity-neighbourhood.md) sends. Send one first to see a voyage
+  in it.
 - To see a tool error, call a tool with a field left out.
 
 ## Gotchas

@@ -149,7 +149,7 @@ export function createVerifyRegistry(): Wringer {
       mode: 'attach',
       access: 'read-only',
       refusalHint:
-        'prod is the deployed pepys, and it is read-only. Leave the write undone, skip `done` for this feature, and report the write you needed.',
+        'prod is the deployed pepys, and it is read-only. Leave the write undone, name it in `--not-reached` of `done`, and report the write you needed.',
       host: local(),
       endpoints: () => ({ mcp: prodOrigin }),
       drivers: { mcp: () => buildMCPServers(prodOrigin, prodMCPClient) },
@@ -279,7 +279,8 @@ export function createVerifyRegistry(): Wringer {
     })
     .command({
       path: ['caught-up'],
-      summary: 'Wait until each consumer has applied every fact on its stream, up to --wait-ms',
+      summary:
+        'Wait until the pull request, release, voyage, telemetry and ledger consumers have applied every fact on their streams, up to --wait-ms',
       effect: 'read',
       args: z.strictObject({
         waitMs: z.number().int().min(1000).max(110_000).default(30_000),

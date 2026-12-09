@@ -36,13 +36,17 @@ bun verify caught-up
 bun verify query session-requests --session telemetry:session:s-reef --issuer harbour-broker --subject verify-agent
 ```
 
-- `send-telemetry` takes the bare session name and returns the session's entity ID. Query with that
-  ID.
+- Read the session before the send, and see no requests. `send-telemetry` takes the bare session
+  name and returns the session's entity ID. Query with that ID.
 - Leave `costUsd` off one request to see what pepys stores for a request with no cost.
 - To see the sender check, query the same session with another `--issuer`, and see no requests.
 - To see one row per request, send the same request ID again, and read the session again.
 
 ## Gotchas
+
+- A request's ID is its fact's ID, whatever the session. A request ID that an earlier check sent, in
+  any session, is stored once, so the second session shows no request for it. Give each check its
+  own request IDs.
 
 - Each request's ID holds `claude_code.api_request`, the event that Claude Code logs for a model
   request.

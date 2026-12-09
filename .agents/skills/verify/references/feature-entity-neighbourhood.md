@@ -8,14 +8,16 @@ reads one entity by its ID or an alias with `get_entity`, and walks the links ar
 
 - get_entity: reads one entity by its entity ID, or by an alias such as `acme/harbour#31`, and gives
   its title, actor and the row it came from.
-- neighbourhood: lists the entities one link away from an entity, in both directions, with each link
-  and its direction. A link that points at the entity you asked about shows `incoming`.
+- neighbourhood: lists the entities around an entity, in both directions, with each link and its
+  direction. A link that points at the entity you asked about shows `incoming`. The walk takes a
+  depth of up to 3 links, a list of link types, and other limits.
+- unresolved: a link whose far end has no row yet, such as a voyage that cites a pull request pepys
+  hasn't heard of, appears in `unresolved`. It resolves once the pull request arrives.
 - links from another source: the logbook plug-in, a source from outside pepys, records voyages from
   a signed fact batch. Its consumer writes a `logbook_voyage_cites` link from a voyage to each pull
   request the voyage cites.
-- unresolved and skipped: `neighbourhood` names each link end it can't find, and each consumer it
-  skipped. Can't be driven: every consumer of the local run is current, and every link the run can
-  write has both ends.
+- skipped consumers: `neighbourhood` names each consumer it skipped. Can't be driven: every consumer
+  of the local run is current.
 
 ## How a user reaches it
 
@@ -35,6 +37,11 @@ bun verify query neighbourhood --id github:pull_request:1874433056
 - Read the pull request's neighbourhood before `send-voyage` and again after it, to show the voyage
   made the link.
 - Walk from the voyage too, `--id logbook:voyage:v-47`, to see the same link from its other end.
+- To see an unresolved end, send a voyage that cites a number no check has sent, walk from the
+  voyage, then send that pull request and walk again.
+- `query neighbourhood` walks one link deep. To set the depth or the link types, call the tool:
+  `bun verify mcp call neighbourhood --args '{"id":"<entity ID>","depthLimit":2}'`. `mcp tools`
+  gives its other inputs.
 
 ## Gotchas
 

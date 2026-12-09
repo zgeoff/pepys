@@ -16,7 +16,7 @@ export interface WebhookInput {
 type Built = { ok: true; deliveries: GithubDelivery[] } | { ok: false; message: string };
 
 // The deliveries of one `send-webhook`: `count` pull requests from `number` up for `opened`, and one
-// delivery for each other event. Each delivery ID follows from the event, so a journey run twice
+// delivery for each other event. Each delivery ID follows from the event, so the same send run twice
 // sends the same deliveries, and ingest stores each body once.
 export function buildWebhookDeliveries(input: WebhookInput): Built {
   if (input.count > 1 && input.event !== 'opened') {

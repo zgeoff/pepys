@@ -5,6 +5,9 @@ to it with no `up`. It refuses every command that writes, so run no action and n
 
 - When a step fails, give its `data` or `error` in your reply. Skip step 5, and still run step 6.
 - Run no `publish` after these steps. Keep the deployed store's data out of a public PR.
+- The report keeps each feature's latest verdict, so the `prod` verdict of `mcp-queries` replaces
+  its `local` one. Before any later `publish` on this branch, drive `mcp-queries` on `local` and run
+  `done` again, so the PR gets the `local` verdict.
 
 1. Run `bun verify use --target prod`, then `bun verify use --feature mcp-queries`.
 2. Start the run with the secret of the read client `service:wringer-ro`. Read it from the item

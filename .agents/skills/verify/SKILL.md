@@ -75,10 +75,10 @@ These hold for every feature, so keep them here and out of each map.
 
 <!-- repo: conventions -->
 
-- `bun verify up` starts the e2e deployment, empty: ingest, the host and the API, with the GitHub,
-  telemetry and logbook plug-ins. The logbook plug-in stands in for a source from outside pepys.
-  Facts and rows stay for the whole run, so give each check a pull request number, session or voyage
-  that no earlier check used, and find it by that.
+- `bun verify up` starts the e2e deployment: ingest, the host and the API, with the GitHub,
+  telemetry and logbook plug-ins, and only seeded ledger facts. The logbook plug-in stands in for a
+  source from outside pepys. Facts and rows stay for the whole run, so give each check a pull
+  request number, session or voyage that no earlier check used, and find it by that.
 - A pull request from `send-webhook` is in the repo `Acme/Harbour`, by the GitHub user
   `github:user:4401`, and has the GitHub ID 1874433009 plus its number. Pull request #31 is
   `github:pull_request:1874433040`, with the alias `acme/harbour#31`. `send-telemetry` signs each
