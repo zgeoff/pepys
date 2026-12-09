@@ -19,7 +19,6 @@ import { checkContainers } from './doctor/check-containers.ts';
 import { checkHost } from './doctor/check-host.ts';
 import { checkMCPDoor } from './doctor/check-mcp-door.ts';
 import { checkMCPSignIn } from './doctor/check-mcp-sign-in.ts';
-import { featurePaths, ignoredPaths } from './feature-paths.ts';
 import { createLocalMCPClient } from './local/create-local-mcp-client.ts';
 import { parseRunEndpoints } from './parse-run-endpoints.ts';
 import { readConsumerProgress } from './read-consumer-progress.ts';
@@ -32,7 +31,12 @@ const noInput = z.strictObject({});
 const projectSchema = z.strictObject({ project: z.string() });
 const answeredURLSchema = z.strictObject({ url: z.string() });
 const apiAnsweredSchema = z.strictObject({ answered: z.string() });
-const hostStateSchema = z.strictObject({ host: z.string(), starts: z.number().int() });
+
+const hostStateSchema = z.strictObject({
+  host: z.string(),
+  starts: z.number().int(),
+});
+
 const timeSchema = z.iso.datetime();
 
 const entityIDText = z
@@ -57,7 +61,10 @@ const modelRequestSchema = z.strictObject({
   at: timeSchema,
 });
 
-const sentSchema = z.strictObject({ sent: z.number().int(), deliveries: z.array(z.string()) });
+const sentSchema = z.strictObject({
+  sent: z.number().int(),
+  deliveries: z.array(z.string()),
+});
 
 const caughtUpSchema = z.strictObject({
   consumers: z.array(z.string()),
@@ -90,7 +97,10 @@ export function createVerifyRegistry(): Wringer {
     .use(mcp({}))
     .hook(
       'upload',
-      createHostUploader({ urlEnv: 'CLOUD_FILES_URL', tokenEnv: 'CLOUD_FILES_TOKEN' }),
+      createHostUploader({
+        urlEnv: 'CLOUD_FILES_URL',
+        tokenEnv: 'CLOUD_FILES_TOKEN',
+      }),
     )
     .target('local', {
       mode: 'launch',
@@ -127,7 +137,9 @@ export function createVerifyRegistry(): Wringer {
           return {
             sources: {
               host: { file: run.hostLog },
-              s2: { command: ['docker', 'logs', '--follow', `${run.project}-s2-lite-1`] },
+              s2: {
+                command: ['docker', 'logs', '--follow', `${run.project}-s2-lite-1`],
+              },
             },
           };
         },
@@ -137,7 +149,7 @@ export function createVerifyRegistry(): Wringer {
       mode: 'attach',
       access: 'read-only',
       refusalHint:
-        'prod is the deployed pepys, and it is read-only. Leave the write undone, skip `done` for this feature, and report the write you needed.',
+        'prod is the deployed pepys, and it is read-only. Leave the write undone, record no verdict there, and report the write you needed in your reply.',
       host: local(),
       endpoints: () => ({ mcp: prodOrigin }),
       drivers: { mcp: () => buildMCPServers(prodOrigin, prodMCPClient) },
@@ -191,7 +203,11 @@ export function createVerifyRegistry(): Wringer {
         session: z.string().min(1),
         requests: z.array(modelRequestSchema).min(1).max(20),
       }),
-      data: z.strictObject({ session: z.string(), issuer: z.string(), subject: z.string() }),
+      data: z.strictObject({
+        session: z.string(),
+        issuer: z.string(),
+        subject: z.string(),
+      }),
       run: (input, ctx) => writeTelemetryExport(parseRunEndpoints(ctx.endpoints), input),
     })
     .action({
@@ -264,9 +280,11 @@ export function createVerifyRegistry(): Wringer {
     .command({
       path: ['caught-up'],
       summary:
-        'Wait until each consumer a journey reads has applied every fact on its stream, up to --wait-ms',
+        'Wait until the pull request, release, voyage, telemetry and ledger consumers have applied every fact on their streams, up to --wait-ms',
       effect: 'read',
-      args: z.strictObject({ waitMs: z.number().int().min(1000).max(110_000).default(30_000) }),
+      args: z.strictObject({
+        waitMs: z.number().int().min(1000).max(110_000).default(30_000),
+      }),
       data: caughtUpSchema,
       timeoutMs: 120_000,
       run: (args, ctx) => waitForCaughtUp(parseRunEndpoints(ctx.endpoints), args.waitMs),
@@ -287,7 +305,10 @@ export function createVerifyRegistry(): Wringer {
       summary:
         'Call github_pull_request_delivery for one pull request and one environment, through the API',
       effect: 'read',
-      args: z.strictObject({ pullRequest: entityIDText, environment: z.string().min(1) }),
+      args: z.strictObject({
+        pullRequest: entityIDText,
+        environment: z.string().min(1),
+      }),
       data: deliveriesSchema,
       run: (args, ctx) => {
         const api = createAPIClient(ctx.drivers.http);
@@ -392,31 +413,31 @@ export function createVerifyRegistry(): Wringer {
     .feature(
       {
         name: 'pull-request-delivery',
+        area: 'GitHub',
         summary:
-          "Send a pull request's opened, review and merged webhooks and its release, and read its delivery",
-        paths: featurePaths['pull-request-delivery'],
+          "Turn a pull request's GitHub webhooks and its release into its delivery: merge, release and deploy",
       },
       {
         name: 'session-model-requests',
-        summary: "Send a session's telemetry batch, and read its model requests",
-        paths: featurePaths['session-model-requests'],
+        area: 'Telemetry',
+        summary:
+          "Store a harness's telemetry export, and list a session's model requests by sender",
       },
       {
         name: 'entity-neighbourhood',
-        summary: 'Read a pull request with get_entity, and walk to the voyage that cites it',
-        paths: featurePaths['entity-neighbourhood'],
+        area: 'Queries',
+        summary: 'Read any entity by its ID or an alias, and walk its links across sources',
       },
       {
         name: 'host-restart-recovery',
-        summary: 'Stop the host while facts arrive, start it again, and see each fact applied once',
-        paths: featurePaths['host-restart-recovery'],
+        area: 'Host',
+        summary: 'Restart the host while facts arrive, and see it resume from its saved offset',
       },
       {
         name: 'mcp-queries',
-        summary: 'Sign in to /mcp as a service client, and call two queries',
-        paths: featurePaths['mcp-queries'],
+        area: 'Queries',
+        summary: 'Sign in to /mcp as a service client, and call the queries as tools',
       },
     )
-    .ignore(...ignoredPaths)
     .build();
 }

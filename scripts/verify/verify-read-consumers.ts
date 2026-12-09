@@ -5,7 +5,7 @@ import type { ReadConsumer } from '../../packages/cli/e2e/fixtures/e2e-read-cons
 // the package exports the releases' consumer only in this list, second
 const [, githubReleaseConsumer] = githubDeliveryConsumers;
 
-// Each consumer that a journey reads, with the stream it reads: those of the e2e lane, and the
+// Each consumer that `caught-up` and the doctor wait for, with the stream it reads: those of the e2e lane, and the
 // releases that the delivery query joins.
 export const verifyReadConsumers: readonly ReadConsumer[] = [
   ...e2eReadConsumers,

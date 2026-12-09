@@ -7,7 +7,7 @@ import type { RunEndpoints } from '../parse-run-endpoints.ts';
 import { verifyReadConsumers } from '../verify-read-consumers.ts';
 
 // The doctor's host check: the host runs, `run --up` has deployed a current version of each
-// consumer a journey reads, and each has applied its stream, the ledger journey included.
+// consumer that `caught-up` waits for, and each has applied its stream, the seeded ledger facts included.
 export async function checkHost(run: RunEndpoints, timeoutMs: number) {
   const health = await createControlClient(run.control).health();
 

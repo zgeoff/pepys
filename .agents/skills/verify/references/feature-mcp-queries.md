@@ -1,28 +1,30 @@
 # mcp-queries
 
-An agent with no person present calls pepys's queries as MCP tools at the API's `/mcp`. Run this
-journey on `local`, and check its end state. After a deploy, also run the two reads in
-[On prod](#on-prod) against the deployed pepys.
+An agent with no person present calls pepys's queries as MCP tools at the API's `/mcp`. It signs in
+as a service client, trading the client's ID and secret for an access token at the API's OAuth
+server, and calls the core queries and each plug-in's queries as tools.
 
-The agent signs in as a service client: it trades the client's ID and secret for an access token at
-the API's OAuth server. The `mcp` commands of `bun verify` sign in for you, so you never pass a
-token. On `local`, `bun verify up` mints a service client for the run and adds it to the run's API.
+## Sub-features
 
-- Use the IDs the journey uses. `send-webhook` gives a pull request the GitHub ID 1874433009 plus
-  its number, so pull request #52 has the entity ID `github:pull_request:1874433061`.
-- Pass a tool's input as a JSON object in `--args`. Each call below shows the fields its tool takes.
-- Use the issuer `harbour-broker` and the subject `verify-agent` for the telemetry call: they are
-  the sender that `send-telemetry` signs each export as, on every `local` run.
-- Check `data.isError` on each call. A tool that fails still gives `ok: true` on the envelope, with
-  `data.isError: true` and the reason in `data.content`.
-- Expect `inReadTools: true` on each tool. `false` marks a tool missing from the target's
-  `readTools` list in [`constants.ts`](../../../../scripts/verify/constants.ts), and `prod` refuses
-  to call it. Report it as a failure of the feature.
+- service sign-in: a client in the API's service-token file gets an access token, and `/mcp` takes
+  it. `bun verify up` mints a client for the run, and the `mcp` commands sign in for you.
+- tool list: `/mcp` lists `get_entity`, `neighbourhood` and each plug-in's queries, such as
+  `github_pull_request_delivery`, `telemetry_session_model_requests` and the logbook plug-in's
+  `logbook_harbour_voyages`.
+- tool call: a call runs the same query as `/rpc`. A call that fails, such as one with a missing
+  field, comes back as a tool error with the reason.
+- the deployed door: the same calls against the deployed pepys, on the `prod` target. See
+  [Check the deployed door](prod.md).
+- owner sign-in: a person grants an MCP client access with a passkey. Can't be driven: no command
+  signs in as the owner.
 
-## Journey
+## How a user reaches it
 
-```bash
-bun verify use --feature mcp-queries
+- An agent adds pepys's `/mcp` as an MCP server, signs in, and calls a tool.
+
+## How to drive it
+
+```wringer
 bun verify action send-webhook --event opened --number 52 --title 'Sound the channel' --at 2026-10-08T08:00:00Z
 bun verify action send-webhook --event merged --number 52 --title 'Sound the channel' --at 2026-10-08T10:00:00Z
 bun verify action send-webhook --event released --tag v2.3.0 --at 2026-10-09T08:00:00Z
@@ -33,66 +35,14 @@ bun verify mcp call github_pull_request_delivery --args '{"pullRequests":["githu
 bun verify mcp call telemetry_session_model_requests --args '{"session":"telemetry:session:s-channel","issuer":"harbour-broker","subject":"verify-agent"}'
 ```
 
-## End state
+- Pass a tool's input as a JSON object in `--args`. `mcp tools` gives each tool's input fields.
+- `bun verify mcp call logbook_harbour_voyages --args '{"harbour":"Port Coral"}'` lists the voyages
+  that [entity-neighbourhood](feature-entity-neighbourhood.md) sends. Send one first to see a voyage
+  in it.
+- To see a tool error, call a tool with a field left out.
 
-Each field below sits under `data`.
+## Gotchas
 
-- `mcp tools` gives `server: "pepys"` and exactly these five tools, in any order, each with
-  `inReadTools: true`: `get_entity`, `neighbourhood`, `github_pull_request_delivery`,
-  `telemetry_session_model_requests` and `logbook_harbour_voyages`.
-- `mcp call github_pull_request_delivery` gives `isError: false`, and `structuredContent.deliveries`
-  holds one object: `pullRequest` `github:pull_request:1874433061`, `mergedAt`
-  `2026-10-08T10:00:00Z`, and `release.tag` `v2.3.0`.
-- `mcp call telemetry_session_model_requests` gives `isError: false`, and
-  `structuredContent.requests` holds one object: `id`
-  `telemetry:model_request:claude_code.api_request:req_channel_01`, `model` `model-large`,
-  `input_tokens` 30 and `output_tokens` 120.
-
-## On prod
-
-Run these steps after a deploy, against the deployed pepys. Run no action and no `caught-up` there.
-`prod` refuses each write.
-
-- When a step fails, give its `data` or `error` in your reply. Skip `done`, and still run step 6.
-- Run no `publish` after these steps. Keep the deployed store's data out of a public PR.
-
-1. Run `bun verify use --target prod`, then `bun verify use --feature mcp-queries`.
-2. Start the run with the secret of the read client `service:wringer-ro`. 1Password keeps the secret
-   in the item `pepys verify prod mcp client` of pepys's vault. Set `PEPYS_PROD_MCP_SECRET` on the
-   `attach` command alone, and never print it. `attach` starts the run's supervisor, which keeps the
-   secret and signs in for each later `mcp` command.
-
-   ```bash
-   PEPYS_PROD_MCP_SECRET="$(op read 'op://pepys/pepys verify prod mcp client/credential')" bun verify attach
-   ```
-
-   Expect: `ok: true` and `data.status` `running`.
-
-3. Run `bun verify doctor`. On `prod`, `mcp-door` checks that `/mcp` answers, and `mcp-sign-in`
-   checks that the client signs in. The doctor reports each check of the `local` stack as `skipped`
-   there.
-
-   Expect: `data.passed: true`. When `mcp-sign-in` fails, report it, and run step 6. Either the
-   secret came from another item, or the deployed API's file of service clients lacks the digest of
-   this secret.
-
-4. Run the two reads:
-
-   ```bash
-   bun verify mcp tools
-   bun verify mcp call get_entity --args '{"id":"zgeoff/pepys#229"}'
-   ```
-
-   Expect: `server: "pepys"` and exactly these six tools, each with `inReadTools: true`:
-   - `get_entity`, `neighbourhood`, `github_pull_request_delivery` and
-     `telemetry_session_model_requests`;
-   - `boxxy_cost_to_land` and `boxxy_stage_time`, from the boxxy plug-in, which the deployment
-     installs in place of `local`'s logbook plug-in.
-
-   Then `get_entity` gives `isError: false`, and `structuredContent.entity.id` is
-   `github:pull_request:5309377864`. `get_entity` takes an `owner/repo#number` alias as well as an
-   entity ID. Pull request #229 is merged, so its entity stays in the deployed store.
-
-5. Run `bun verify done`. Expect: `ok: true`. The verdict and its evidence stay in `.wringer/`.
-6. Run `bun verify detach`, then `bun verify use --target local`. `detach` removes the run's
-   `secrets.ndjson`, where the run keeps the secret to scrub it from the evidence.
+- `mcp tools` marks each tool `inReadTools`. `false` means the tool is missing from the target's
+  `readTools` list in [`constants.ts`](../../../../scripts/verify/constants.ts), and `prod` refuses
+  to call it. Report that as a failure of the feature.

@@ -6,7 +6,7 @@ import { createControlClient } from './create-control-client.ts';
 import type { RunEndpoints } from './parse-run-endpoints.ts';
 import { verifyReadConsumers } from './verify-read-consumers.ts';
 
-// Waits until each consumer a journey reads has applied every fact on its stream, so a query that
+// Waits until each consumer of `verifyReadConsumers` has applied every fact on its stream, so a query that
 // follows sees them all. A stopped host never catches up, so it fails at once.
 export async function waitForCaughtUp(run: RunEndpoints, timeoutMs: number) {
   const health = await createControlClient(run.control).health();
