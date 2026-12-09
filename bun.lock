@@ -305,11 +305,11 @@
     "@tsconfig/strictest": "2.0.9",
     "@tursodatabase/database": "0.8.4",
     "@types/bun": "1.4.5",
-    "@wringer/core": "0.7.1",
+    "@wringer/core": "0.7.2",
     "@wringer/db": "0.1.17",
     "@wringer/gunshi": "0.7.3",
     "@wringer/http": "0.1.18",
-    "@wringer/mcp": "0.1.14",
+    "@wringer/mcp": "0.1.15",
     "@wringer/stream": "0.1.17",
     "@zgeoff/agent-hooks": "0.3.10",
     "@zgeoff/bun-test-extended": "0.2.4",
@@ -918,7 +918,7 @@
 
     "@typescript/typescript-win32-x64": ["@typescript/typescript-win32-x64@7.0.2", "", { "os": "win32", "cpu": "x64" }, "sha512-0BQ3HkAHHlKLSp1qRvf3SUhGpGsDuhB/jgFw75guyqbxJqEaS0Cw/VFO8i2nHglJUzQCRtMMR/IBAKE3ETMC4g=="],
 
-    "@wringer/core": ["@wringer/core@0.7.1", "", { "dependencies": { "@zgeoff/std": "0.8.2", "ts-pattern": "5.9.2", "xstate": "5.33.3" }, "peerDependencies": { "zod": "^4.0.0" } }, "sha512-2y2/LJc8IVcgOCQq0dEPSrZ1T2TGWpKOTo+lA+rc50tU15NnLW9MG23ezC2cSwb3dGJEKap33cVSTyIgYvpHKQ=="],
+    "@wringer/core": ["@wringer/core@0.7.2", "", { "dependencies": { "@zgeoff/std": "0.8.2", "ts-pattern": "5.9.2", "xstate": "5.33.3" }, "peerDependencies": { "zod": "^4.0.0" } }, "sha512-Tzh3dmfrMJ0Dte0a9c8xQISoRjCMTRAznSvpD4EZYLYfFb3lUGul2+qlBgjWg81VEfkBvhL7J41YdtRou55YYg=="],
 
     "@wringer/db": ["@wringer/db@0.1.17", "", { "dependencies": { "@zgeoff/std": "0.8.2", "ts-pattern": "5.9.2" }, "peerDependencies": { "@wringer/core": "0.7.2", "zod": "^4.0.0" } }, "sha512-yP+eRFk3LVyfX0yBJ+Pr7Xr7QBGxR8olUEqfJISYKbeBFeQ7ln/IFXi63lUtHMs8aCNFN//5DcwlX8u06diTyg=="],
 
@@ -926,7 +926,7 @@
 
     "@wringer/http": ["@wringer/http@0.1.18", "", { "peerDependencies": { "@wringer/core": "0.7.2", "zod": "^4.0.0" } }, "sha512-D2ZKpZ5/fIwB4WOFDPJN+8YeuBZPit5YIJapBh52t84F1eVIJX4LR9ERHDpXd0kfl758N07zirnx9tCDFahYcg=="],
 
-    "@wringer/mcp": ["@wringer/mcp@0.1.14", "", { "dependencies": { "@modelcontextprotocol/client": "2.4.0" }, "peerDependencies": { "@wringer/core": "0.7.1", "zod": "^4.0.0" } }, "sha512-netgW1/tkI6oK0fvkAeVh/i6pe9l0uFWi2JrpKYs1m4Mwql02C4tOgg6AaHqnxkeqOZwRTtlIj6TsYR1YRo/5g=="],
+    "@wringer/mcp": ["@wringer/mcp@0.1.15", "", { "dependencies": { "@modelcontextprotocol/client": "2.4.0" }, "peerDependencies": { "@wringer/core": "0.7.2", "zod": "^4.0.0" } }, "sha512-WwQ7KkGqk71uGJGmr37HwZoaeo3ZzDUTJHAWiQKlGdm1M4y8v2176ebL/r7/E9hqrhC27vV/4NZU7CPyEUJc+Q=="],
 
     "@wringer/stream": ["@wringer/stream@0.1.17", "", { "dependencies": { "xstate": "5.33.3" }, "peerDependencies": { "@wringer/core": "0.7.2", "zod": "^4.0.0" } }, "sha512-GW6ZXxuiPkhOksWfB0XPViGBe5Y9Ju+M+yMIKfgAhEQlNOqxODRnRwHf3s6V79w3/3xDHd1keXcJcTDBk0dqZw=="],
 
