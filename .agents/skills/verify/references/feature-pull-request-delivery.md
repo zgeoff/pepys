@@ -43,8 +43,7 @@ bun verify db query "select number, state, is_merged, merged_at from github_pull
 - Send the events in the order GitHub would, each with its own `--at`. Read the delivery and the row
   before the merge, after the merge, and again after the release, to show what each one changed.
 - To see a later fact win, send `--event opened` again for the same number with a new `--at`, before
-  the merge's. The delivery's ID comes from the event and its `--at`, so a send with the same `--at`
-  is the same delivery, and ingest stores it once.
+  the merge's, then read the row.
 - To read the delivery as an agent does, see [mcp-queries](feature-mcp-queries.md).
 
 ## Gotchas

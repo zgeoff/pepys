@@ -3,11 +3,11 @@
 When your task asks you to check a deploy, run these steps on `prod`, the deployed pepys. You attach
 to it with no `up`. It refuses every command that writes, so run no action and no `caught-up` there.
 
-- When a step fails, give its `data` or `error` in your reply. Skip step 5, and still run step 6.
+- When a step fails, give its `data` or `error` in your reply. Still run step 5.
 - Run no `publish` after these steps. Keep the deployed store's data out of a public PR.
-- The report keeps each feature's latest verdict, so the `prod` verdict of `mcp-queries` replaces
-  its `local` one. Before any later `publish` on this branch, drive `mcp-queries` on `local` and run
-  `done` again, so the PR gets the `local` verdict.
+- Record no verdict on `prod`. The report keeps each feature's latest verdict, so a later `publish`
+  on this branch would put the `prod` verdict and what it read into the public PR. Give what you
+  read in your reply.
 
 1. Run `bun verify use --target prod`, then `bun verify use --feature mcp-queries`.
 2. Start the run with the secret of the read client `service:wringer-ro`. Read it from the item
@@ -36,7 +36,5 @@ to it with no `up`. It refuses every command that writes, so run no action and n
    of `local`'s logbook plug-in, each with `inReadTools: true`. See `get_entity` find the merged
    pull request #229 by its alias, with no tool error.
 
-5. Run `bun verify done --checked '<what you read, and what you saw>'`. The verdict and its evidence
-   stay in `.wringer/`.
-6. Run `bun verify detach`, then `bun verify use --target local`. `detach` removes the run's copy of
+5. Run `bun verify detach`, then `bun verify use --target local`. `detach` removes the run's copy of
    the secret, which it kept to scrub the secret from the evidence.

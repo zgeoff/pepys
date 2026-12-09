@@ -149,7 +149,7 @@ export function createVerifyRegistry(): Wringer {
       mode: 'attach',
       access: 'read-only',
       refusalHint:
-        'prod is the deployed pepys, and it is read-only. Leave the write undone, name it in `--not-reached` of `done`, and report the write you needed.',
+        'prod is the deployed pepys, and it is read-only. Leave the write undone, record no verdict there, and report the write you needed in your reply.',
       host: local(),
       endpoints: () => ({ mcp: prodOrigin }),
       drivers: { mcp: () => buildMCPServers(prodOrigin, prodMCPClient) },
