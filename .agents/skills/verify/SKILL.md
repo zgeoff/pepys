@@ -79,8 +79,7 @@ These hold for every feature, so keep them here and out of each map. The help ma
 <!-- repo: conventions -->
 
 - Check a change on `local`, which is read-write. Run `bun run test:e2e:prepare`, then
-  `bun verify use --target local`, then `bun verify up`. `up` starts the e2e deployment from your
-  worktree, and needs Docker.
+  `bun verify use --target local`, then `bun verify up`, which needs Docker.
 - `bun run test:e2e:prepare` builds the Rust host and the plug-ins' consumers. Follow the repo's
   `AGENTS.md` to set `PEPYS_ZIG_BIN` and `PEPYS_WASM_TOOLS_BIN` first, or the consumer build fails.
   Ingest and the API run from source. After you change the host or a consumer, run it again before
@@ -89,10 +88,10 @@ These hold for every feature, so keep them here and out of each map. The help ma
   then `bun verify attach`, following [prod](references/prod.md). Run no action and no `caught-up`
   there. Never publish what it shows, because the deployed store holds the owner's data and the PR
   is public.
-- `bun verify up` starts the e2e deployment: ingest, the host and the API, with the GitHub,
-  telemetry and logbook plug-ins, and only seeded ledger facts. Facts and rows stay for the whole
-  run, so give each check a pull request number, session or voyage that no earlier check used, and
-  find it by that.
+- `bun verify up` starts the e2e deployment from your worktree: ingest, the host and the API, with
+  the GitHub, telemetry and logbook plug-ins, and only seeded ledger facts. Facts and rows stay for
+  the whole run, so give each check a pull request number, session or voyage that no earlier check
+  used, and find it by that.
 - A pull request from `send-webhook` is in the repo `Acme/Harbour`, by the GitHub user
   `github:user:4401`, and has the GitHub ID 1874433009 plus its number. Pull request #31 is
   `github:pull_request:1874433040`, with the alias `acme/harbour#31`. `send-telemetry` signs each
@@ -107,6 +106,8 @@ These hold for every feature, so keep them here and out of each map. The help ma
 - Leave `--expect-data` off every command. It fails on a mismatch and hides what the app did.
 - `query` calls a query through the API's `/rpc`, the way a tool does. `mcp call` calls the same
   query as an MCP tool at `/mcp`, signed in as the run's service client.
+- `use --feature` marks the end of the `host` and `s2` logs, and `stream read host` and `host-reads`
+  read from that mark. Run it before the send you mean to check, or the reads miss it.
 - `action stop-host` stops the host, and `caught-up` and `doctor` fail until `action start-host`
   starts it again. [host-restart-recovery](references/feature-host-restart-recovery.md) stops the
   host, so drive it last.
