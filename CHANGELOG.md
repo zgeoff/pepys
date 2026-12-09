@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.8](https://github.com/zgeoff/pepys/compare/v0.4.7...v0.4.8) (2026-12-09)
+
+### Features
+
+- **verify:** describe each feature as a map, on the new wringer
+  ([#445](https://github.com/zgeoff/pepys/issues/445))
+  ([cf391b2](https://github.com/zgeoff/pepys/commit/cf391b210f34cb78fbd22182c159339cd190bf0b))
+
 ## [0.4.7](https://github.com/zgeoff/pepys/compare/v0.4.6...v0.4.7) (2026-12-09)
 
 ### Bug Fixes
