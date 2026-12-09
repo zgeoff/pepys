@@ -2,8 +2,8 @@
 # release jobs then ship the commit that the run tested, once every test job passed or was skipped:
 # release-please opens or updates the release PR, the release job merges it once its checks pass and
 # tags a merged one, the publish job sends each package version that npm lacks from tarballs that
-# the pack job made, and the host-release job attaches the host build that this run stored. A
-# dispatch on a branch runs the tests only.
+# the pack job made, and the host-release job attaches the host build that this run stored to the
+# release whose tag points at the run's commit. A dispatch on a branch runs the tests only.
 name: Main # repo sync and audit-fix find the workflow by this name
 
 on:
@@ -35,12 +35,12 @@ jobs:
     permissions:
       contents: read
       actions: read # reads past runs to find the base
-    uses: zgeoff/tools/.github/workflows/pick-tests.yml@224a6e0fc70d68bc0c9e1a95704fb4eb5ef101c8 # main
+    uses: zgeoff/tools/.github/workflows/pick-tests.yml@5176a99db5d7ef2901df0ead929bc4f8f5758a69 # main
     with:
       only: ${{ inputs.tests }}
 
   checks:
-    uses: zgeoff/tools/.github/workflows/checks.yml@224a6e0fc70d68bc0c9e1a95704fb4eb5ef101c8 # main
+    uses: zgeoff/tools/.github/workflows/checks.yml@5176a99db5d7ef2901df0ead929bc4f8f5758a69 # main
 
   # The same job as in pr.yml, with no path gate, so every run tests the whole Rust workspace. The
   # build cache saves here, on main, and a dispatch on a branch only restores it.
@@ -135,7 +135,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     outputs:
-      sha256: ${{ steps.asset.outputs.sha256 }}
+      sums-sha256: ${{ steps.asset.outputs.sums-sha256 }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -229,7 +229,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: zgeoff/tools/.github/workflows/release-please.yml@224a6e0fc70d68bc0c9e1a95704fb4eb5ef101c8 # main
+    uses: zgeoff/tools/.github/workflows/release-please.yml@5176a99db5d7ef2901df0ead929bc4f8f5758a69 # main
     with:
       app-id: ${{ vars.RELEASE_APP_ID }}
       # below 1.0 a breaking change is a minor bump, so no release waits to collect several
@@ -251,49 +251,26 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: zgeoff/tools/.github/workflows/npm-publish.yml@224a6e0fc70d68bc0c9e1a95704fb4eb5ef101c8 # main
+    uses: zgeoff/tools/.github/workflows/npm-publish.yml@5176a99db5d7ef2901df0ead929bc4f8f5758a69 # main
     with:
       artifact: npm-tarballs
       packed: ${{ needs.pack.outputs.packed }}
 
-  # Attaches the host that this run built to the GitHub release of the version in the manifest, when
-  # this commit holds the tagged commit and the release lacks the host files. Merges that land
-  # together run once, on the last of them, so the run that attaches may test a later commit than the
-  # tag. The script finds the release by its tag, so a rerun that reports no new release still
-  # attaches. Nothing builds the host again: a missing stored build fails the job.
+  # Attaches the host that host-build stored to the GitHub release whose `v<version>` tag points at this
+  # run's commit. A run whose commit holds no such tag fails when the newest release lacks its
+  # `SHA256SUMS`. Nothing builds the host again: a missing stored build fails the job.
   host-release:
     needs: [pick-tests, checks, rust, e2e, host-build, pack, release]
     if: >-
-      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      ${{ !cancelled() && github.event_name == 'push' && needs.release.result == 'success' &&
+      needs.host-build.result == 'success' && !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment: release
     permissions:
       contents: write
-    steps:
-      # the full history, so the script can tell whether this commit holds the tagged one
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .bun-version
-          no-cache: true
-      - name: Fetch the stored host
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: pepys-host-${{ github.sha }}
-          path: ${{ runner.temp }}/pepys-host
-      - name: Attach the host to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PEPYS_RELEASE_MANIFEST: ${{ github.workspace }}/.release-please-manifest.json
-          PEPYS_HOST_SHA256: ${{ needs.host-build.outputs.sha256 }}
-          PEPYS_HOST_DIST_DIR: ${{ runner.temp }}/pepys-host
-        run: bun run --silent ci:publish-host-release
+      id-token: write
+      attestations: write
+    uses: zgeoff/tools/.github/workflows/release-assets.yml@5176a99db5d7ef2901df0ead929bc4f8f5758a69 # main
+    with:
+      artifact: pepys-host-${{ github.sha }}
+      sums-sha256: ${{ needs.host-build.outputs.sums-sha256 }}
+      tag-match: 'v[0-9]*.[0-9]*.[0-9]*'
