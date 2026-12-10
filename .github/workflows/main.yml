@@ -35,12 +35,12 @@ jobs:
     permissions:
       contents: read
       actions: read # reads past runs to find the base
-    uses: zgeoff/tools/.github/workflows/pick-tests.yml@5176a99db5d7ef2901df0ead929bc4f8f5758a69 # main
+    uses: zgeoff/tools/.github/workflows/pick-tests.yml@89ce430e64e7bec2b8bef78e92e3976345ae5067 # main
     with:
       only: ${{ inputs.tests }}
 
   checks:
-    uses: zgeoff/tools/.github/workflows/checks.yml@5176a99db5d7ef2901df0ead929bc4f8f5758a69 # main
+    uses: zgeoff/tools/.github/workflows/checks.yml@89ce430e64e7bec2b8bef78e92e3976345ae5067 # main
 
   # The same job as in pr.yml, with no path gate, so every run tests the whole Rust workspace. The
   # build cache saves here, on main, and a dispatch on a branch only restores it.
@@ -229,7 +229,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: zgeoff/tools/.github/workflows/release-please.yml@5176a99db5d7ef2901df0ead929bc4f8f5758a69 # main
+    uses: zgeoff/tools/.github/workflows/release-please.yml@89ce430e64e7bec2b8bef78e92e3976345ae5067 # main
     with:
       app-id: ${{ vars.RELEASE_APP_ID }}
       # below 1.0 a breaking change is a minor bump, so no release waits to collect several
@@ -251,7 +251,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: zgeoff/tools/.github/workflows/npm-publish.yml@5176a99db5d7ef2901df0ead929bc4f8f5758a69 # main
+    uses: zgeoff/tools/.github/workflows/npm-publish.yml@89ce430e64e7bec2b8bef78e92e3976345ae5067 # main
     with:
       artifact: npm-tarballs
       packed: ${{ needs.pack.outputs.packed }}
@@ -269,7 +269,7 @@ jobs:
       contents: write
       id-token: write
       attestations: write
-    uses: zgeoff/tools/.github/workflows/release-assets.yml@5176a99db5d7ef2901df0ead929bc4f8f5758a69 # main
+    uses: zgeoff/tools/.github/workflows/release-assets.yml@89ce430e64e7bec2b8bef78e92e3976345ae5067 # main
     with:
       artifact: pepys-host-${{ github.sha }}
       sums-sha256: ${{ needs.host-build.outputs.sums-sha256 }}
