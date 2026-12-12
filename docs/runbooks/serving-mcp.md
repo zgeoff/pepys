@@ -17,10 +17,10 @@ Keep the listener private and forward only the paths below because `/rpc` accept
 credentials. Keep the client routes free of browser login so clients can discover the OAuth server
 and exchange tokens.
 
-1. Configure the TLS proxy to route requests to the private API listener as follows.
+1. Configure these routes from the TLS proxy to the private API listener.
    - Require the owner's proxy login on `/oauth2/authorize`, `/login`, `/enroll`, `/consent` and
      `/error`.
-   - Forward the machine paths in `@zgeoff/mcp-auth`'s `DEFAULT_PATHS` directly. Allow only POST
+   - Forward the client paths in `@zgeoff/mcp-auth`'s `DEFAULT_PATHS` directly. Allow only POST
      on the root path.
    - Return `404` on every other path, including `/rpc` and its subpaths.
 
@@ -29,7 +29,7 @@ and exchange tokens.
 If you replace the OAuth database, the owner must enroll again and reconnect interactive clients.
 
 1. Give the API a persistent, private auth directory before you start it. Exclude the directory
-   from backups under the [OAuth database decision](../decisions/0028-no-backup-of-auth-db.md).
+   from backups. See the [OAuth database decision](../decisions/0028-no-backup-of-auth-db.md).
    Run admin commands from the deployment's API entry against that same directory. Run
    `--help` to see how to use the commands. Expect admin listings to match the live database.
 2. Set the API's public URL to the proxy's HTTPS origin. Preserve the public `Host` at the proxy.
@@ -52,8 +52,8 @@ gets the token and can reach the enrollment page can use it.
    port in the client, use that port in the URI. Set up the client with the returned ID and the
    public `/mcp` URL. Expect the client to open the owner's browser for authorization.
 3. Have the owner sign in with a passkey and approve the grant. Expect a tool call to return data.
-   If the browser cannot return to the client, check the registered callback and that the client
-   is listening before retrying sign-in.
+   If the browser cannot return to the client, check the registered callback and confirm that the
+   client is listening before you retry sign-in.
 
 ## Add or rotate a service client
 
@@ -66,12 +66,12 @@ who gets the plaintext secret from the logs or the server file can use it to rea
    invalid, the API refuses to start. Fix the logged error and retry. If the API is running with
    that file configured, send `SIGHUP` to the API process. Expect `service tokens reloaded`.
    If you see `service tokens kept`, fix the file and signal again.
-3. Configure the client to use its new secret. Have it obtain a fresh access token and make an
-   MCP call. Expect both to succeed. If the client cannot use the new secret during rotation,
+3. Configure the client to use its new secret. Have the client obtain a fresh access token and
+   make an MCP call. Expect both to succeed. If the client cannot use the new secret during rotation,
    restore the old secret in the client while the API still has both digests loaded.
 
-Any copy of the client still using the old secret will fail its next token exchange once you
-reload without the old digest.
+If you reload without the old digest, any copy of the client still using the old secret will fail
+its next token exchange.
 
 4. Once every copy of the client uses the new secret, remove the old digest and reload.
    Expect a fresh token exchange with the new secret to work. To end a service client's access

@@ -11,8 +11,8 @@
   </p>
 </div>
 
-**api** serves your pepys deployment's queries, typed over oRPC and as MCP tools behind its own
-OAuth server.
+Use **api** to serve your pepys deployment's queries as typed oRPC calls and as MCP tools behind
+the API's own OAuth server.
 
 ## Install
 
@@ -22,8 +22,9 @@ bun add @pepys/api @orpc/client@2.0.0-beta.52
 
 ## Usage
 
-Serve your deployment's queries from an entry file. When you enable OAuth for `/mcp`,
-[restrict `/rpc` to trusted callers](../../docs/architecture/reads/access.md#rpc-access-at-the-deployment).
+Serve your deployment's queries from an entry file.
+[Restrict `/rpc` to trusted callers](../../docs/architecture/reads/access.md#rpc-access-at-the-deployment)
+because callers need no credentials.
 
 ```ts
 // serve-api.ts
@@ -37,7 +38,7 @@ serveAPI({ deployment, environment: process.env, argv: process.argv.slice(2) });
 PEPYS_STORE_DIR=./store bun serve-api.ts
 ```
 
-Call them with a typed client:
+Call the queries with a typed client.
 
 ```ts
 import { createORPCClient } from '@orpc/client';
@@ -54,18 +55,17 @@ const pullRequest = await api.get_entity({ id: 'github:pull_request:9001' });
 
 ## Features
 
-- **[Typed queries](../../docs/architecture/overview.md#query-answers-and-access):** the core queries and each plug-in's,
-  at `/rpc`, with `DeploymentClient` to type a client.
-- **[MCP tools](../../docs/architecture/reads/access.md):** the same queries at `/mcp`,
-  behind the API's own OAuth server, once you set `PEPYS_API_PUBLIC_URL` and `PEPYS_AUTH_DIR`.
-- **Admin commands:**
-  `passkeys`, `clients` and `grants` manage the OAuth server from the same entry.
+- **[Typed queries](../../docs/architecture/overview.md#query-answers-and-access):** Use
+  `DeploymentClient` to type a client that calls core and plug-in queries at `/rpc`.
+- **[MCP tools](../../docs/architecture/reads/access.md):** Set `PEPYS_API_PUBLIC_URL` and
+  `PEPYS_AUTH_DIR` to serve the same queries at `/mcp` behind the API's own OAuth server.
+- **Admin commands:** Run `passkeys`, `clients` and `grants` from the same entry file to manage the
+  OAuth server.
 - **A single binary:** compile the entry with `bun build --compile`. Import `@pepys/api` before any
   other package that loads the MCP SDK, or the binary exits at start with
   `undefined is not a constructor (evaluating 'new ZodLazy(...)')`.
 
 ## Documentation
 
-Read [the API](../../docs/architecture/overview.md#query-answers-and-access) for the queries, and
-[MCP read access](../../docs/architecture/reads/access.md#mcp-read-access) for the sign-in in front of
-`/mcp`.
+Read about [the API's queries](../../docs/architecture/overview.md#query-answers-and-access) and
+[how callers sign in to `/mcp`](../../docs/architecture/reads/access.md#mcp-read-access).

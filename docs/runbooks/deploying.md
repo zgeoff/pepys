@@ -1,23 +1,23 @@
 # Deploying pepys
 
-Run pepys from the published `@pepys/*` packages and the released host binary. You write a
-deployment, a TypeScript file that lists the plug-ins to run. Each plug-in brings consumers, the
-code that turns facts into tables. Use this runbook for a first deploy, an upgrade, or recovery from
-a failed publish. If you deploy in containers, build your own images. See the
+For a first deploy, an upgrade, or recovery from a failed publish, run pepys from the published
+`@pepys/*` packages and the released host binary. In a TypeScript deployment file, list the plug-ins
+to run. Each plug-in includes consumers that turn facts into tables. If you deploy in containers,
+build your own images. See the
 [processes and stores](../architecture/overview.md#processes-and-stores).
 
 ## 1. Write the deployment
 
-1. Follow the [README install steps](../../README.md#install). Pin every pepys package you use to
-   the same exact version. Declare the plug-ins you intend to run in the deployment file.
+1. Follow the [README install steps](../../README.md#install). Pin all pepys packages to one exact
+   version in `package.json`. List plug-ins in the deployment file.
 2. If you run ingest or the API separately, add entry files that call `serveIngest` or `serveAPI`
    with that deployment. To run [MCP admin commands](./serving-mcp.md#3-add-a-client) on the API's
    auth database, pass `process.argv.slice(2)` to `serveAPI` as `argv`.
 
 ## 2. Build the consumers
 
-A different absolute build path can change the compiled bytes and trigger a replay from the first
-fact.
+If you move the build folder, you can change the compiled bytes and trigger a replay from the first
+fact without changing the consumer code.
 
 1. Use the build tools pinned in [CI](../../.github/workflows/main.yml). Build into the same
    absolute folder on every deploy.
@@ -38,17 +38,16 @@ both packages and host.
 1. Download `pepys-host-linux-x64` and `SHA256SUMS` from the
    [GitHub release](https://github.com/zgeoff/pepys/releases) tagged `v<version>` for your installed
    packages.
-2. Run `sha256sum -c SHA256SUMS` in the download folder. Expect a passing checksum for
-   `pepys-host-linux-x64`. If the checksum fails, fetch both files again from the matching release
-   before proceeding.
+2. Run `sha256sum -c SHA256SUMS` in the download folder to verify the binary's bytes. Expect
+   `pepys-host-linux-x64: OK`. If the check fails, download both files again from the same release.
 3. Run `chmod +x pepys-host-linux-x64`. Set `PEPYS_HOST_BIN` to the executable's absolute path
    before starting.
 
 ## 4. Start the processes
 
-Anyone who reaches the API listener can read through `/rpc` without credentials. Two ingest
-processes can accept the same delivery or miss each other's resync marks. Set the network rules and
-stop any old ingest process before starting its replacement.
+Set the network rules before you start the processes. Anyone who reaches the API listener can read
+through `/rpc` without credentials. Stop any old ingest process before starting its replacement,
+because two ingest processes can accept the same delivery or miss each other's resync marks.
 
 1. Start the object store, then start s2-lite against its bucket. Keep the bucket across restarts so
    you can replay the fact log.
@@ -93,32 +92,33 @@ arrange a maintenance window and pause affected queries before publishing.
 
 ## Recover from a failed publish
 
-The host can publish earlier consumers before `up` reports a later failure, even when you see no
-success report. An interrupted swap can leave a stale or missing `current` link. See
+If `up` reports a failure, check for any consumers the host published before the failure. The host
+can publish them without reporting success. Check for stale or missing `current` links after an
+interrupted swap. See
 [consumer publication](../architecture/store/consumer-versions.md#replay-and-publication).
 
 1. Find the consumer that failed in the host's error message. Compare the `current` links with the
    intended build and any hashes you recorded.
-2. If the new build is safe to finish, fix the reported cause. Retry with the same build. Rerun `up`
-   if the host stayed running, or restart the deployment if the host stopped. The host repairs
-   interrupted links and starts unfinished builds again from the first fact.
+2. If the new build is safe to finish, fix the reported cause. Retry with the same build by running
+   `up` again if the host stayed running, or by restarting the deployment if the host stopped. The
+   host repairs interrupted links and starts unfinished builds again from the first fact.
 3. To restore the earlier versions, follow [the rollback steps](#go-back-to-an-earlier-version).
    Check the links and an affected query before reopening traffic.
 
 ## Go back to an earlier version
 
-If you restart with the newer manifest, the host can publish the newer versions again. Keep affected
-queries paused until you verify the restored deployment can serve them.
+Keep affected queries paused until you verify that the restored deployment can serve them. If you
+restart with the newer manifest, the host can publish the newer versions again.
 
 1. Pause automatic restarts while you restore the earlier build. If the update required a restart,
    stop the deployment and restore its earlier settings. If the packages changed, restore their
    matching host. Point `PEPYS_CONSUMERS` at the earlier manifest. Keep the fact log and version
    directories for catch-up.
-2. Run `"$PEPYS_HOST_BIN" up` against that manifest with the host's settings. The host catches
-   retained versions up from their saved offsets and publishes them. For a single consumer with a
-   known previous hash, you can use `up <consumer> --version <previous-hash>` with the same
+2. Run `"$PEPYS_HOST_BIN" up` against that manifest with the host's settings. The host resumes each
+   retained version from its saved offset and publishes it once it catches up. For a single consumer
+   with a known previous hash, you can use `up <consumer> --version <previous-hash>` with the same
    settings. If you need to remove a published consumer or the old build cannot publish into the
    mixed store, stop the deployment. Replay the earlier build from the same fact log into a fresh
-   store and point the host and API at it. Keep the existing store.
+   store and point the host and API at the fresh store. Keep the existing store.
 3. If you stopped the deployment, start it in [startup order](#4-start-the-processes). Check that
    the links point to the recorded hashes. Verify an affected query before reopening traffic.

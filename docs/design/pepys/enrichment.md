@@ -2,19 +2,19 @@
 
 - **Status:** The service is unbuilt. `@pepys/enrichment` has a runner for sampled label evaluation.
 
-Enrichment is the part of pepys that calls outside the process: git, a MIME parser, a model API, an
-embedding model. It runs as a TypeScript service on Bun, because its time goes to waiting on git,
-disks and networks. Every result returns to the log as a fact, so a replay reads the stored result
-and never repeats the outside call. Enrichment never writes the store, which is the consumer files;
-a consumer projects each result from its fact. Its own fact-ID lookup file and its blobs sit outside
-the store.
+Enrichment jobs call git, a MIME parser, a model API or an embedding model outside the projection
+process. Run enrichment as a TypeScript service on Bun because the service spends its time waiting
+on git, disks and networks. Enrichment writes every result to the log as a fact, so a replay reads
+the stored result and skips the outside call. Leave writes to the store to consumers, which project
+each result from its fact into their files. Keep enrichment's fact-ID lookup file and blobs
+outside the store.
 
 ## The write-back pattern
 
-A projection must produce the same rows on every replay. An outside call breaks that rule: a model
-can answer differently, git needs a mirror, and a model call costs money each time. Enrichment makes
-the call once and writes the answer as a fact, and a plain consumer projects that fact. The fact is
-permanent, so its answer stays fixed until a new job version writes a new fact.
+A projection must produce the same rows on every replay. Keep outside calls out of projections
+because a model can answer differently on each call. Git also needs a mirror, and each model call
+costs money. Have enrichment make the call once and write the answer as a fact for a consumer to
+project. The answer is permanent in that fact. A new job version writes its answer as a new fact.
 
 ```mermaid
 flowchart LR
@@ -26,10 +26,10 @@ flowchart LR
   run --> fact[write the fact]
 ```
 
-A job's fact ID is a hash of the job, the job version and the input hash. The fact's `at` is the
-input fact's source time, so the whole fact follows from its input. Before it runs, a job looks up
-that ID in enrichment's own Turso file, so a restart, a replay or a second trigger never repeats the
-work on the same input.
+Hash the job, the job version and the input hash to get the job's fact ID. Set the fact's `at` to
+the input fact's source time and put the job's output in the payload. Before running a job, look
+up its fact ID in enrichment's own Turso file so a restart, a replay or a second trigger never
+repeats the work on the same input.
 
 ## Jobs
 
@@ -44,71 +44,68 @@ work on the same input.
 
 ### Git
 
-Enrichment keeps a bare mirror of every repository that has a repository entity, and fetches it on
-each push fact. It runs the `git` CLI through Bun's shell. A local mirror gives complete diffs with
-no rate limit, and blame, which the GitHub API does not offer.
+Keep a bare mirror of every repository that has a repository entity and fetch it on each push
+fact. Run the `git` CLI through Bun's shell. Use the mirror to get complete diffs without a rate
+limit and to run blame, which the GitHub API does not offer.
 
-Blame runs on every merged pull request: on the files it changed, at the parent commit, and on the
-lines it removed or changed, since new lines have no earlier author. Extend the pull request consumer
-to publish each row's merge commit SHA as an alias so enrichment can map commits to pull requests.
-That mapping holds for squash merges. A repository that merges with merge commits or rebases
-needs each pull request's commit list, which joins when a mirrored repository merges that way.
+For every merged pull request, run blame at the parent commit on removed or changed lines in the
+files the pull request touched. Skip new lines because they have no earlier author. Extend the
+pull request consumer to publish each row's merge commit SHA as an alias so enrichment can map
+commits to pull requests. That mapping holds for squash merges. If a mirrored repository uses
+merge commits or rebases, join on each pull request's commit list.
 
 ### Mail text
 
 The mail text job parses each raw MIME message with `postal-mime` and writes the plain text as a
 blob plus a fact. Every later mail job reads that text. `postal-mime` returns no text for a message
-with no text part, so the job converts that message's HTML with `html-to-text`. A message that still
-yields no text gets a fact that flags it, and no later mail job runs on it. The
+with no text part, so the job converts that message's HTML with `html-to-text`. If the job still
+gets no text, write a fact to flag the message and skip all later mail jobs for it. The
 [MIME spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/mime-parsers/README.md)
 compared the parsers on an invented corpus.
 
 ### Models
 
-High-volume typed decisions go to Jev, through its API. Jev returns one choice from a set the caller
-defines, with a calibrated probability. That fits labelling an email and judging a candidate pair.
-Jev does not find links: code proposes each candidate pair, and Jev only judges it.
+Use Jev's API for high-volume jobs that choose from a fixed set, such as labelling email or judging
+candidate pairs. Jev returns one of the caller's choices with a calibrated probability. Propose
+each candidate pair in code and send it to Jev only for judgement.
 
-The link judgement job asks one question per candidate pair, each with the answers related,
-unrelated and unclear, and sends every pair for one input in one call. One question per pair lets an
-input link to more than one candidate. A single question over the candidate set returns one winner
-at most.
+For each input, send all candidate pairs to Jev in one call. Ask one question per pair, with
+related, unrelated and unclear as the choices, so the input can link to more than one candidate.
+A single question over the candidate set returns at most one winner.
 
-A related pair becomes a link of type `relates_to`. An unclear pair writes no link, and keeps only
-its judgement row. When a preview scores a link judgement version, a manual link on a judged pair
-counts as agreement, and a retraction counts as disagreement.
+Write a link of type `relates_to` for a related pair. For an unclear pair, keep only the judgement
+row. When scoring a link judgement version in a preview, count a manual link on a judged pair as
+agreement and a retraction as disagreement.
 
-Jev sees the text of every email, third-party senders' mail included. TypeSafe, which runs Jev,
-never trains a model on that text. Its terms set no retention period, and let it keep telemetry
-about each call, labels included, forever. The
+Jev receives extracted email text, including text from third-party senders. TypeSafe, which runs Jev,
+never trains a model on that text. Under its terms, TypeSafe can keep telemetry about each call,
+including labels, forever. TypeSafe states no retention period in the terms. The
 [Jev spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/jev-terms/README.md)
 quotes the terms.
 
-Claude, on the owner's subscription, does agent work over MCP, such as briefs and reply drafts. That
-work reads the graph and is not an enrichment job. When an agent's output must become a fact, it
-follows the same write-back pattern.
+For agent work such as briefs and reply drafts, use Claude on the owner's subscription to read the
+graph over MCP. Keep this work outside enrichment. When an agent's output must become a fact, use
+the same write-back pattern.
 
-pepys runs no local language model. LEAF-IR is an embedding model, not a language model, and is
-small enough to run on the CPU, so the embedding job runs locally. The job runs LEAF-IR's fp32
-weights through `@huggingface/transformers`, one text per call, and truncates a text past the
-model's 512-token limit. The q8 weights are faster, but a q8 vector changes with the batch it runs
-in, as the
+pepys runs no local language model. Run the LEAF-IR embedding model locally because it is small
+enough to run on the CPU. Use LEAF-IR's fp32 weights through `@huggingface/transformers`. Send one
+text per call and truncate text at the model's 512-token limit. The q8 weights run faster and
+produce vectors that vary with the batch, as the
 [LEAF-IR spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/leaf-ir-bun/README.md)
 measured.
 
 ## Job versions
 
-A model fact records the hashes of the model, the prompt, the grammar and the input. Prompts, label
-sets and trigger rules live in versioned data files rather than code, and a change to any of them
-gives a new job version without a rebuild. The version files live in `@pepys/deployment`, because
-label sets and prompts are personal to the owner, and `@pepys/enrichment` defines their schema.
-Consumers read only the facts of the job's champion version, and the facts of other versions stay
-for comparison.
+Record the hashes of the model, the prompt, the grammar and the input in each model fact. Keep
+prompts, label sets and trigger rules in versioned data files so changing any of them creates a new
+job version without a rebuild. Keep the version files in `@pepys/deployment` because label sets and
+prompts are personal to the owner. Define their schema in `@pepys/enrichment`. Consumers read only
+the facts of the job's champion version. Keep the facts of other versions for comparison.
 
-`pepys preview enrich <job>` runs a new version as a challenger on the scopes in its buckets and
-shows the labels that change. If the deployment's promotion gate accepts the challenger,
-`pepys up enrich <job>` runs it on the remaining scopes before promoting it. The label corrections,
-which the API writes as facts, form the test set, so a preview reports how often a new version agrees
-with them.
+Run `pepys preview enrich <job>` to try a new version as a challenger on the scopes in its buckets
+and see which labels change. If the deployment's promotion gate accepts the challenger, run
+`pepys up enrich <job>` to run the challenger on the remaining scopes before promoting it. Use
+label corrections from the API as the test set. The API writes those corrections as facts. The
+preview reports how often the new version agrees with the corrections.
 For challengers and sampling buckets, see the
 [champion and challenger decision](../../decisions/0023-ports-strategies-champion-challenger.md).

@@ -2,23 +2,26 @@
 
 - **Status:** not built.
 
-pepys answers plain-text questions over the owner's data by running two searches and merging them.
+For a plain-text question about the owner's data, pepys runs full-text and vector searches.
 Full-text search finds exact terms, such as a ticket key, an error string or a commit SHA. Vector
-search over LEAF-IR embeddings finds text that means the same thing with different words. Reciprocal
-rank fusion merges the two ranked lists. The same search serves people, scripts, agents, and the
-candidate step of link judgement.
+search over LEAF-IR embeddings finds text that means the same thing with different words. pepys
+merges the rankings with reciprocal rank fusion. People, scripts and agents use the same search
+that pepys uses to find candidates for link judgement.
+
+Read the [store reader](../../../packages/api/src/store-reader/create-store-reader.ts)
+to see how the API queries consumer tables.
 
 ## Embeddings
 
-LEAF-IR is a small retrieval model built for short queries against longer documents, and it runs on
-the CPU, so pepys embeds text locally. The embedding job in [enrichment](./enrichment.md) embeds
+pepys embeds text locally because LEAF-IR runs on the CPU. LEAF-IR is a small retrieval model built
+for short queries against longer documents. The embedding job in [enrichment](./enrichment.md) embeds
 each extracted email text and each pull request and issue text, and writes each vector as a fact. A
 consumer projects the vectors into a Turso table.
 
-The API asks enrichment's embed route to embed each question with the
-[champion embedding version](./enrichment.md#job-versions) used for the stored vectors the API searches.
-The nearest vectors are the candidates. Turso's exact vector search is fast enough at the volume one
-person produces, so pepys needs no approximate index.
+The API calls enrichment's embed route to embed each question. The route uses the same
+[champion embedding version](./enrichment.md#job-versions) that enrichment used for the stored
+vectors. The API takes the nearest stored vectors as candidates. Turso's exact vector search is
+fast enough for the volume of data one person produces, so pepys needs no approximate index.
 
 ## Full-text search
 
@@ -27,16 +30,16 @@ over the same texts the embedding job reads.
 
 ## Hybrid ranking
 
-The two searches fail in opposite ways. A paraphrase defeats full-text search, and an exact
-identifier defeats vector search. Running both and merging the rankings with reciprocal rank fusion
-keeps both strengths, and it needs no score calibration between the two engines, because it uses
-only each result's rank. pepys sets the fusion constant k to 60.
+Full-text search can miss paraphrases, and vector search can miss exact identifiers. Reciprocal
+rank fusion includes matches from both searches. It uses only each result's rank, so pepys can
+merge the rankings without calibrating scores between the two engines. pepys sets the fusion
+constant k to 60.
 
-A golden query tests the ranking. It passes when its expected entities lead the results, in the
-expected order.
+To test the ranking, run a query with expected results. The test passes when the expected entities
+appear first, in the expected order.
 
 ## Link candidates
 
-Link judgement needs candidate pairs, since Jev judges pairs and never finds them. Hybrid search
-proposes them, such as the emails nearest to an issue's text within a time window. Jev then judges
-only the top candidates, which keeps model calls to a small fraction of all possible pairs.
+Use hybrid search to find pairs for Jev to judge. For example, find the emails within a time window
+that most closely match an issue's text. Jev judges only the pairs it receives. Send Jev only the
+top candidates to keep model calls to a small fraction of all possible pairs.

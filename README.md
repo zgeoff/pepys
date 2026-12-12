@@ -13,11 +13,11 @@
   </p>
 </div>
 
-**pepys** keeps your work as facts and weaves them into one graph, so you can ask what's waiting on
-you, across everything.
+**pepys** records your work as facts and links them in one graph. You can ask what needs your
+attention across all your work.
 
-Like its namesake, it writes everything down and never rewrites a line. Every table it builds can be
-thrown away and replayed from the facts.
+pepys keeps every fact and never rewrites one. You can discard any table pepys builds and rebuild
+it from the facts.
 
 ## Install
 
@@ -27,8 +27,8 @@ bun add --exact @pepys/kit @pepys/ingest @pepys/api @pepys/cli @pepys/source-git
 
 Download the [host binary](./docs/runbooks/deploying.md#3-fetch-the-host) from the release that
 matches your installed `@pepys/*` packages.
-pepys also needs an s2-lite server and an object storage bucket. Set up both with the
-[deploying runbook](./docs/runbooks/deploying.md).
+Use the [deploying runbook](./docs/runbooks/deploying.md) to install build tools, set up s2-lite and
+its object storage bucket, and configure startup.
 
 ## Usage
 
@@ -78,23 +78,23 @@ expect(await store.query(shelfTitleQuery, { id: 'shelf:book:atlas' })).toStrictE
 
 ## Features
 
-- **[One graph](./docs/architecture/reads/entities-and-links.md):** a pull request, its release
-  and its deploy link up, and `neighbourhood` walks the links.
-- **[Typed and MCP, from one declaration](./docs/architecture/overview.md#query-answers-and-access):** each query is an
-  oRPC route at `/rpc` and an MCP tool at `/mcp`.
-- **[Consumers in WebAssembly](./docs/decisions/0005-consumers-compile-to-webassembly.md):** write
-  them in TypeScript, and the build refuses anything that isn't deterministic.
-- **[Upgrades with no downtime](./docs/architecture/store/consumer-versions.md):** `pepys up` replays a
-  new version beside the live one, then swaps.
-- **Plug-ins in your own repo:** a plug-in
-  needs only the published packages, and `@pepys/testing` runs it with no host and no network.
-- **[Passkeys at the door](./docs/runbooks/serving-mcp.md):** `/mcp` sits behind pepys's own OAuth
-  server, and you sign in with a passkey.
+- Use [`neighbourhood`](./docs/architecture/reads/entities-and-links.md) to follow links between a
+  pull request, its release and its deploy.
+- [Declare each query once](./docs/architecture/overview.md#query-answers-and-access). You can call
+  the query through a typed oRPC route at `/rpc` and an MCP tool at `/mcp`.
+- Write consumers in TypeScript and [compile them to WebAssembly](./docs/decisions/0005-consumers-compile-to-webassembly.md).
+  The build rejects any consumer that isn't deterministic.
+- Use [`pepys up`](./docs/architecture/store/consumer-versions.md) to upgrade without downtime.
+  The command replays facts through the new version while the old one stays live, then switches
+  to the new version.
+- Build a plug-in in your own repo with only the published packages. Use `@pepys/testing` to run
+  the plug-in without a host or a network connection.
+- Sign in with a passkey to access `/mcp` through [pepys's own OAuth server](./docs/runbooks/serving-mcp.md).
 
 ## Packages
 
-- [`@pepys/kit`](./packages/kit/README.md) declares a plug-in or a deployment.
-- [`@pepys/testing`](./packages/testing/README.md) tests a plug-in on an in-memory store.
+- Declare a plug-in or a deployment with [`@pepys/kit`](./packages/kit/README.md).
+- Test a plug-in on an in-memory store with [`@pepys/testing`](./packages/testing/README.md).
 - [`@pepys/cli`](./packages/cli/README.md) builds the consumers and starts a deployment.
 - [`@pepys/api`](./packages/api/README.md) serves typed queries over the store.
 - [`@pepys/ingest`](./packages/ingest/README.md) receives facts and writes the log.

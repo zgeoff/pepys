@@ -12,8 +12,8 @@
   </p>
 </div>
 
-**source-telemetry** brings your coding agents' OpenTelemetry logs into pepys, as one row per model
-request and one per turn cost.
+**source-telemetry** imports your coding agents' OpenTelemetry logs into pepys and stores one row
+per model request and one per turn cost.
 
 ## Install
 
@@ -22,11 +22,11 @@ bun add @pepys/source-telemetry @pepys/kit
 bun add -d @pepys/cli
 ```
 
-Install zig and wasm-tools too. The build compiles each consumer with them.
+Install zig and wasm-tools because you need both to compile each consumer.
 
 ## Usage
 
-Add the plug-in to a deployment, then build its consumers:
+Add the plug-in to a deployment, then build its consumers.
 
 ```ts
 // deployment.ts
@@ -40,7 +40,7 @@ export const deployment = defineDeployment({ name: 'home', plugins: [telemetryPl
 bunx pepys build deployment.ts --out build
 ```
 
-On a machine that impz doesn't run, install the forwarder:
+If you run a machine outside impz, install the forwarder on that machine.
 
 ```sh
 bun add --global --exact @pepys/source-telemetry@<version>
@@ -57,15 +57,15 @@ pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.e
 
 ## Features
 
-- **Two consumers:**
+- **Consumers:**
   `telemetryModelRequestConsumer` and `telemetryTurnCostConsumer` build the model request and turn
   cost tables.
 - **A session query:**
-  `sessionModelRequestsQuery` returns the model requests of one session that a named sender, by
-  `issuer` and `subject`, stored.
+  Use `sessionModelRequestsQuery` to read the model requests that a sender identified by `issuer`
+  and `subject` stored for one session.
 - **A forwarder:**
-  `pepys-telemetry-forwarder` spools each export on your machine, and sends it to ingest signed with
-  the machine's own key.
+  `pepys-telemetry-forwarder` queues exports locally and sends them to ingest with an identity token
+  signed by the machine's key.
 
 ## Documentation
 

@@ -1,8 +1,8 @@
 # Releasing
 
-Check npm and GitHub for the same version before telling anyone to deploy. If either side is
-incomplete, use the release merge's push run to find what failed. If you're adding a public package,
-set up npm before you merge.
+Check npm and GitHub for the same version before telling anyone to deploy. If a package or host file
+is missing, check the push run for the release merge to find what failed. If you're adding a public
+package, set up npm before you merge.
 
 ## Publish a package for the first time
 
@@ -12,8 +12,7 @@ Complete these steps before merging the change that makes the package public.
    release pull request bumps its version with the other packages. From the repo root, run
    `npm-first-publish check <package-dir> main.yml` to save the owner's publish plan.
 
-   When you publish the package for the first time, you make it public and use up that version on
-   npm.
+   When you first publish the package, you make it public and can never reuse that version on npm.
 
 2. Ask the owner or an approved publisher for the `@pepys` scope to run `npm-first-publish` with no
    arguments in their terminal. Have them answer npm's prompts. Confirm that
@@ -28,8 +27,8 @@ Complete these steps before merging the change that makes the package public.
 
 ## Release a version
 
-Merging the release pull request starts public publication. npm never accepts replacement files for
-a published version.
+When you merge the release pull request, you start publishing the release to npm and GitHub. npm
+never accepts replacement files for a published version.
 
 1. With the owner's approval, merge the change to `main`. A passing
    [Main push run](../../.github/workflows/main.yml) opens or updates the release pull request. The
@@ -37,9 +36,9 @@ a published version.
    fix failing checks on `main`. If you need a manual merge, wait for green checks and get the
    owner's approval for that pull request.
 
-2. Find the push run for the release merge. A passing push run tags the merge. Both publishing jobs
-   need the tag on the commit they tested. Check npm for every public package at that version and
-   GitHub for `pepys-host-linux-x64` and `SHA256SUMS`. If anything is missing, follow
+2. Find the push run for the release merge. Verify that the tag points at the merge commit. CI
+   publishes only files from the tagged commit. Check npm for every public package at that version
+   and GitHub for `pepys-host-linux-x64` and `SHA256SUMS`. If anything is missing, follow
    [The release has no host](#the-release-has-no-host).
 
 3. Set up the [outside deployment prerequisites](../../AGENTS.md#commands). Run the check with the
@@ -49,8 +48,8 @@ a published version.
    PEPYS_OUTSIDE_VERSION=<version> PEPYS_OUTSIDE_HOST_TAG=v<version> bun run test:e2e:outside
    ```
 
-   Expect exit code `0` before recommending the release for deployment. If the check finds a defect
-   in the published files, fix it on `main` and release the next version.
+   Recommend the release for deployment only if the check exits with code `0`. If the check finds
+   a defect in the published files, fix it on `main` and release the next version.
 
 ## The release has no host
 
@@ -66,10 +65,11 @@ merge to find the cause.
    to skip published npm versions and keep matching host files. Check npm and GitHub again, then run
    the outside deployment check.
 
-   A later push can tag an earlier release merge. The later run builds a different commit.
+   If a later run tags the release merge, retry publishing in the original run while its artifacts
+   are available.
 
-3. If you can't retry the push run for the release merge, the stored artifacts are missing or fail
-   verification, or GitHub holds a conflicting host file, fix the cause on `main` and release the
-   next version. If the host build raised the glibc requirement, undo or replace the dependency or
-   toolchain update that raised it. Keep deployments on a complete version until the replacement
-   passes the outside check. See [Fetch the host](./deploying.md#3-fetch-the-host).
+3. Fix the cause on `main` and release the next version if you can't retry the push run for the
+   release merge, the stored artifacts are missing or fail verification, or GitHub holds a
+   conflicting host file. If the host build raised the glibc requirement, undo or replace the
+   dependency or toolchain update that raised it. Keep deployments on a complete version until the
+   replacement passes the outside check. See [Fetch the host](./deploying.md#3-fetch-the-host).

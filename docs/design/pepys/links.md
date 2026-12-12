@@ -2,45 +2,44 @@
 
 - **Status:** not built.
 
-The `link` table, the link types a consumer declares, and the host's check of each link are built,
-as [entities and links](../../architecture/reads/entities-and-links.md#link-evidence) describes. This design
-adds what finds links no single source holds: the link extractors, links whose target is a reference
-as the text wrote it, manual links from people and agents, and retractions. A pull request that
-closes an issue, an email that notifies about a review, and a fix that changes lines an earlier pull
-request wrote are each such a link.
+Use the existing `link` table, the link types consumers declare, and the host's link checks.
+See [entities and links](../../architecture/reads/entities-and-links.md#link-evidence) for how they work.
+To find links no single source holds, add extractors, links that keep the target reference as written,
+and a way for people and agents to assert and retract links. For example, link a pull request to the
+issue it closes, an email to the review it announces, or a fix to the earlier pull request that
+wrote the lines it changes.
 
 ## Link tables
 
-A manual link takes its origin from the client that the manual fact records, so links that one agent
-asserted stay distinguishable from the owner's.
+Use the client recorded in the manual fact as the link's origin so you can tell an agent's
+assertions apart from the owner's.
 
 Extend the existing
 [`link_effective` view](../../architecture/reads/entities-and-links.md#shared-views-and-traversal),
 which combines assertions across consumers, to exclude every origin's assertion of a retracted
 link. Queries read that view, and each query sets its own confidence threshold.
 
-A link's target is a global ID or a reference as the text wrote it, such as `acme/api#412`. The
-alias tables of [entities](../../architecture/reads/entities-and-links.md#entity-views) resolve a reference to an ID.
+A link's target is a global ID or a reference as written in the text, such as `acme/api#412`.
+Resolve references to IDs using the [entity alias tables](../../architecture/reads/entities-and-links.md#entity-views).
 
 ## Two shapes of link
 
-A single-event link comes from one fact that holds both ends, such as "Fixes #412" in a pull request
-body. A fact-mode consumer writes it as soon as it reads the fact, and arrival order does not
-matter, because a link needs no target row to exist.
+When one fact holds both ends of a link, have a fact-mode consumer write the link as soon as it
+reads the fact. For example, a pull request body might say "Fixes #412". Facts can arrive in any
+order because the link can exist without a target row.
 
-A join link needs two facts together, such as a review finding and a later commit that changes the
-flagged lines. Whichever fact arrives second must create the link. A scope-mode consumer recomputes
-every join link for one entity from that entity's indexed facts on each change, so the link appears
-once both facts are indexed for that entity, whatever order they came in. The scope is the smallest
-unit that holds both sides of the join: the pull request for review links, the fix pull request for
-blame links.
+When a link needs two facts, create it when the second fact arrives. For example, link a review
+finding to a later commit that changes the flagged lines. Have a scope-mode consumer recompute all
+links that join facts for one entity from that entity's indexed facts on each change. The link
+appears as soon as both facts are indexed, regardless of arrival order. Scope each join to the
+smallest unit that holds both sides. Use the pull request as the scope for review and blame links.
 
 ## Structural links
 
-Entity consumers write the structural links of their own kind: a review reviews a pull request, a
-comment sits in a thread, a message sits in a Gmail thread. Those relations exist as columns in the
-entity tables as well, but the neighbourhood walk follows links only, and the structural links let
-it see the whole graph.
+Have each entity consumer write the structural links for its own kind. For example, link a review
+to its pull request, a comment to its thread, and a message to its Gmail thread. Keep those
+relationships as columns in the entity tables too. The neighbourhood walk follows only links, so
+write the structural links to make the whole graph reachable.
 
 ## Link extractors
 
@@ -52,36 +51,34 @@ it see the whole graph.
 | manual        | `link.asserted` and `link.retracted` facts                   | links people and agents assert, and retractions               |
 
 The references extractor matches GitHub URLs, full references such as `acme/api#412`, short
-references such as `#412`, closing keywords and commit SHAs. A short reference means the text's own
-repository, so the extractor matches it only in GitHub text and skips it in email.
+references such as `#412`, closing keywords and commit SHAs. Match short references only in GitHub
+text because they refer to the repository that contains the text.
 
-GitHub notification emails carry headers that name their pull request or issue exactly, and a header
-that gives the reason the owner received the email, such as a review request or a mention. A
-`notifies` link ties each email to its subject with full confidence. It lets "waiting on me" show a
-review request once instead of twice, and lets it use the reason.
+Read the exact pull request or issue from the GitHub notification email headers. Read the reason
+the owner received the email from its own header, such as a review request or a mention. Write a
+`notifies` link with full confidence from each email to its pull request or issue. In "waiting on
+me", use the link to show each review request once and to use the reason from the email.
 
-The changed-lines extractor writes a link for every merged pull request, not only for fixes. Whether
-a pull request was a fix, and whether the lines it changed were a regression, is a filter the asker
-applies at query time: a title convention, a closing link to a bug issue, or a review finding on
-those lines.
+Have the changed-lines extractor write a link for every merged pull request. When you query, use
+a title convention, a closing link to a bug issue, or a review finding on the changed lines
+to filter by whether the pull request was a fix or the changed lines were a regression.
 
 ## Typed links
 
-Every ID carries its entity kind in its type, and a registry of link types declares which kinds each
-link type connects. Building a link of the wrong kinds fails the type check. A reference extracted
-from text has its own branded type, and a query cannot use a reference where it needs an ID until
-the alias table resolves it.
+Give each ID a type that includes its entity kind. In the registry of link types, declare which
+kinds each link type connects. The type checker rejects links between the wrong kinds. Give references
+extracted from text their own branded type. If a query needs an ID, resolve the reference through
+the alias table first.
 
-The brands exist only in TypeScript, and the module boundary passes plain strings. The host
-therefore checks each link against the writing consumer's declarations and rejects wrong kinds.
-An ID carries its kind in its prefix, so the built host checks an ID end when the operation
-arrives. This design adds the check of a reference end. A reference written as text carries no kind,
-so its kind is checked when the alias table resolves it, and a reference that resolves to the wrong
-kind is left out of the effective link view.
+Pass plain strings across the module boundary because brands exist only in TypeScript. The host
+checks each link against the declarations of the consumer that wrote it and rejects wrong kinds.
+The host already checks the ID prefix for the entity kind when the operation arrives. A reference
+as written in text has no kind. Check its kind when resolving it through the alias table and omit
+the link from the effective view if the reference resolves to the wrong kind.
 
 ## Manual and agent links
 
-People and agents assert and retract links through the [API](https://github.com/zgeoff/pepys/blob/030102b/docs/design/pepys/api.md#the-core-catalog), which writes them to the
-manual fact stream. A retraction removes a link for every origin. An agent's link carries the
-agent's origin, a confidence and required evidence. Every manual fact records the client that wrote
-it, so all of one agent's links can be retracted together.
+People and agents assert and retract links through the [API](https://github.com/zgeoff/pepys/blob/030102b/docs/design/pepys/api.md#the-core-catalog),
+which writes both to the manual fact stream. Retracting a link removes it for every origin. When
+an agent asserts a link, include the agent's origin, a confidence value and the required evidence.
+Record the client that wrote each manual fact so you can retract all of one agent's links together.

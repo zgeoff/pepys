@@ -11,8 +11,7 @@
   </p>
 </div>
 
-**contract** is the oRPC contract of the pepys core queries, so your client calls them with full
-types.
+**contract** is the oRPC contract you use to call the pepys core queries from a typed client.
 
 ## Install
 
@@ -37,8 +36,7 @@ const around = await api.neighbourhood({ id: 'github:pull_request:9001' });
 
 ## Features
 
-- **[The core queries](../../docs/architecture/reads/entities-and-links.md):** `coreContract` holds their routes
-  with the input and output schemas, and `CoreContract` types a client.
+- **[The core queries](../../docs/architecture/reads/entities-and-links.md):** Use `CoreContract` to type your client and `coreContract` to find the query routes and their input and output schemas.
 
 ## Documentation
 
