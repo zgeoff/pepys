@@ -2,7 +2,7 @@
 
 Serve the API's MCP endpoint, `/mcp`, to the owner's MCP clients over the internet, then add and
 revoke clients. The API serves `/mcp` only behind its own OAuth server, described in
-[The OAuth server](../architecture/queries/oauth-server.md). Before you start, run a deployment with
+[MCP read access](../architecture/reads/access.md#mcp-read-access). Before you start, run a deployment with
 the steps in [Deploying pepys](./deploying.md). The API's typed query route, `/rpc`, takes no token,
 so keep it off the internet.
 
@@ -129,8 +129,7 @@ unknown command prints the usage of every command and exits 2.
 
 ## Add a service client
 
-A service client signs in with an ID and a secret, and gets only the `read` scope. For the file's
-format, see [Service clients](../architecture/queries/oauth-server.md#service-clients).
+A service client signs in with an ID and a secret, and gets only the `read` scope.
 
 1. From the pepys repo root, mint a secret and its digest:
 

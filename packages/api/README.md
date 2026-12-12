@@ -54,11 +54,11 @@ const pullRequest = await api.get_entity({ id: 'github:pull_request:9001' });
 
 ## Features
 
-- **[Typed queries](../../docs/architecture/queries/api.md):** the core queries and each plug-in's,
+- **[Typed queries](../../docs/architecture/overview.md#query-answers-and-access):** the core queries and each plug-in's,
   at `/rpc`, with `DeploymentClient` to type a client.
-- **[MCP tools](../../docs/architecture/queries/oauth-server.md):** the same queries at `/mcp`,
+- **[MCP tools](../../docs/architecture/reads/access.md):** the same queries at `/mcp`,
   behind the API's own OAuth server, once you set `PEPYS_API_PUBLIC_URL` and `PEPYS_AUTH_DIR`.
-- **[Admin commands](../../docs/architecture/queries/oauth-server.md#the-database-and-the-admin-commands):**
+- **Admin commands:**
   `passkeys`, `clients` and `grants` manage the OAuth server from the same entry.
 - **A single binary:** compile the entry with `bun build --compile`. Import `@pepys/api` before any
   other package that loads the MCP SDK, or the binary exits at start with
@@ -66,6 +66,6 @@ const pullRequest = await api.get_entity({ id: 'github:pull_request:9001' });
 
 ## Documentation
 
-Read [the API](../../docs/architecture/queries/api.md) for the queries, and
-[the OAuth server](../../docs/architecture/queries/oauth-server.md) for the sign-in in front of
+Read [the API](../../docs/architecture/overview.md#query-answers-and-access) for the queries, and
+[MCP read access](../../docs/architecture/reads/access.md#mcp-read-access) for the sign-in in front of
 `/mcp`.

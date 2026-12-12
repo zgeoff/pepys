@@ -33,7 +33,7 @@ const manifest = consumerBuildManifestSchema.parse(json);
 
 ## Features
 
-- **[A strict manifest](../../docs/architecture/consumers/plug-ins-and-build.md#consumersjson):**
+- **[A strict manifest](../../docs/architecture/store/consumer-versions.md#version-identity):**
   `consumerBuildManifestSchema` refuses any field it doesn't know.
 - **Shared types:** the types of a consumer's execution and of the link registry.
 - **[Store types](../../docs/decisions/0010-kysely-for-api-queries.md):** the Kysely type generator
@@ -41,5 +41,4 @@ const manifest = consumerBuildManifestSchema.parse(json);
 
 ## Documentation
 
-Read [Plug-ins and the build](../../docs/architecture/consumers/plug-ins-and-build.md) for
-`consumers.json` and the build that writes it.
+See [Consumer versions](../../docs/architecture/store/consumer-versions.md) for how the build and host use the manifest.

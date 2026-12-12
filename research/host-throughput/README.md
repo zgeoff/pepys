@@ -21,7 +21,6 @@ a scope?
   reading the rows.
 
 Each figure is one run, and its spread is unknown.
-[host.md](../../docs/architecture/consumers/host.md#limits) states each limit.
 
 ## Run it
 

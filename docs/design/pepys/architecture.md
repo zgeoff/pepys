@@ -7,9 +7,7 @@
 Write each new pepys contract by the rules in this doc, so that two agents who implement it from its
 type alone build the same behaviour. A contract is a type or a command signature that one part of
 pepys declares and another part builds against. Send every call to an outside system through a port,
-as the built part does and
-[the architecture overview](../../architecture/overview.md#concerns-that-cut-across-the-system)
-describes. The rules in the table below are the ones the built part does not use yet.
+as the built part does. The rules below apply to the planned work.
 
 | Rule                                                | Applies to                                                        |
 | --------------------------------------------------- | ----------------------------------------------------------------- |

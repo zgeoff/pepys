@@ -7,8 +7,7 @@
   </p>
 
   <p>
-    <a href="../../docs/README.md">Documentation</a> •
-    <a href="../../docs/architecture/consumers/plug-ins-and-build.md">Plug-ins and the build</a>
+    <a href="../../docs/README.md">Documentation</a>
   </p>
 </div>
 
@@ -159,14 +158,14 @@ const sent = await send([{ type: 'shelf.book.shelved', event: 'e-1', entity, at,
 
 ## Features
 
-- **[Plug-ins](../../docs/architecture/consumers/plug-ins-and-build.md#what-a-plug-in-declares):**
+- **Plug-ins:**
   declare what a plug-in brings, and `pepys build` writes the glue.
-- **[An append-only fact log](../../docs/architecture/ingest/fact-log.md):** a source sends facts,
+- **[An append-only fact log](../../docs/architecture/facts/fact-log.md):** a source sends facts,
   records of what happened that pepys never changes.
-- **[Signed deliveries](../../docs/architecture/ingest/ingest.md#a-delivery-step-by-step):**
+- **[Signed deliveries](../../docs/architecture/reads/access.md#sender-proof-at-ingest):**
   `createFactBatchSender` sends each batch with the proof its route checks: an HMAC signature or the
   bearer secret.
-- **[Typed IDs](../../docs/architecture/consumers/plug-ins-and-build.md#the-glue):** entity, fact
+- **Typed IDs:** entity, fact
   and stream IDs are branded types, built and checked by the kit. Use `entityIDSchema` for each ID
   field of a query's input and output; an MCP client sees it as a plain string. In a consumer, build
   IDs with the functions of its own boundary file: `pepys build` compiles a consumer from its
@@ -195,6 +194,4 @@ Your compiler checks the kit's source with your `tsconfig.json`, so set at least
 
 ## Documentation
 
-Read the [pepys docs](../../docs/README.md) and
-[Plug-ins and the build](../../docs/architecture/consumers/plug-ins-and-build.md) for what a plug-in
-declares.
+Read the [pepys docs](../../docs/README.md).

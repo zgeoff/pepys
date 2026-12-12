@@ -1,13 +1,12 @@
 # Ingest
 
 - **Status:** partly built. For the built ingest, read
-  [ingest](../../architecture/ingest/ingest.md). GitHub backfill, the Gmail source and blob writes
+  [ingest](../../architecture/facts/source-sync.md). GitHub backfill, the Gmail source and blob writes
   are not built.
 
-The built ingest serves receive routes and pull timers, as
-[ingest](../../architecture/ingest/ingest.md) describes, and the GitHub source fills its live and
-recovery paths, as [the GitHub plug-in](../../architecture/plug-ins/github.md) describes. This
-design gives every source a backfill path for history from before pepys started, adds blobs to what
+The built ingest serves receive routes and pull timers. The GitHub source handles webhooks
+and [pulls failed deliveries for recovery](../../architecture/facts/source-sync.md#pull-cursors).
+This design gives every source a backfill path for history from before pepys started, adds blobs to what
 ingest writes, and adds Gmail as the second source of personal data. GitHub and Gmail show what
 every source does.
 

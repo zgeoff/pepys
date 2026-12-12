@@ -5,7 +5,7 @@
   [0027](../../decisions/0027-rpc-stays-off-the-public-route.md)
 
 The API serves MCP at `/mcp` behind its own
-[OAuth server](../../architecture/queries/oauth-server.md), and serves typed oRPC queries under
+[OAuth server](../../architecture/reads/access.md), and serves typed oRPC queries under
 `/rpc` with no credential. This design adds service tokens to `/rpc`, so a script on the owner's PC
 and a pod in the cluster each read it with a credential of its own. It also splits the API into
 three listeners that each take one kind of credential. For the settings of the public route that the

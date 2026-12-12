@@ -1,11 +1,11 @@
 # Host
 
 - **Status:** partly built. For the built host, read
-  [the host](../../architecture/consumers/host.md). The scope scheduler, the scan and blob reads,
+  [the host](../../architecture/store/projections.md). The scope scheduler, the scan and blob reads,
   the commit socket and snapshots are not built.
 
-The built host runs one task per consumer, deploys versions with `up`, and applies fact-mode and
-scope-mode batches, as [the host](../../architecture/consumers/host.md) describes. This design adds
+The built host runs one task per consumer, [deploys versions with `up`](../../architecture/store/consumer-versions.md#replay-and-publication),
+and [applies fact-mode and scope-mode batches](../../architecture/store/projections.md). This design adds
 a scheduler for scope consumers, versions that name the enrichment champions they read, more reads
 for a consumer, snapshots of the store, and a signal that wakes the API after each commit.
 

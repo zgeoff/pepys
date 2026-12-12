@@ -77,15 +77,15 @@ expect(await store.query(shelfTitleQuery, { id: 'shelf:book:atlas' })).toStrictE
 
 ## Features
 
-- **[One graph](./docs/architecture/queries/entities-and-links.md):** a pull request, its release
+- **[One graph](./docs/architecture/reads/entities-and-links.md):** a pull request, its release
   and its deploy link up, and `neighbourhood` walks the links.
-- **[Typed and MCP, from one declaration](./docs/architecture/queries/api.md):** each query is an
+- **[Typed and MCP, from one declaration](./docs/architecture/overview.md#query-answers-and-access):** each query is an
   oRPC route at `/rpc` and an MCP tool at `/mcp`.
 - **[Consumers in WebAssembly](./docs/decisions/0005-consumers-compile-to-webassembly.md):** write
   them in TypeScript, and the build refuses anything that isn't deterministic.
-- **[Upgrades with no downtime](./docs/architecture/consumers/versions.md):** `pepys up` replays a
+- **[Upgrades with no downtime](./docs/architecture/store/consumer-versions.md):** `pepys up` replays a
   new version beside the live one, then swaps.
-- **[Plug-ins in your own repo](./docs/architecture/consumers/plug-ins-and-build.md):** a plug-in
+- **Plug-ins in your own repo:** a plug-in
   needs only the published packages, and `@pepys/testing` runs it with no host and no network.
 - **[Passkeys at the door](./docs/runbooks/serving-mcp.md):** `/mcp` sits behind pepys's own OAuth
   server, and you sign in with a passkey.

@@ -41,16 +41,16 @@ PEPYS_S2_ENDPOINT=http://127.0.0.1:8090 PEPYS_S2_BASIN=pepys bun serve-ingest.ts
 
 ## Features
 
-- **[Checked deliveries](../../docs/architecture/ingest/ingest.md):** each route checks its
+- **[Checked deliveries](../../docs/architecture/reads/access.md#sender-proof-at-ingest):** each route checks its
   delivery's signature or token before it appends a fact.
-- **[Sender routes](../../docs/architecture/ingest/ingest.md#sender-routes):** a sender route checks
+- **[Sender routes](../../docs/architecture/reads/access.md#sender-proof-at-ingest):** a sender route checks
   a worker machine's identity token, through `@impz/client/identity`, in place of the shared secret.
 - **No listener needed:** `createIngest` returns the routes as one `handleRequest` function, with
   `runPull` and `resyncMarks`.
-- **[Swappable storage](../../docs/architecture/ingest/fact-log.md):** the fact log runs on S2 or in
+- **Swappable storage:** the fact log runs on S2 or in
   memory, and the blob store on Garage or a local folder.
 
 ## Documentation
 
-Read [Ingest](../../docs/architecture/ingest/ingest.md) for the routes and the delivery check, and
-[the fact log](../../docs/architecture/ingest/fact-log.md) for the streams ingest appends to.
+Read [Sender proof](../../docs/architecture/reads/access.md#sender-proof-at-ingest) for the delivery checks, and
+[the fact log](../../docs/architecture/facts/fact-log.md) for the streams ingest appends to.

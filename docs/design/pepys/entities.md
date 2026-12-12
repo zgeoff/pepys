@@ -5,7 +5,7 @@
 
 Entity IDs, entity views, the shared `entity` view, its filter of deleted rows and the alias table
 of pull requests are built, as
-[entities and links](../../architecture/queries/entities-and-links.md) describes. This design adds
+[entities and links](../../architecture/reads/entities-and-links.md) describes. This design adds
 the other GitHub kinds, the Gmail entities, people, and a tombstone for each deletion in every
 source. It also adds an alias table beside each other entity table, so a readable reference resolves
 to an ID. Each source brings the entity consumers for its own kinds.
@@ -71,7 +71,7 @@ and a replay gives the same people. Most email senders never match a GitHub acco
 as a person with an email alias only.
 
 The plug-in that declares a link type sets its hub flag
-([the core queries](../../architecture/queries/api.md#the-core-queries)). A person is linked to
+([Link evidence](../../architecture/reads/entities-and-links.md#link-evidence)). A person is linked to
 thousands of entities, so the plug-in that declares a link type to a person sets the hub flag on it,
 and the `neighbourhood` query follows that type only when its caller sets `includeHubs`.
 
@@ -80,5 +80,5 @@ and the `neighbourhood` query follows that type only when its caller sets `inclu
 A deletion in a source becomes a tombstone. The fact stays in the log, and the entity consumer marks
 the row as deleted, so queries skip it by default. This holds for every source, deleted email
 included. Each entity consumer marks the delete in the column that its entity view declares as
-`deletedAt`, as [the entity view](../../architecture/queries/entities-and-links.md#the-entity-view)
+`deletedAt`, as [the entity view](../../architecture/reads/entities-and-links.md#entity-views)
 describes.

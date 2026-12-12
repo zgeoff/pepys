@@ -7,9 +7,8 @@
 ## Decision
 
 The API writes its queries with Kysely, through a dialect for the Turso TypeScript bindings that
-reuses Kysely's SQLite pieces. The Kysely types are generated from the consumer declarations. The
-[API architecture doc](../architecture/queries/api.md#the-router) describes how each query is
-served.
+reuses Kysely's SQLite pieces. The Kysely types are generated from the consumer declarations. See how the API
+[serves queries over RPC and MCP](../architecture/overview.md#query-answers-and-access).
 
 ## Rejected alternatives
 

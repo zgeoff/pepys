@@ -4,7 +4,7 @@
 
 The API's OAuth 2.1 authorization server, the owner's passkey sign-in, the clients the owner adds,
 and the `read` scope on `/mcp` are built, as
-[the OAuth server](../../architecture/queries/oauth-server.md) describes. This design adds the
+[the OAuth server](../../architecture/reads/access.md) describes. This design adds the
 `write` scope with the core writes, the client record on each manual fact, and the token check on
 change feed streams. [Auth for the API](../api-auth/README.md) holds the design of the service
 tokens that scripts and pods send to `/rpc`.
@@ -53,8 +53,8 @@ plays no part in it.
 
 ## Threats
 
-[The OAuth server](../../architecture/queries/oauth-server.md) covers the threats to tokens, codes
-and sign-in. This design adds these:
+See [MCP read access](../../architecture/reads/access.md#mcp-read-access) for the checks on the current
+MCP route. This design adds these:
 
 | Threat                                   | Control                                                                                                                      |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |

@@ -112,8 +112,7 @@ The same 10000 facts at several scope lengths:
 No run crashed, and `up` finished every run. The bench reads no rows, so it does not check them. A
 scope of 10000 facts is the one result that makes a plausible deployment unusable: a replay of one
 such scope takes almost 4 minutes. No fix is small, because the host recomputes the scope in each
-batch by design. The scope length limit is open, and
-[host.md](../../docs/architecture/consumers/host.md#limits) states it.
+batch by design. The scope length limit is open.
 
 ## Untested
 

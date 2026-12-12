@@ -9,11 +9,9 @@ per kind. Each builds a table and an entity view, and all but the repository con
 from each row to its parent. The design also changes the pull request consumer, which gains a link
 to the repository and an alias for the merge commit.
 
-For the families and the pull request consumer, read
-[the GitHub plug-in](../architecture/plug-ins/github.md). For fact mode, scope mode, the reads a
-consumer has and the link check, read [the host](../architecture/consumers/host.md). For entity
-views, aliases, links and hub link types, read
-[Entities and links](../architecture/queries/entities-and-links.md).
+Read [Projections](../architecture/store/projections.md) for fact and scope consumers and their reads.
+For entity views, aliases, link checks, and hub link types, read
+[Entities and links](../architecture/reads/entities-and-links.md).
 
 ## Shape
 
@@ -116,7 +114,7 @@ export const inRepository = defineLinkType({
 | `comment_on`    | `github:issue_comment`                | `github:issue`, `github:pull_request` | false |
 | `in_repository` | `github:issue`, `github:pull_request` | `github:repo`                         | true  |
 
-`in_repository` is a [hub link type](../architecture/queries/entities-and-links.md#links), because
+`in_repository` is a [hub link type](../architecture/reads/entities-and-links.md#link-evidence), because
 one repository has thousands of pull requests. `neighbourhood` follows a hub type only for a caller
 that sets `includeHubs`:
 
@@ -217,8 +215,7 @@ github_issue_comment_parent   primary key: repository_id, number
 ```
 
 Every consumer in the table below but the thread consumer owns an alias table, named after its
-entity table with `_alias` added. For the columns of an alias table, and the rule by which a
-consumer writes an alias row, read [Aliases](../architecture/queries/entities-and-links.md#aliases).
+entity table with `_alias` added. See [Entity views](../architecture/reads/entities-and-links.md#entity-views) for how queries use aliases.
 
 | Kind           | Aliases                                                                                |
 | -------------- | -------------------------------------------------------------------------------------- |
@@ -333,11 +330,10 @@ comment consumer therefore reads the pull request stream, and keeps one row in
 - For a fact that wins, the consumer writes the `in_repository` link from the pull request to its
   `repository_id`.
 - For a fact that wins, of a merged pull request that has a `merge_commit_sha`, the consumer writes
-  the SHA as an alias, by the rule in
-  [Aliases](../architecture/queries/entities-and-links.md#aliases).
+  the SHA as an alias.
 - The pull request consumer gets a new version, because its entry file changes. `pepys up` builds
   that version by a replay of `facts.github.pull_request` into a file beside the live one, then
-  swaps the file in, as [Versions](../architecture/consumers/host.md#versions) describes.
+  swaps the file in, as [Versions](../architecture/store/consumer-versions.md#replay-and-publication) describes.
 
 ## Decisions
 
@@ -362,11 +358,8 @@ comment consumer therefore reads the pull request stream, and keeps one row in
 
 ## Tests
 
-[The test store](../architecture/consumers/plug-ins-and-build.md#the-test-store) runs the consumers
-in memory. `applyInBothOrders`, documented in
-[Writing an entry file](../architecture/consumers/plug-ins-and-build.md#writing-an-entry-file),
-applies a list of facts in order and in reverse, and sets `isSame` when both give the same rows and
-links.
+The test store runs the consumers in memory. `applyInBothOrders` applies a list of facts in
+order and in reverse, and sets `isSame` when both give the same rows and links.
 
 | Test                 | Where                                           | Asserts                                                                                 |
 | -------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -391,11 +384,8 @@ links.
 
 Each stage leaves `main` working. In each stage, also do these:
 
-- Add the stage's consumers to the plug-in, to the families table of
-  [the GitHub plug-in](../architecture/plug-ins/github.md), and to the kinds in
-  [Entities and links](../architecture/queries/entities-and-links.md).
-- Write [the glue](../architecture/consumers/plug-ins-and-build.md#the-glue) of the stage's
-  consumers with `bun run schema:generate`.
+- Add the stage's consumers to the plug-in.
+- Write the glue of the stage's consumers with `bun run schema:generate`.
 - Refresh the case "accepts the stub deployment", by the steps in
   [The consumers.json case file](../../.claude/skills/project-testing/SKILL.md#the-consumersjson-case-file).
   The stub deployment holds the GitHub plug-in, so each added consumer changes its `consumers.json`.

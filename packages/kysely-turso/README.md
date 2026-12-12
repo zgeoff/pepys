@@ -47,9 +47,9 @@ const books = await db.selectFrom('book').selectAll().execute();
 ## Features
 
 - **Any Turso database:** pass a function that opens a `@tursodatabase/database` database.
-- **[Used by pepys](../../docs/architecture/queries/api.md):** the pepys API and its test store read
+- **Used by pepys:** the pepys API and its test store read
   through it.
 
 ## Documentation
 
-Read [the API](../../docs/architecture/queries/api.md) for the store reader that uses this dialect.
+Read [Query snapshots](../../docs/architecture/reads/query-snapshots.md) for the store reader that uses this dialect.

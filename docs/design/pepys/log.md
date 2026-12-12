@@ -1,12 +1,12 @@
 # Log
 
 - **Status:** partly built. For the built log, read
-  [the fact log](../../architecture/ingest/fact-log.md). No service writes `facts.manual` or
+  [the fact log](../../architecture/facts/fact-log.md). No service writes `facts.manual` or
   `facts.enrich.*` yet.
 
 The built log holds one stream per source fact family, and the `facts.cursors` stream of poller
-positions, as [the fact log](../../architecture/ingest/fact-log.md) describes. This design adds two
-kinds of stream, for manual assertions and for enrichment results, and the rules a poller follows
+positions. See [Pull cursors](../../architecture/facts/source-sync.md#pull-cursors) for when ingest saves a position.
+This design adds two kinds of stream, for manual assertions and for enrichment results, and the rules a poller follows
 when it records events and observations. Every new stream keeps the built log's rules: one stream
 per fact family, kept forever, with a deterministic ID on every fact.
 
@@ -40,7 +40,7 @@ webhooks repeat, and neither pollers nor receivers need to prevent duplicates at
 ## Cursors
 
 A poller records where it is in its source in the `facts.cursors` stream, which is built, as
-[the cursor stream](../../architecture/ingest/fact-log.md#the-cursor-stream) describes. Every new
+[the cursor stream](../../architecture/facts/source-sync.md#pull-cursors) describes. Every new
 poller follows its rules. Each poll writes in a fixed order: blobs first, then facts, then one
 cursor record. A crash between the facts and the cursor record makes the poller repeat that range on
 restart, which writes duplicates that the fact IDs make harmless. No transaction spans two streams.

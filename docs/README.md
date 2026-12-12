@@ -11,31 +11,14 @@
 
 ## Architecture
 
-- [Overview](./architecture/overview.md) — the path of a fact, the processes, the data, and the
-  concerns that cut across the system.
-- [Ingest](./architecture/ingest/ingest.md) — the receive routes, the checks, the answers and the
-  settings.
-- [Pull paths](./architecture/ingest/pull-paths.md) — the pull timers, the lock of a source, resync
-  marks and saved cursors.
-- [The fact log](./architecture/ingest/fact-log.md) — streams, the fact envelope, fact IDs, one
-  append, and the ports with their fixtures.
-- [Plug-ins and the build](./architecture/consumers/plug-ins-and-build.md) — what a plug-in
-  declares, the glue, `pepys build`, `consumers.json` and the test store.
-- [The host](./architecture/consumers/host.md) — the commands, fact mode, scope mode, the module
-  boundary and the store files.
-- [Versions](./architecture/consumers/versions.md) — what a version of a consumer is, and how the
-  host makes one current.
-- [Entities and links](./architecture/queries/entities-and-links.md) — entity IDs, the shared
-  `entity` view and the link table.
-- [The API](./architecture/queries/api.md) — the store reader, the core queries and the router.
-- [The OAuth server](./architecture/queries/oauth-server.md) — grants for MCP clients, the owner's
-  passkey, the bearer check and the guards on each request.
-- [The GitHub plug-in](./architecture/plug-ins/github.md) — the webhook, the tie rule, the recovery
-  and resync pulls, deploys and the delivery query.
-- [The telemetry plug-in](./architecture/plug-ins/telemetry.md) — the OTLP paths, the sender proof,
-  the consumers and the session query.
-- [The telemetry forwarder](./architecture/plug-ins/telemetry-forwarder.md) — the receiver, spool
-  files, send loop, identity token and `install` command of a machine outside impz.
+- [Overview](./architecture/overview.md) — Trace a delivery through each process and store from ingest to a query.
+- [Fact log](./architecture/facts/fact-log.md) — Follow the checks ingest makes on IDs, offsets, and the log tail after a lost acknowledgment.
+- [Source sync](./architecture/facts/source-sync.md) — Follow pushes and pulls through ingest, and find when ingest saves cursors and marks entities for resync.
+- [Projections](./architecture/store/projections.md) — Follow fact and scope results as the host applies them and commits each batch.
+- [Consumer versions](./architecture/store/consumer-versions.md) — See what identifies a version, how the host catches it up, and what readers see during the swap.
+- [Entities and links](./architecture/reads/entities-and-links.md) — Follow entities and link evidence from each source into shared query results.
+- [Query snapshots](./architecture/reads/query-snapshots.md) — Check which snapshots queries read and what happens when a consumer is missing.
+- [Access](./architecture/reads/access.md) — Check how ingest verifies senders, how MCP checks read access, and where the deployment restricts RPC.
 
 ## Runbooks
 

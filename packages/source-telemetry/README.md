@@ -8,7 +8,7 @@
 
   <p>
     <a href="../../docs/README.md">Documentation</a> •
-    <a href="../../docs/architecture/plug-ins/telemetry.md">The telemetry plug-in</a>
+    <a href="../../docs/architecture/reads/access.md#sender-proof-at-ingest">Sender proof at ingest</a>
   </p>
 </div>
 
@@ -50,18 +50,16 @@ pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.e
 
 ## Features
 
-- **[Two consumers](../../docs/architecture/plug-ins/telemetry.md):**
+- **Two consumers:**
   `telemetryModelRequestConsumer` and `telemetryTurnCostConsumer` build the model request and turn
   cost tables.
-- **[A session query](../../docs/architecture/plug-ins/telemetry.md#the-query):**
+- **A session query:**
   `sessionModelRequestsQuery` returns the model requests of one session that a named sender, by
   `issuer` and `subject`, stored.
-- **[A forwarder](../../docs/architecture/plug-ins/telemetry-forwarder.md#set-up-a-machine):**
+- **A forwarder:**
   `pepys-telemetry-forwarder` spools each export on your machine, and sends it to ingest signed with
   the machine's own key.
 
 ## Documentation
 
-Read [the telemetry plug-in](../../docs/architecture/plug-ins/telemetry.md) for the routes, the
-facts and the consumers, and
-[the forwarder](../../docs/architecture/plug-ins/telemetry-forwarder.md) to set up a machine.
+See [Sender proof at ingest](../../docs/architecture/reads/access.md#sender-proof-at-ingest) for how ingest checks telemetry senders.

@@ -5,7 +5,7 @@ deployment, a TypeScript file that lists the plug-ins to run. Each plug-in bring
 code that turns facts into tables. You build each consumer into a WebAssembly module, fetch the
 host, and start s2-lite, ingest, the host and the API. pepys publishes no image, so you build your
 own images from these steps. To see how the processes reach each other, read
-[the architecture overview](../architecture/overview.md#topology).
+[the architecture overview](../architecture/overview.md#processes-and-stores).
 
 You need:
 
@@ -87,7 +87,7 @@ ingest route still checks its secret or its sender proof, but `/rpc` checks noth
 **CAUTION:** Run one ingest process at a time. To restart ingest, stop the old process before you
 start the new one. Each ingest process remembers, in its own memory, the deliveries it stored in the
 last hour and the entities it marked for a
-[resync pull](../architecture/plug-ins/github.md#the-resync-pull). With two processes, a repeated
+[resync pull](../architecture/facts/source-sync.md#resync-marks). With two processes, a repeated
 delivery adds a second copy of its facts to the log, and one process's resync pull misses the
 other's marks.
 
@@ -96,8 +96,7 @@ other's marks.
    - `PEPYS_S2_ENDPOINT`, the URL of s2-lite with its scheme, such as `http://127.0.0.1:8090`;
    - `PEPYS_S2_ACCESS_TOKEN`, the token s2-lite takes;
    - `PEPYS_S2_BASIN`, a basin name you choose, such as `pepys`;
-   - each secret that a plug-in needs, such as the settings in
-     [the GitHub plug-in's route and settings](../architecture/plug-ins/github.md#the-route-and-the-settings);
+   - each secret that a plug-in needs, including the secret used to [verify GitHub deliveries](../architecture/reads/access.md#sender-proof-at-ingest);
    - `PEPYS_INGEST_HOST`, the address that the routes answer on, which defaults to 127.0.0.1;
    - `PEPYS_INGEST_PORT`, which defaults to 8080.
 3. Start ingest with `bun <ingest-entry-file>`.
