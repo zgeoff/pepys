@@ -2,34 +2,31 @@
 
 - Date: 2026-10-22
 - Updated: 2026-10-24
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-The host writes the store with the Turso engine, embedded, with multi-version concurrency control
-off. Each consumer owns one file with its tables, its offsets and its change log. Readers open the
-files read-only, each through its own connection. rusqlite on the same files is the fallback.
-
-## Rejected alternatives
-
-| Option                   | Why not                                                                                 |
-| ------------------------ | --------------------------------------------------------------------------------------- |
-| plain SQLite             | attaches ten databases by default and 125 at most, which one file per consumer outgrows |
-| DuckDB                   | an analytics engine, slow for many small upserts                                        |
-| Postgres                 | the owner's stack for pepys excludes it                                                 |
-| one shared database file | ownership, swaps and atomic batches would cross consumers                               |
-| long-lived attaches      | an attached file keeps the snapshot it took at attach, so it misses later commits       |
+The host writes the store with embedded Turso and turns off multi-version concurrency control. Each
+consumer owns one database file for its tables, offsets and change log. Readers use a separate
+read-only connection for each database. The host uses `rusqlite` as the fallback on database files
+both engines can read.
 
 ## Why
 
-One writer per file removes the need for concurrent writes. Keeping a consumer's tables, offsets and
-change log in one file makes each batch one transaction. Turso writes the SQLite file format, so a
-failure in Turso costs a dependency swap, not a migration. A file that holds a Turso full-text index
-is the exception: the `sqlite3` tool cannot open it, and rusqlite on such a file is unverified.
+- The host uses one writer per database, so it does not need concurrent writes to the same file.
+- With the tables, offsets and change log in one database, the host commits each batch in one
+  transaction.
+- The host can switch to `rusqlite` without migrating files that both engines can read because
+  Turso uses the SQLite file format. In the Turso 0.8.3 spike, `sqlite3` could not open databases with
+  Turso full-text indexes. The spike did not verify `rusqlite` on those databases.
 
-## Changes
+## Rejected alternatives
 
-- 2026-10-24: readers open each file through its own read-only connection instead of keeping it
-  attached, and a file with a full-text index is no longer claimed to open in any SQLite tool, after
-  the
-  [Turso spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/turso-bindings/README.md).
+| Option                        | Why not                                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Plain SQLite with attachments | Attaching one database per consumer would exceed SQLite's limit (10 by default, 125 at most in 2026-10).     |
+| DuckDB                        | Its analytics engine was slow for many small upserts (2026-10).                                              |
+| Postgres                      | The owner excludes it from the pepys stack.                                                                  |
+| One shared database file      | Consumers would share ownership, database swaps and batch transactions.                                      |
+| Long-lived attachments        | With Turso 0.8.3, readers kept the snapshot they saw when they attached a database and missed later commits. |

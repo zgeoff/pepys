@@ -1,20 +1,22 @@
 # 0013: Deletions become tombstones
 
 - Date: 2026-10-22
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-A deletion in any source, deleted email included, becomes a tombstone. The fact stays in the log,
-the blob stays in the blobs bucket, and the projection marks the row deleted.
-
-## Rejected alternatives
-
-| Option                | Why not                                                                                             |
-| --------------------- | --------------------------------------------------------------------------------------------------- |
-| purging deleted email | breaks the rule that facts are never deleted, and append-only streams cannot remove a record anyway |
+When any source deletes an item, including an email, pepys records a tombstone. It keeps the
+fact in the log and retains any blob. In the projected view, pepys keeps the item and marks it as
+deleted.
 
 ## Why
 
-The log is the source of truth, and a tombstone keeps it whole. A real purge, if one is ever needed,
-removes the blob, which lives outside the log.
+pepys uses the fact log as its source of truth, so it records deletions there to keep the history
+complete.
+
+## Rejected alternatives
+
+| Option              | Why not                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------- |
+| Purge deleted email | Purging would break the rule that pepys keeps every fact. An append-only log cannot remove records. |

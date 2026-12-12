@@ -1,21 +1,22 @@
-# 0028: mcp-auth.db has no backup
+# 0028: Keep the OAuth database out of backups
 
 - Date: 2026-11-12
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-Nothing backs up `mcp-auth.db`, the API's SQLite file of OAuth clients, passkey public keys and
-token hashes. The nightly [bucket backup](../design/pepys/runtime.md#processes) copies pepys's
-object storage buckets to R2, and `mcp-auth.db` lives on a Kubernetes volume outside them.
-
-## Rejected alternatives
-
-- A copy of `mcp-auth.db` with each bucket backup: R2 would then be one more place that holds the
-  client list and the token hashes, and the owner rebuilds both with one enrolment and one sign-in
-  per client.
+Keep the API's OAuth database outside pepys's object storage buckets and exclude it from all
+backups.
 
 ## Why
 
-When a disk fault or a deleted volume loses `mcp-auth.db`, the owner enrols a new passkey and signs
-each MCP client in again. Every fact pepys holds is in the fact log, so the loss costs no data.
+- If the owner loses the database, they can restore MCP access by enrolling one passkey and setting
+  up each affected client again.
+- After losing the OAuth database, the owner still has every ingested fact in the fact log.
+
+## Rejected alternatives
+
+| Option                                                 | Why not                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Copy the OAuth database to R2 with each bucket backup. | The owner would store the OAuth client list and token hashes in one more place. |

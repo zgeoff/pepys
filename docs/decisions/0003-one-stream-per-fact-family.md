@@ -1,25 +1,25 @@
 # 0003: One stream per fact family
 
 - Date: 2026-10-22
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-Each stream holds the facts that one entity consumer projects, such as every pull request webhook
-and every pull request timeline event. Poller cursors get their own stream, and manual facts get
-theirs.
-
-## Rejected alternatives
-
-| Option                                                     | Why not                                                                                                 |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| one stream per source                                      | every consumer of a source reads every fact of that source                                              |
-| one stream per entity                                      | consumers would discover and tail thousands of streams, and new entities would add streams continuously |
-| resuming each poller from the last record of a fact stream | one poller writes several streams, and a backfill and a live poller share one                           |
+Use one stream per fact family. Put all the facts that an entity consumer projects in the same
+stream. Use one separate stream for all poller cursors and another for all manual facts.
 
 ## Why
 
-One stream per family gives each entity consumer exactly one input that it can replay alone. One
-entity's history is a query over the fact index, so per-entity streams buy nothing. A separate
-cursor stream, written after the facts, makes a crash cost a repeated poll, and deterministic fact
-IDs make the repeat harmless.
+- Each entity consumer can replay its one input stream independently.
+- Readers can reconstruct an entity's history from its facts in a shared stream.
+- After a crash, a poller can resume from its saved cursor. Each consumer applies a fact only once,
+  even when the poller sends it again.
+
+## Rejected alternatives
+
+| Option                                                   | Why not                                                                                             |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| One stream per source                                    | Every consumer for a source would read all of that source's facts.                                  |
+| One stream per entity                                    | Consumers would have to discover and follow another stream for every new entity.                    |
+| Resume each poller from the last record of a fact stream | One poller can write to several streams. A backfill and a live poller can write to the same stream. |

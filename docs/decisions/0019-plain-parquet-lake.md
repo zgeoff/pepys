@@ -1,21 +1,21 @@
 # 0019: The lake is plain Parquet
 
 - Date: 2026-10-22
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-A daily job copies every fact into Parquet files in the lake bucket, by stream and by day. The lake
-is the escape hatch for s2-lite and the place for heavy analytics through DuckDB.
-
-## Rejected alternatives
-
-| Option                                     | Why not                                                                                         |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| DuckLake from the start                    | a catalog, snapshots and schema changes that a backup copy with occasional queries does not use |
-| the lake as the source for "as of" queries | transitions and the fact index answer those from the store                                      |
+Keep a copy of every fact in the lake as plain Parquet. Use the lake for recovery without s2-lite
+and for heavy analytics. Use the store for "as of" queries.
 
 ## Why
 
-The lake's main job is to keep the facts in a format no stream engine owns. Plain Parquet does that,
-and DuckLake can sit on top later if the lake gets queried often.
+With plain Parquet, you can recover facts without relying on any stream engine.
+
+## Rejected alternatives
+
+| Option                                     | Why not                                                                                              |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| DuckLake from the start                    | For a backup that you query occasionally, you don't need a catalog, snapshots, or schema management. |
+| The lake as the source for "as of" queries | To answer those queries, you need the transitions and fact index in the store.                       |

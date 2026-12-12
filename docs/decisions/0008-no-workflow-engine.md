@@ -1,22 +1,26 @@
 # 0008: No workflow engine
 
 - Date: 2026-10-22
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-pepys runs no durable workflow engine. The host schedules scope work with keyed locks and an
-in-memory dirty set that it rebuilds from offsets on restart, and enrichment keeps its results as
-facts in the log.
+Run pepys without a durable workflow engine. Queue scope work in the host and wait briefly to group
+changes to the same scope. Run at most one job at a time per scope. After a restart, use the host's
+saved progress to recover pending work from the fact log. During enrichment, record every result
+from an external service as a fact.
 
-## Rejected alternatives
-
-| Option                  | Why not                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------- |
-| Restate virtual objects | repeat what the host and the log give on one node, and add state on local disk outside the bucket |
+Reconsider a workflow engine only if the host runs on several nodes or enrichment needs long,
+multi-step workflows.
 
 ## Why
 
-On one node, a keyed lock gives one run per scope at a time, the dirty set gives the queue and the
-debounce, and write-back facts keep every outside result. A workflow engine returns only if the host
-runs on several nodes or enrichment grows long multi-step workflows.
+- The host can coordinate scope work on one node without an additional service.
+- pepys can replay enrichment results from the fact log.
+
+## Rejected alternatives
+
+| Option                  | Why not                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Restate virtual objects | Restate duplicates scope coordination and recovery on one node. It adds local disk state outside the bucket. |

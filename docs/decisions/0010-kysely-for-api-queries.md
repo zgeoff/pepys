@@ -1,31 +1,24 @@
 # 0010: The API queries with Kysely through its own Turso dialect
 
 - Date: 2026-10-22
-- Updated: 2026-11-12
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-The API writes its queries with Kysely, through a dialect for the Turso TypeScript bindings that
-reuses Kysely's SQLite pieces. The Kysely types are generated from the consumer declarations. See how the API
-[serves queries over RPC and MCP](../architecture/overview.md#query-answers-and-access).
-
-## Rejected alternatives
-
-| Option                                   | Why not                                                                          |
-| ---------------------------------------- | -------------------------------------------------------------------------------- |
-| SQL files with generated typed functions | weak for queries whose shape changes per request, such as the neighbourhood walk |
-| a second query tool beside Kysely        | two ways to do one job                                                           |
+Write API store queries with Kysely. Connect Kysely to the Turso TypeScript bindings with a custom
+dialect that reuses Kysely's SQLite components. Derive query types from consumer declarations.
 
 ## Why
 
-Kysely keeps the SQL visible and types it, and it builds dynamic queries well. Generating its types
-from the same declarations as the module boundary's glue and the manifest that the host reads keeps
-every language on one schema.
+- Developers can see the SQL they build with Kysely and get TypeScript checks as they compose
+  queries that vary by request.
+- Developers use the same schema across languages because the query types, the consumer boundary
+  and the host's view of the tables all come from consumer declarations.
 
-## Changes
+## Rejected alternatives
 
-- 2026-10-24: the module boundary is generated glue over core-module memory, not WIT, after
-  [0022](./0022-consumers-are-core-modules.md).
-- 2026-11-12: the host reads each consumer's tables from the manifest in `consumers.json`, and no
-  Rust types are generated.
+| Option                                   | Why not                                                                     |
+| ---------------------------------------- | --------------------------------------------------------------------------- |
+| SQL files with generated typed functions | Harder to build queries that vary by request, such as a neighbourhood walk. |
+| A second query tool alongside Kysely     | Both tools would serve the same purpose.                                    |
