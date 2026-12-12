@@ -2,39 +2,46 @@
 
 - **Status:** not built.
 
-Use the existing `link` table, the link types consumers declare, and the host's link checks. See
-[entities and links](../../architecture/reads/entities-and-links.md#link-evidence) for how they
-work. To find links no single source holds, add extractors, links that keep the target reference as
-written, and a way for people and agents to assert and retract links. For example, link a pull
-request to the issue it closes, an email to the review it announces, or a fix to the earlier pull
-request that wrote the lines it changes.
-
-```mermaid
-flowchart LR
-    Facts[Source facts] --> Extract[Link extractors] --> Combine[Shared link view]
-    Client[Person or agent] --> API[Manual write] --> Manual[Manual facts] --> Combine
-    Combine --> Walk[Neighbourhood query]
-```
+The `link` table, the link types a consumer declares, and the host's check of each link are built,
+as [entities and links](../../architecture/reads/entities-and-links.md#link-evidence) describes.
+This design adds what finds links no single source holds: the link extractors, links whose target is
+a reference as the text wrote it, manual links from people and agents, and retractions. A pull
+request that closes an issue, an email that notifies about a review, and a fix that changes lines an
+earlier pull request wrote are each such a link.
 
 ## Link tables
 
-- For a retracted link, exclude every origin's assertion from the [`link_effective` view](../../architecture/reads/entities-and-links.md#shared-views-and-traversal).
-- Set a confidence threshold in each query that reads `link_effective`.
-- Accept a global ID or the original reference as a target. Resolve references through the [entity alias tables](../../architecture/reads/entities-and-links.md#entity-views).
+A manual link takes its origin from the client that the manual fact records, so links that one agent
+asserted stay distinguishable from the owner's.
+
+Extend the existing
+[`link_effective` view](../../architecture/reads/entities-and-links.md#shared-views-and-traversal),
+which combines assertions across consumers, to exclude every origin's assertion of a retracted link.
+Queries read that view, and each query sets its own confidence threshold.
+
+A link's target is a global ID or a reference as the text wrote it, such as `acme/api#412`. The
+alias tables of [entities](../../architecture/reads/entities-and-links.md#entity-views) resolve a
+reference to an ID.
 
 ## Two shapes of link
 
-- In a fact-mode consumer, write the link when one fact holds both ends, even if the target row is missing.
-- In a scope-mode consumer, write a link that needs two facts as soon as both are indexed, in either arrival order.
-- On each change, recompute the links that join facts in each affected scope from that scope's indexed facts.
-- Use the smallest scope that holds both facts. Use the pull request for review and blame links.
+A single-event link comes from one fact that holds both ends, such as "Fixes #412" in a pull request
+body. A fact-mode consumer writes it as soon as it reads the fact, and arrival order does not
+matter, because a link needs no target row to exist.
+
+A join link needs two facts together, such as a review finding and a later commit that changes the
+flagged lines. Whichever fact arrives second must create the link. A scope-mode consumer recomputes
+every join link for one entity from that entity's indexed facts on each change, so the link appears
+once both facts are indexed for that entity, whatever order they came in. The scope is the smallest
+unit that holds both sides of the join: the pull request for review links, the fix pull request for
+blame links.
 
 ## Structural links
 
-Write structural links in each entity consumer so the neighbourhood query can follow them.
-
-- Link reviews to pull requests, comments to threads and Gmail messages to threads.
-- Keep each relationship in the entity table as well.
+Entity consumers write the structural links of their own kind: a review reviews a pull request, a
+comment sits in a thread, a message sits in a Gmail thread. Those relations exist as columns in the
+entity tables as well, but the neighbourhood walk follows links only, and the structural links let
+it see the whole graph.
 
 ## Link extractors
 
@@ -45,85 +52,38 @@ Write structural links in each entity consumer so the neighbourhood query can fo
 | changed lines | blame results for merged pull requests                       | `changes_lines_from` links to earlier pull requests           |
 | manual        | `link.asserted` and `link.retracted` facts                   | links people and agents assert, and retractions               |
 
-- Match GitHub URLs, full references, closing keywords and commit SHAs. Match short references only
-  in GitHub text and resolve them against the repository that text came from.
-- Read the notification target and reason from the email headers.
-- Write a full-confidence `notifies` link to the target.
-- In "waiting on me", show each review request once with the reason from the email.
-- Write changed-lines links for every merged pull request. Filter for fixes or regressions at query time.
+The references extractor matches GitHub URLs, full references such as `acme/api#412`, short
+references such as `#412`, closing keywords and commit SHAs. A short reference means the text's own
+repository, so the extractor matches it only in GitHub text and skips it in email.
+
+GitHub notification emails carry headers that name their pull request or issue exactly, and a header
+that gives the reason the owner received the email, such as a review request or a mention. A
+`notifies` link ties each email to its subject with full confidence. It lets "waiting on me" show a
+review request once instead of twice, and lets it use the reason.
+
+The changed-lines extractor writes a link for every merged pull request, not only for fixes. Whether
+a pull request was a fix, and whether the lines it changed were a regression, is a filter the asker
+applies at query time: a title convention, a closing link to a bug issue, or a review finding on
+those lines.
 
 ## Typed links
 
-- Brand IDs by entity kind and references separately. Pass both as strings across the module boundary.
-- Declare endpoint kinds in the registry and reject invalid pairs at type check.
-- Check ID kinds against the consumer's declarations at the host boundary.
-- Resolve references through aliases before using them as IDs. Omit links that resolve to the wrong kind.
+Every ID carries its entity kind in its type, and a registry of link types declares which kinds each
+link type connects. Building a link of the wrong kinds fails the type check. A reference extracted
+from text has its own branded type, and a query cannot use a reference where it needs an ID until
+the alias table resolves it.
+
+The brands exist only in TypeScript, and the module boundary passes plain strings. The host
+therefore checks each link against the writing consumer's declarations and rejects wrong kinds. An
+ID carries its kind in its prefix, so the built host checks an ID end when the operation arrives.
+This design adds the check of a reference end. A reference written as text carries no kind, so its
+kind is checked when the alias table resolves it, and a reference that resolves to the wrong kind is
+left out of the effective link view.
 
 ## Manual and agent links
 
-The API writes assertions, retractions and label corrections to `facts.manual`.
-
-```ts
-// API writes; manual consumers read these payloads.
-type ManualClient = { id: ClientID; name: string; grantID: GrantID };
-type LinkKey = { type: LinkType; from: EntityID; to: EntityID };
-type ManualLinkFact =
-  | { type: 'link.asserted'; payload: LinkKey & { client: ManualClient; confidence: number; evidence: string } }
-  | { type: 'link.retracted'; payload: LinkKey & { client: ManualClient } };
-```
-
-- Derive each manual fact ID from the verified client ID and the caller's request ID.
-- Take the client record from the verified credential and use it as the manual link's origin.
-- Return HTTP 422 for an assertion with no evidence or a link with an invalid endpoint kind.
-- Attribute each label correction to its client so the owner can exclude that client's corrections.
-
-## Write access
-
-- Grant `read` for queries and [change streams](./change-feed.md#serving-the-protocol).
-- Require an OAuth grant with `write` for link assertions, retractions and label corrections.
-- When the caller lacks a scope, return HTTP 403 with `insufficient_scope` and the missing scope.
-- Have the owner approve `write` for each client.
-
-## Private listeners
-
-Follow the credential rules for each listener in the
-[listener decision](../../decisions/0026-credentials-bound-to-listeners.md). For the API's current
-single listener, see [API access](../../architecture/reads/access.md).
-
-| Listener | Routes | Reach |
-| -------- | ------ | ----- |
-| Public | MCP and OAuth | HTTPS tunnel |
-| Tailnet | `/rpc/*` | NodePort on the tailnet |
-| Cluster | `/rpc/*`, `/mcp`, `GET /healthz` | ClusterIP |
-
-```ts
-// API reads this JSON file from PEPYS_API_CALLERS_FILE.
-type CallersFile = {
-  version: 1;
-  callers: Record<string, {
-    listeners: ('tailnet' | 'cluster')[];
-    scopes: 'read'[];
-    credentials: { id: string; sha256: string }[];
-  }>;
-};
-```
-
-- Return 404 for paths the listener does not serve and 401 for a credential of the wrong listener.
-- Return HTTP 200 for `GET /healthz` from allowed cluster peers without checking credentials or reading the store.
-- Bind the cluster listener with `PEPYS_API_HOST` and `PEPYS_API_PORT`.
-- Bind the public listener with `PEPYS_API_PUBLIC_HOST` and `PEPYS_API_PUBLIC_PORT` (default `127.0.0.1:8082`).
-- Bind the tailnet listener only when `PEPYS_API_TAILNET_SOURCES` lists comma-separated CIDRs.
-- Require `PEPYS_API_TAILNET_HOST` for that listener and default `PEPYS_API_TAILNET_PORT` to `8083`.
-- Reject malformed tailnet CIDRs, loopback and ranges wider than IPv4 `/10` or IPv6 `/48`.
-- Refuse to start if listeners share a port.
-- If a tailnet caller's address falls outside `PEPYS_API_TAILNET_SOURCES`, return HTTP 403 before checking the token.
-- Return 403 on the cluster port for addresses in `100.64.0.0/10` or `fd7a:115c:a1e0::/48`.
-- Use `externalTrafficPolicy: Local` on the tailnet NodePort to preserve the client address.
-- Match private bearer tokens by SHA-256 digest and store only the digest in the callers file.
-- Require a caller name that matches `^[a-z][a-z0-9-]{0,31}$`.
-- Require at least one listener and at least one `read` scope per caller. Reject repeated listeners.
-- Require a nonempty credential ID that is unique within its caller. Require each digest to be
-  globally unique and contain 64 lowercase hex digits.
-- Accept an empty caller map or credential list. Reject unknown fields.
-- Exit 1 if `PEPYS_API_CALLERS_FILE` is unset, unreadable or invalid. Keep digests out of errors.
-- Reload the file on directory changes and every 30 seconds. Keep the last valid file on failure.
+People and agents assert and retract links through the
+[API](https://github.com/zgeoff/pepys/blob/030102b/docs/design/pepys/api.md#the-core-catalog), which
+writes them to the manual fact stream. A retraction removes a link for every origin. An agent's link
+carries the agent's origin, a confidence and required evidence. Every manual fact records the client
+that wrote it, so all of one agent's links can be retracted together.

@@ -31,8 +31,8 @@ When you merge the release pull request, you start publishing the release to npm
 never accepts replacement files for a published version.
 
 1. If the release pull request stays open, check the
-   [Main push run](../../.github/workflows/main.yml) and fix failing checks on `main`. If you need
-   a manual merge, wait for green checks and get the owner's approval.
+   [Main push run](../../.github/workflows/main.yml) and fix failing checks on `main`. If you need a
+   manual merge, wait for green checks and get the owner's approval.
 
 2. Find the push run for the release merge. Verify that the tag points at the merge commit. CI
    publishes only files from the tagged commit. Check npm for every public package at that version

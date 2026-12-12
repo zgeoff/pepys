@@ -36,8 +36,8 @@ const manifest = consumerBuildManifestSchema.parse(json);
 - **[A strict manifest](../../docs/architecture/store/consumer-versions.md#version-identity):** Use
   `consumerBuildManifestSchema` to reject unknown manifest fields.
 - **Shared types:** Use these types for consumer execution and the link registry.
-- **[Store types](../../docs/decisions/0010-kysely-for-api-queries.md):** [Generate Kysely types](./src/generators/generate-kysely-types.test.ts) from
-  the store schema.
+- **[Store types](../../docs/decisions/0010-kysely-for-api-queries.md):**
+  [Generate Kysely types](./src/generators/generate-kysely-types.test.ts) from the store schema.
 
 ## Documentation
 

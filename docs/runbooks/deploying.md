@@ -19,9 +19,9 @@ build your own images. See the
 If you move the build folder, you can change the compiled bytes and trigger a replay from the first
 fact without changing the consumer code.
 
-1. Use the versions of Zig and wasm-tools pinned in [CI](../../.github/workflows/main.yml). Put
-   both on `PATH` or set `PEPYS_ZIG_BIN` and `PEPYS_WASM_TOOLS_BIN`. Build into the same absolute
-   folder on every deploy.
+1. Use the versions of Zig and wasm-tools pinned in [CI](../../.github/workflows/main.yml). Put both
+   on `PATH` or set `PEPYS_ZIG_BIN` and `PEPYS_WASM_TOOLS_BIN`. Build into the same absolute folder
+   on every deploy.
 
    ```sh
    bunx pepys build <deployment-file> --out <build-folder>
@@ -33,8 +33,8 @@ fact without changing the consumer code.
 
 Use a Linux x64 machine with glibc 2.35 or later. Wait until you can download both host files from
 the release that matches the installed packages. If the release job failed to attach them, follow
-[Recover an incomplete release](./releasing.md#recover-an-incomplete-release) and use a complete release for
-both packages and host.
+[Recover an incomplete release](./releasing.md#recover-an-incomplete-release) and use a complete
+release for both packages and host.
 
 1. Download `pepys-host-linux-x64` and `SHA256SUMS` from the
    [GitHub release](https://github.com/zgeoff/pepys/releases) tagged `v<version>` for your installed

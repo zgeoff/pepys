@@ -42,15 +42,14 @@ bunx pepys build deployment.ts --out build
 
 ## Features
 
-- **[Webhook facts](../../docs/architecture/facts/source-sync.md):** `githubPlugin`
-  receives GitHub's webhook deliveries as facts.
+- **[Webhook facts](../../docs/architecture/facts/source-sync.md):** `githubPlugin` receives
+  GitHub's webhook deliveries as facts.
 - **Tables:** its consumers, such as `githubPullRequestConsumer`, build tables of pull requests,
   releases, commits and deploys.
 - **[The delivery query](../cli/e2e/journey-three-plugins.test.ts):** To read merge, release and
   deploy times for each pull request in your own query, pass
   [`githubDelivery.consumers`](./src/queries/github-delivery.test.ts) as its `reads`. Run
-  `select(input).execute(db)` and give
-  the result's `rows` to `parse`.
+  `select(input).execute(db)` and give the result's `rows` to `parse`.
 
 ## Documentation
 

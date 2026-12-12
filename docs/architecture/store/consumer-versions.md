@@ -62,5 +62,5 @@ uses the observed tails to limit replay.
 
 ## Readers across a swap
 
-Keep the old database available for [active reads](../reads/query-snapshots.md#version-selection-and-transaction)
-and rollback.
+Keep the old database available for
+[active reads](../reads/query-snapshots.md#version-selection-and-transaction) and rollback.

@@ -2,84 +2,61 @@
 
 - **Status:** not built.
 
-To answer questions about the past, start with the same facts pepys keeps for the present. Use the
-transition table to trace changes to each field of each entity and see whether each change was exact
-or observed. To rebuild an entity's past state, replay its facts up to the requested time from a
-scope consumer's fact index. The index covers only the streams the consumer subscribes to. A daily
-compaction job copies new facts to Parquet for recovery and heavy analytics.
-
-Start with the host's [scope consumer code](../../../crates/host/src/scope.rs) and
-[fact index](../../../crates/host/src/fact_index.rs) when implementing transitions or past-state
-queries.
-
-```mermaid
-flowchart LR
-    Log[Fact log] --> Index[Scope fact index] --> Transitions[Transitions] --> API[History query]
-    Index --> Replay[Past-state replay] --> API
-    Log --> Lake[Daily Parquet copy] --> Recovery[Recovery replay]
-```
+pepys answers questions about the past from the same facts it keeps for the present. A transition
+table records how each field of each entity changed, and marks each step as exact or observed. To
+rebuild an entity's past state, replay its facts up to the requested time from a scope consumer's
+fact index. The index covers only the streams the consumer subscribes to. A daily compaction job
+copies the facts into Parquet files in the lake bucket, which gives a copy of the log that does not
+depend on s2-lite and a place for heavy analytics.
 
 ## Transitions
 
-```ts
-// Scope consumer's transition table
-type Transition = {
-  entityID: EntityID;
-  field: string;
-  oldValue: unknown;
-  newValue: unknown;
-  earliest: string;
-  latest: string;
-  fidelity: 'event' | 'observed';
-};
-```
+A transition row holds the entity, the field, the old value, the new value, the earliest time the
+change could have happened, the latest time, and its fidelity.
 
 | Fidelity | Comes from                        | Time                                 |
 | -------- | --------------------------------- | ------------------------------------ |
 | event    | a webhook or a source history API | exact                                |
 | observed | two observations that differ      | a range between the two observations |
 
-- When an event and observations describe the same change, keep the event transition.
-- Report an exact duration when both endpoints come from events. If either endpoint comes from
-  observations, report a range.
+When an event and a pair of observations describe the same change, the event wins and the observed
+transition is dropped. A query such as "time in review" is exact where webhooks arrived, and carries
+a range where a webhook was lost.
 
-- Rebuild each affected entity's transitions once per batch when its kind matches the
-  [consumer's scope](../../architecture/store/projections.md#scope-replacement).
-- Read indexed facts in timestamp order, including late arrivals.
+Backfill arrives after the live events it predates, so order in the log is not order in time. A
+[scope consumer](../../architecture/store/projections.md#scope-replacement) rebuilds transitions
+once per batch for each entity ID in the batch that matches its scope kind. It reads that entity's
+facts from its own index in timestamp order. A late fact marks the entity dirty, and its history
+recomputes.
 
 ## Past states
 
-- To rebuild an entity's past state, use a consumer that indexes every stream with facts for the
-  entity. Replay those facts through the requested time.
+To rebuild an entity's state at a given time, replay its indexed facts up to that time from the
+store of a scope consumer that subscribes to every stream with facts for that entity ID. Most "what
+did this look like on that day" questions need nothing more.
 
 ## The lake
 
-```ts
-// Compaction writes these records and recovery reads them.
-type LakeRow = { seq_num: bigint; timestamp: Date; body: string };
-// Parquet partitions are per stream and UTC day. Each stream has an offset.json file.
-type LakeCheckpoint = { nextSeqNum: number };
-```
+A compaction job in `@pepys/compaction` runs daily and appends the new facts from each stream to
+Parquet files in the lake bucket, by stream and by day. It records the stream offset it reached, so
+it resumes where it stopped.
 
-- Copy new facts daily, starting at each stream's recorded offset.
-- Before copying, remove files that start at or after that offset to avoid duplicates after a crash.
-- Rebuild from the facts before each stream's recorded offset. If any of those facts are missing,
-  fail the rebuild.
-- With s2-lite stopped, run `pepys rebuild <consumer>` to read the lake through the fact log port and write to a fresh directory.
+The recorded offset is the next record to copy. A run that crashes after it writes a file, and
+before it records the offset, leaves a file that starts at or past that offset. The next run would
+write those records again, and the lake would hold them twice. Each run therefore starts by removing
+every file whose first record is at or past the recorded offset.
 
-Use DuckDB for heavy analytics on the lake. Add DuckLake only if the owner queries the lake often.
+The lake is the escape hatch for s2-lite: if s2-lite fails, the facts survive in a format that no
+stream engine owns, and every projection rebuilds from them. It also serves heavy analytics, such as
+review time per month across two years, through DuckDB, away from the store.
 
-In the
-[escape hatch spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/parquet-escape-hatch/README.md),
-rebuilding one consumer from the lake produced the same rows as replaying from s2-lite.
+The lake is plain Parquet. DuckLake, which adds a catalog, snapshots and schema changes on top,
+joins only if the lake gets queried often.
 
-## Snapshots and restore
-
-```ts
-// The host copies the checkpointed database, including its committed offsets.
-type StoreSnapshot = { consumer: string; version: string; database: Uint8Array };
-```
-
-- On the snapshot schedule, checkpoint each current store and copy it to the snapshots bucket.
-- Restore the snapshot file and replay only the facts after its committed offsets.
-- Start a new [change feed generation](./change-feed.md#generations) on restore.
+The host's fact log port has a lake adapter, so `pepys rebuild <consumer>` rebuilds a consumer from
+the lake with s2-lite stopped. The rebuild writes to a new directory to the side, as `pepys preview`
+does. It ignores each file that starts at or past the recorded offset, the same files compaction
+removes. The rebuild refuses a lake with a gap in its records, and a lake that holds fewer records
+than the recorded offset. The
+[escape hatch spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/parquet-escape-hatch/README.md)
+rebuilt one consumer from the lake and got the same rows as a replay from s2-lite.

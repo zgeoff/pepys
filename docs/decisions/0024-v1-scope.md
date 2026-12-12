@@ -12,7 +12,8 @@ structural links. boxxy can query the cost of a piece of work, and agents can fo
 to the work behind it. pepys serves read-only queries through typed oRPC v2 routes and MCP tools.
 
 In v1, require an access token from the API's OAuth server for MCP. Serve `/rpc` only on private
-networks and accept requests without a credential. See [public routing](./0027-rpc-stays-off-the-public-route.md).
+networks and accept requests without a credential. See
+[public routing](./0027-rpc-stays-off-the-public-route.md).
 
 - Deployment owners declare plug-ins for sources, consumers, link types and queries. The core works
   with any source and never imports one. The boxxy maintainers own their plug-in. boxxy submits
@@ -29,8 +30,9 @@ networks and accept requests without a credential. See [public routing](./0027-r
   and take bucket backups.
 - In v1, leave out Gmail, enrichment, compaction, search, link extraction, manual and agent links,
   entity history, champion and challenger, the lake, snapshot and restore features, and the change
-  feed. Build the rest of the [auth design](../design/pepys/links.md#write-access) before adding personal
-  sources such as mail.
+  feed. Build the rest of the
+  [auth design](https://github.com/zgeoff/pepys/blob/030102b/docs/design/pepys/auth.md) before
+  adding personal sources such as mail.
 
 ## Why
 

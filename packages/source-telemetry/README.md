@@ -59,10 +59,12 @@ pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.e
 
 - **Consumers:** `telemetryModelRequestConsumer` and `telemetryTurnCostConsumer` build the model
   request and turn cost tables.
-- **[A session query](../cli/e2e/journey-three-plugins.test.ts):** Use `sessionModelRequestsQuery` to read the model requests that a sender
-  identified by `issuer` and `subject` stored for one session.
-- **[A forwarder](../../docs/architecture/reads/access.md#sender-proof-at-ingest):** `pepys-telemetry-forwarder` queues exports locally and sends them to ingest with
-  an identity token signed by the machine's key.
+- **[A session query](../cli/e2e/journey-three-plugins.test.ts):** Use `sessionModelRequestsQuery`
+  to read the model requests that a sender identified by `issuer` and `subject` stored for one
+  session.
+- **[A forwarder](../../docs/architecture/reads/access.md#sender-proof-at-ingest):**
+  `pepys-telemetry-forwarder` queues exports locally and sends them to ingest with an identity token
+  signed by the machine's key.
 
 ## Documentation
 

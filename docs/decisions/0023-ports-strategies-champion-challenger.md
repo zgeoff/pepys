@@ -18,11 +18,11 @@
   consumers without an approval gate.
 - Score ranking changes against the expected results of the owner's golden queries. Promote them
   through a deployment change.
-- For enrichment, allow sampling by buckets of hashed scope IDs. Run the deployment's promotion
-  gate without a prompt to decide whether the evaluation report
-  warrants promotion. The default gate refuses promotion if the score is below the threshold and
-  promotes when no threshold is set. The owner can lower or remove the threshold without changing
-  the version hash or rerunning model calls. The owner can supply a gate for each deployment.
+- For enrichment, allow sampling by buckets of hashed scope IDs. Run the deployment's promotion gate
+  without a prompt to decide whether the evaluation report warrants promotion. The default gate
+  refuses promotion if the score is below the threshold and promotes when no threshold is set. The
+  owner can lower or remove the threshold without changing the version hash or rerunning model
+  calls. The owner can supply a gate for each deployment.
 
 See [decision 0018](0018-preview-and-up.md) for consumer previews, deployment and rollback.
 

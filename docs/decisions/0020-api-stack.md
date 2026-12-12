@@ -9,7 +9,8 @@
 
 Run the API in one Bun process with Elysia v2 and oRPC v2. Define each query as one oRPC procedure.
 Expose each procedure as a typed route and an MCP tool. Serve MCP over Streamable HTTP. Let callers
-reach MCP and sign-in from the public internet. Keep [RPC private](./0027-rpc-stays-off-the-public-route.md). See
+reach MCP and sign-in from the public internet. Keep
+[RPC private](./0027-rpc-stays-off-the-public-route.md). See
 [OAuth sign-in](./0025-own-oauth-server-with-passkey.md) and
 [listener credentials](./0026-credentials-bound-to-listeners.md).
 
