@@ -19,7 +19,7 @@ finding has a home.
 
 - Give the spike the README and `results.md` shape in the "Spikes" section of the `docs-writing`
   skill's "The docs/ tree" reference.
-- [research/README.md](../../../research/README.md) holds the index.
+- [research/README.md](https://github.com/zgeoff/pepys/blob/030102b/research/README.md) holds the index.
 - In a design doc, link the spike instead of repeating its numbers or its method, so each number has
   one owner. Link `results.md` when you cite a measurement.
 
