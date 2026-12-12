@@ -11,13 +11,16 @@ Turso's full-text and vector search rankings with reciprocal rank fusion.
 
 ## Why
 
-People and agents need both exact matches and matches by meaning when they ask plain-text questions
-about the owner's data. Full-text search finds terms such as identifiers, and vector search finds
+When people and agents ask plain-text questions about the owner's data, they need exact matches
+and matches by meaning. Full-text search finds terms such as identifiers, and vector search finds
 related passages.
 
 ## Rejected alternatives
 
-| Option                  | Why not                                                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Full-text search alone  | It misses passages that express the same meaning in different words.                                                      |
-| A hosted embeddings API | LEAF-IR ran locally on a development PC's CPU in an evaluation with synthetic email and queries (reported November 2026). |
+| Option                  | Why not                                                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Full-text search alone  | Full-text search alone misses passages that express the same meaning in different words.                               |
+| A hosted embeddings API | LEAF-IR ran locally on a development PC's CPU with synthetic email and queries ([reported November 2026][evaluation]). |
+
+[evaluation]:
+  https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/leaf-ir-bun/results.md

@@ -10,11 +10,14 @@ Use the owner's shared Cloudflare tunnel to expose only MCP and the OAuth endpoi
 including sign-in pages. Serve typed oRPC queries under `/rpc` only on the owner's Tailscale
 network (the tailnet). Require a service token for each `/rpc` request.
 
+See [how to restrict RPC access](../architecture/reads/access.md#rpc-access-at-the-deployment).
+
 ## Why
 
 - The owner needs public MCP access when running agents on devices or in places outside the tailnet.
-- The owner's scripts call `/rpc` from a PC on the tailnet. Tailscale encrypts traffic and
-  authenticates each device, so `/rpc` needs neither a public route nor its own TLS.
+- The owner runs scripts that call `/rpc` from a PC on the tailnet. The owner can serve `/rpc`
+  without a public route or its own TLS because Tailscale encrypts traffic and authenticates each
+  device.
 
 ## Rejected alternatives
 
@@ -22,4 +25,4 @@ network (the tailnet). Require a service token for each `/rpc` request.
 | --- | --- |
 | Public `/rpc` with OAuth tokens | The owner would need a browser for interactive sign-in before running scripts on the PC. |
 | Public `/rpc` with service tokens | Someone with a leaked token could use it from anywhere on the internet. |
-| A public port and a separate TLS certificate for MCP | MCP sends one short reply per request, so the shared tunnel is enough. The owner would have to renew a certificate and maintain another open port. |
+| A public port and a separate TLS certificate for MCP | The owner can use the shared tunnel because MCP sends one short reply per request. Under this option, the owner would have to renew the certificate and maintain another open port. |

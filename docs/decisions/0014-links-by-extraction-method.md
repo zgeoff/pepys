@@ -10,17 +10,19 @@ Give each extraction method its own link consumer. Query links across methods an
 links. Record blame links for every merged pull request. Callers decide what counts as a fix and
 apply that filter at query time.
 
+See [Entities and links](../architecture/reads/entities-and-links.md) for link queries.
+
 ## Why
 
-Each method has its own cost, determinism and dependencies. Fix and replay each method on its own.
+Fix and replay each method separately. Each method has its own cost, determinism and dependencies.
 
-Callers can refine what counts as a fix as review findings become available, using the same blame
-links.
+As review findings become available, callers can change what counts as a fix and reuse the same
+blame links.
 
 ## Rejected alternatives
 
-| Option                       | Why not                                                                             |
-| ---------------------------- | ----------------------------------------------------------------------------------- |
-| One consumer per link type   | One method can find several link types, and several methods can find the same type. |
-| One consumer for all methods | A bug in any method forces a replay of all links.                                   |
-| Blame only on fixes          | Every change to the fix rule requires rerunning blame on old pull requests.         |
+| Option                       | Why not                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| One consumer per link type   | One method can find several link types, and several methods can find the same type.    |
+| One consumer for all methods | If any method has a bug, you have to replay all links.                                 |
+| Blame only on fixes          | You have to rerun blame on old pull requests whenever you change what counts as a fix. |

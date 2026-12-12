@@ -11,12 +11,15 @@ npm parser. Use hosted Jev to choose labels and judge pairs. Use Claude over MCP
 Write every enrichment result to the fact log so pepys can reuse it during replay. Use hosted
 services for all language models in pepys.
 
+See how [the host replays facts](../architecture/overview.md#delivery-and-replay).
+
 ## Why
 
-- Enrichment spends most of its time waiting on outside systems, so it gains little from a faster
-  runtime.
-- To choose labels and judge pairs, we need a typed choice and a probability. Jev returns both.
-- We self-host software products and make an exception for model APIs.
+- A faster runtime saves little time because enrichment spends most of its time waiting on outside
+  systems.
+- We use Jev to choose labels and judge pairs because it returns the typed choice and probability we
+  need.
+- We self-host software products and use hosted model APIs as an exception.
 
 ## Rejected alternatives
 

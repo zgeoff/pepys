@@ -6,19 +6,21 @@
 
 ## Decision
 
-Keep one table per source for each kind of entity that pepys projects, with all the columns that
-kind needs. Expose common columns through views and read those views together for cross-source
-queries. Consider a generic table shared across sources only when a second source supplies the same
-kind.
+For each kind of entity that pepys projects, keep one table per source. Include every column that
+the kind needs in that table. Expose common columns through views and read those views together for
+cross-source queries. Consider a generic table shared across sources only when a second source
+supplies the same kind.
+
+See [Shared views and traversal](../architecture/reads/entities-and-links.md#shared-views-and-traversal).
 
 ## Why
 
-Keep every source-specific detail in the full table. Read across sources through views so that you
-store each row once and always read its shared columns from the same row.
+Keep every source-specific detail in the full table. Store each row once so that when you read
+across sources through views, you always get the shared columns from that same row.
 
 ## Rejected alternatives
 
-| Option                         | Why not                                                                                                              |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| Generic tables from the start  | With one source per kind, generic tables would lose source-specific detail and add nothing beyond the `kind` column. |
-| A separate shared entity table | Storing a second copy of each row could give readers different values for the same row.                              |
+| Option                         | Why not                                                                                      |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| Generic tables from the start  | With one source per kind, you'd lose source-specific detail and gain only the `kind` column. |
+| A separate shared entity table | If you stored each row twice, readers could get different values for the same row.           |

@@ -6,16 +6,17 @@
 
 ## Decision
 
-Keep a copy of every fact in the lake as plain Parquet. Use the lake for recovery without s2-lite
-and for heavy analytics. Use the store for "as of" queries.
+Keep a copy of every fact in the lake as plain Parquet. Use the lake to recover facts without
+s2-lite and to run heavy analytics. Use the store for "as of" queries.
 
 ## Why
 
-With plain Parquet, you can recover facts without relying on any stream engine.
+You can use plain Parquet to
+[recover facts without relying on any stream engine](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/parquet-escape-hatch/README.md).
 
 ## Rejected alternatives
 
 | Option                                     | Why not                                                                                              |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| DuckLake from the start                    | For a backup that you query occasionally, you don't need a catalog, snapshots, or schema management. |
-| The lake as the source for "as of" queries | To answer those queries, you need the transitions and fact index in the store.                       |
+| DuckLake from the start                    | You can query the backup occasionally without a catalog, snapshots, or schema management.           |
+| The lake as the source for "as of" queries | You need the store's transitions and fact index to answer those queries.                             |

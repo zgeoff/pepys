@@ -8,9 +8,11 @@
 
 Use Rust for the consumer host. Use TypeScript on Bun for ingest, enrichment, and the API.
 
+Follow [facts from ingest to queries](../architecture/overview.md).
+
 ## Why
 
-- The host needs to run consumers quickly as it processes facts.
+- Use Rust to run consumers quickly as the host processes facts.
 - Ingest, enrichment, and the API spend much of their time waiting on the network. The owner can
   change them often in TypeScript and reuse the same lint rules, tests, and tooling.
 

@@ -12,7 +12,7 @@ stream. Use one separate stream for all poller cursors and another for all manua
 ## Why
 
 - Each entity consumer can replay its one input stream independently.
-- Readers can reconstruct an entity's history from its facts in a shared stream.
+- You can reconstruct an entity's history from its facts in a shared stream.
 - After a crash, a poller can resume from its saved cursor. Each consumer applies a fact only once,
   even when the poller sends it again.
 
@@ -23,3 +23,5 @@ stream. Use one separate stream for all poller cursors and another for all manua
 | One stream per source                                    | Every consumer for a source would read all of that source's facts.                                  |
 | One stream per entity                                    | Consumers would have to discover and follow another stream for every new entity.                    |
 | Resume each poller from the last record of a fact stream | One poller can write to several streams. A backfill and a live poller can write to the same stream. |
+
+See **Fact log** in the docs index.

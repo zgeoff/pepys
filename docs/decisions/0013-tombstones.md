@@ -6,9 +6,8 @@
 
 ## Decision
 
-When any source deletes an item, including an email, pepys records a tombstone. It keeps the
-fact in the log and retains any blob. In the projected view, pepys keeps the item and marks it as
-deleted.
+When any source deletes an item, including an email, record a tombstone. Keep the fact in the log
+and retain any blob. Keep the item in the projected view and mark it as deleted.
 
 ## Why
 
@@ -17,6 +16,6 @@ complete.
 
 ## Rejected alternatives
 
-| Option              | Why not                                                                                             |
-| ------------------- | --------------------------------------------------------------------------------------------------- |
-| Purge deleted email | Purging would break the rule that pepys keeps every fact. An append-only log cannot remove records. |
+| Option              | Why not                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| Purge deleted email | Purging would discard facts that pepys must keep. You cannot remove records from an append-only log. |

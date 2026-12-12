@@ -11,8 +11,9 @@ backups.
 
 ## Why
 
-- If the owner loses the database, they can restore MCP access by enrolling one passkey and setting
-  up each affected client again.
+- If you lose the OAuth database,
+  [enrol one passkey and set up each affected client again](../runbooks/serving-mcp.md#3-add-a-client)
+  to restore MCP access.
 - After losing the OAuth database, the owner still has every ingested fact in the fact log.
 
 ## Rejected alternatives

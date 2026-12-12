@@ -15,25 +15,27 @@
   the same input and score them against owner-labelled data where available. Serve only the
   champion's output until promotion. For consumers, replay every fact the champion processed. For
   enrichment, allow sampling by buckets of hashed scope IDs.
-- Use the deployment's promotion gate to decide from the evaluation report without a prompt. The
-  default gate refuses a score below the threshold and promotes when no threshold is set. The owner
-  can lower or remove the threshold without changing the version hash or rerunning model calls. The
-  owner can supply a gate for each deployment.
+- Use the deployment's promotion gate to decide, without a prompt, whether the evaluation report
+  warrants promotion. The default gate refuses promotion if the score is below the threshold and
+  promotes when no threshold is set. The owner can lower or remove the threshold without changing
+  the version hash or rerunning model calls. The owner can supply a gate for each deployment.
+
+See [decision 0018](0018-preview-and-up.md) for consumer previews, deployment and rollback.
 
 ## Why
 
-- Write contracts first so coding agents make the same choices about external system outcomes,
-  version identity and promotion.
+- Write contracts first so coding agents agree on how to handle outcomes from outside systems,
+  what identifies a version and when to promote.
 - The default gate enforces the score threshold during unattended promotion.
 
 ## Rejected alternatives
 
 | Option                                             | Why not                                                                                         |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| One provider interface for all outside systems     | It hides each system's transaction, cursor and durability guarantees.                           |
+| One provider interface for all outside systems     | We would obscure what each system guarantees for transactions, cursors and durability.          |
 | A port for the Turso store                         | We use only Turso, so the port would have one adapter.                                          |
 | Link extractors as competing strategies            | Run every extractor because each finds links the others miss.                                   |
-| Automatically serve the newest enrichment version  | The owner could see its output before promotion and change the corrections used to score it.    |
+| Automatically serve the newest enrichment version  | The owner could see the output before promotion and change the corrections used to score the version. |
 | A bucket per message                               | One thread could span two job versions.                                                         |
 | Live bucketed experiments for consumers or ranking | Consumer replay is exact and cheap. One owner runs too few queries for live ranking statistics. |
 | Manual-only promotion                              | The gate can enforce the threshold unattended.                                                  |

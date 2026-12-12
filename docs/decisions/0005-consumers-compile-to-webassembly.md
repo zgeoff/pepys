@@ -12,15 +12,15 @@ TypeScript outside the subset scriptc supports. Enable `determinism.fences` for 
 and fail the build unless scriptc attests that the module is deterministic.
 
 Run consumers in Wasmtime without network or random imports. Give consumers a constant clock.
-Supply facts, rows and content-addressed blobs through the host as the only other inputs. Enforce
-ownership in the host on every write.
+Supply only facts, rows and content-addressed blobs as additional inputs, all through the host.
+The host [enforces ownership on every write](../architecture/store/projections.md#batch-commit).
 
 ## Why
 
 - Deny network access and randomness to keep consumers deterministic. At compile time, scriptc
-  rejects consumer calls to ambient APIs, including clock, random and process APIs. The constant
-  clock gives scriptc's runtime the same time at every startup.
-- Use the WebAssembly sandbox so the host can enforce write ownership. The host's WebAssembly
+  rejects consumer calls to ambient APIs, including clock, random and process APIs. With a constant
+  clock, scriptc's runtime reads the same time at every startup.
+- Enforce write ownership in the host through the WebAssembly sandbox. The host's WebAssembly
   boundary is independent of the consumer's source language and compiler.
 
 ## Rejected alternatives
@@ -29,5 +29,5 @@ ownership in the host on every write.
 | --- | --- |
 | Run TypeScript directly in Bun | Authors have to keep consumers pure themselves, and consumers can access the network. |
 | Compile with jco or ComponentizeJS | In October 2026, the owner chose scriptc and accepted its experimental status. |
-| Write consumers in Rust | Authors spend more time writing and revising frequently changed logic in Rust. |
+| Write consumers in Rust | Authors take longer to write and revise Rust logic that changes often. |
 | Omit the clock import | scriptc's runtime reads the clock at startup (observed 2026-10-24). |

@@ -8,15 +8,15 @@
 ## Decision
 
 Run the API in one Bun process with Elysia v2 and oRPC v2. Define each query as one oRPC procedure.
-Expose each procedure as a typed route and an MCP tool. Serve MCP over Streamable HTTP. Make MCP
-and sign-in reachable from the public internet. Serve typed oRPC routes only on the owner's
-Tailscale network (the tailnet), as specified in decision 0027. Authenticate callers according to
-decisions 0025 and 0026.
+Expose each procedure as a typed route and an MCP tool. Serve MCP over Streamable HTTP. Let callers
+reach MCP and sign-in from the public internet. Under decision 0027, serve typed oRPC routes only
+on the owner's Tailscale network (the tailnet). Authenticate callers according to decisions 0025
+and 0026.
 
 ## Why
 
 - The owner's scripts and agents can use the same set of queries.
-- In October 2026, oRPC's own MCP integration was available only in v2.
+- In October 2026, developers could use oRPC's own MCP integration only with v2.
 
 ## Rejected alternatives
 
