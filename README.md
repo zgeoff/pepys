@@ -25,7 +25,8 @@ thrown away and replayed from the facts.
 bun add --exact @pepys/kit @pepys/ingest @pepys/api @pepys/cli @pepys/source-github
 ```
 
-Download `pepys-host-linux-x64` from the [latest release](https://github.com/zgeoff/pepys/releases).
+Download the [host binary](./docs/runbooks/deploying.md#3-fetch-the-host) from the release that
+matches your installed `@pepys/*` packages.
 pepys also needs an s2-lite server and an object storage bucket. Set up both with the
 [deploying runbook](./docs/runbooks/deploying.md).
 
@@ -42,7 +43,7 @@ export const deployment = defineDeployment({ name: 'home', plugins: [githubPlugi
 
 ```sh
 bunx pepys build deployment.ts --out build
-bunx pepys start deployment.ts
+PEPYS_HOST_BIN=/path/to/pepys-host-linux-x64 bunx pepys start deployment.ts
 ```
 
 ### Ask it things

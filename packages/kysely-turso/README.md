@@ -16,7 +16,7 @@
 ## Install
 
 ```sh
-bun add @pepys/kysely-turso
+bun add @pepys/kysely-turso kysely @tursodatabase/database
 ```
 
 ## Usage

@@ -47,8 +47,8 @@ PEPYS_S2_ENDPOINT=http://127.0.0.1:8090 PEPYS_S2_BASIN=pepys bun serve-ingest.ts
   a worker machine's identity token, through `@impz/client/identity`, in place of the shared secret.
 - **No listener needed:** `createIngest` returns the routes as one `handleRequest` function, with
   `runPull` and `resyncMarks`.
-- **Swappable storage:** the fact log runs on S2 or in
-  memory, and the blob store on Garage or a local folder.
+- **Swappable storage:** use S2 or memory for the fact log. The package has separate blob store
+  adapters for Garage and local folders. Ingest rejects batches with blobs.
 
 ## Documentation
 

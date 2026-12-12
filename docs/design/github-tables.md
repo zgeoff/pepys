@@ -122,9 +122,9 @@ that sets `includeHubs`:
 
 - A caller that leaves `includeHubs` unset gets no `in_repository` link, even when it lists
   `in_repository` in `linkTypes`. A walk from a pull request then never reaches the repository.
-- A caller that sets `includeHubs` and starts at a repository gets some of the repository's pull
-  requests and issues, with `isTruncated` set. The walk reads at most 1,000 link rows a hop and
-  returns at most 200 entities.
+- A caller that sets `includeHubs` and starts at a repository can reach its pull requests and
+  issues, with `isTruncated` set when matching link rows or newly reached IDs exceed the walk's
+  limits. The walk considers at most 1,000 link rows per hop and returns at most 200 entities.
 
 ### The tables
 
@@ -238,11 +238,12 @@ Each consumer but the thread consumer keeps one row per object, from the fact wi
 as the `github_pull_request` consumer does. The fact whose row the consumer keeps wins, and the
 other fact loses. The thread consumer's rules are in [Review threads](#review-threads).
 
-- A fact's time is its `at`, for every kind but a review. Ingest takes `at` from the object's own
-  update time.
+- A fact's time is its `at`, for every kind but a review. Ingest takes `at` from the object's
+  update time when present, with repository creation time as the fallback for repository facts
+  and pull request update time as the fallback for thread facts.
 - A review fact's time is the `pull_request.updated_at` of its payload, which ingest requires in
-  every review fact. A review fact's `at` is the review's `submitted_at`, which is the same in every
-  fact of one review.
+  every review fact. Ingest uses the review's `submitted_at` for `at` when present and falls back
+  to `pull_request.updated_at`.
 - A fact wins when no row is stored, when its time is later than the stored row's time, and when the
   two times are equal and its row differs from the stored row. In that last case the later fact in
   the stream wins, because the host applies facts in stream order.
@@ -273,10 +274,9 @@ other fact loses. The thread consumer's rules are in [Review threads](#review-th
 - A consumer's rows, aliases and links are the same in every arrival order of facts with different
   times.
 - The thread consumer and the issue comment consumer each read two streams, and their rows and links
-  never depend on which stream's facts arrive first. The host's order across streams is not fixed:
-  `pepys up` replays one whole stream before it starts the next, and `pepys run` reads a batch from
-  one stream, then a batch from the other, again and again. A consumer that relied on that order
-  would build other rows in a replay.
+  never depend on which stream's facts arrive first. Both `pepys up` and `pepys run` read each
+  stream to its sampled tail before reading the next stream. A replay can produce different rows
+  when a consumer relies on the order of facts across streams.
 
 ### Review threads
 
@@ -284,8 +284,9 @@ A thread row merges the facts of every comment of the thread with the thread's o
 `unresolved` facts. The thread consumer reads only the stored thread row and the fact.
 
 - A review comment's thread ID is `comment.in_reply_to_id` when the comment has one, else
-  `comment.id`. Ingest gives a thread fact its `entity` by the same rule, so the facts of both
-  streams reach one thread row.
+  `comment.id`. For a thread fact, ingest uses the ID of the first comment without an
+  `in_reply_to_id`, or the first listed reply's `in_reply_to_id` when the root comment is absent,
+  so the facts of both streams reach one thread row.
 - The consumer creates the row from the first fact that arrives, also when that fact is a reply. It
   merges each later fact into the row.
 - The thread's earliest fact is the fact with the earliest `at`, and the smaller fact ID when two
@@ -335,9 +336,9 @@ comment consumer therefore reads the pull request stream, and keeps one row in
 - For a fact that wins, of a merged pull request that has a `merge_commit_sha`, the consumer writes
   the SHA as an alias, by the rule in
   [Aliases](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/queries/entities-and-links.md#aliases).
-- The pull request consumer gets a new version, because its entry file changes. `pepys up` builds
-  that version by a replay of `facts.github.pull_request` into a file beside the live one, then
-  swaps the file in, as [Versions](../architecture/store/consumer-versions.md#replay-and-publication) describes.
+- The pull request consumer gets a new version, because its entry file changes. `pepys up` replays
+  `facts.github.pull_request` into a separate database, then replaces the consumer's current link,
+  as [Versions](../architecture/store/consumer-versions.md#replay-and-publication) describes.
 
 ## Decisions
 
@@ -357,8 +358,8 @@ comment consumer therefore reads the pull request stream, and keeps one row in
   reaches its repository through one of the two.
 - **A deleted row keeps its links.** A link from a deleted comment to its pull request stays true,
   and `neighbourhood` reports the deleted end as unresolved.
-- **The review consumer orders facts by `pull_request.updated_at`, and keeps `dismissed`.** Every
-  fact of one review has the same `submitted_at`, so that time cannot order them.
+- **The review consumer orders facts by `pull_request.updated_at`, and keeps `dismissed`.** A
+  review's `submitted_at` can be absent and stays the same across updates that include it.
 
 ## Tests
 
@@ -384,16 +385,15 @@ links.
 - The test store keeps one `link` table that all consumers share, and runs no compiled module. Only
   the e2e journey proves that `neighbourhood` joins the `link` tables of several consumer files, and
   that scriptc compiles each entry file.
-- The e2e setup waits for each consumer in its `readConsumers` list to reach the end of one stream.
+- The e2e setup waits for each entry in `e2eReadConsumers` to reach the end of its listed stream.
   Add each consumer of this design to that list, once for each stream the consumer reads.
 
 ## Stages
 
 Each stage leaves `main` working. In each stage, also do these:
 
-- Add the stage's consumers to the plug-in, to the families table of
-  [the GitHub plug-in](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/plug-ins/github.md), and to the kinds in
-  [Entities and links](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/queries/entities-and-links.md).
+- Register the stage's consumers with the plug-in and document the kinds they build in the
+  [GitHub package README](../../packages/source-github/README.md).
 - Write [the glue](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/consumers/plug-ins-and-build.md#the-glue) of the stage's
   consumers with `bun run schema:generate`.
 - Refresh the case "accepts the stub deployment", by the steps in

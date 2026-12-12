@@ -14,8 +14,10 @@ request wrote are each such a link.
 A manual link takes its origin from the client that the manual fact records, so links that one agent
 asserted stay distinguishable from the owner's.
 
-The `link_effective` view drops any link that has a retraction, from any origin. Queries read that
-view, and each query sets its own confidence threshold.
+Extend the existing
+[`link_effective` view](../../architecture/reads/entities-and-links.md#shared-views-and-traversal),
+which combines assertions across consumers, to exclude every origin's assertion of a retracted
+link. Queries read that view, and each query sets its own confidence threshold.
 
 A link's target is a global ID or a reference as the text wrote it, such as `acme/api#412`. The
 alias tables of [entities](./entities.md#tables-and-aliases) resolve a reference to an ID.
@@ -28,9 +30,10 @@ matter, because a link needs no target row to exist.
 
 A join link needs two facts together, such as a review finding and a later commit that changes the
 flagged lines. Whichever fact arrives second must create the link. A scope-mode consumer recomputes
-every join link in the scope from the current state on each change, so the link appears once both
-facts exist, whatever order they came in. The scope is the smallest unit that holds both sides of
-the join: the pull request for review links, the fix pull request for blame links.
+every join link for one entity from that entity's indexed facts on each change, so the link appears
+once both facts are indexed for that entity, whatever order they came in. The scope is the smallest
+unit that holds both sides of the join: the pull request for review links, the fix pull request for
+blame links.
 
 ## Structural links
 
@@ -70,8 +73,8 @@ from text has its own branded type, and a query cannot use a reference where it 
 the alias table resolves it.
 
 The brands exist only in TypeScript, and the module boundary passes plain strings. The host
-therefore checks every link operation against the same registry, and rejects a link of the wrong
-kinds. An ID carries its kind in its prefix, so the built host checks an ID end when the operation
+therefore checks each link against the writing consumer's declarations and rejects wrong kinds.
+An ID carries its kind in its prefix, so the built host checks an ID end when the operation
 arrives. This design adds the check of a reference end. A reference written as text carries no kind,
 so its kind is checked when the alias table resolves it, and a reference that resolves to the wrong
 kind is left out of the effective link view.

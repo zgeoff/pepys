@@ -17,7 +17,7 @@ types.
 ## Install
 
 ```sh
-bun add @pepys/contract
+bun add @pepys/contract @orpc/client@2.0.0-beta.52 @orpc/contract@2.0.0-beta.52
 ```
 
 ## Usage

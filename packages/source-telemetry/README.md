@@ -48,6 +48,13 @@ pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.e
   --ingest-url https://ingest.tailnet.example > study-pc.json
 ```
 
+1. On the ingest server, put `study-pc.json` in the directory you set with
+   `PEPYS_TELEMETRY_FORWARDER_ISSUERS`. Set `PEPYS_TELEMETRY_FORWARDER_AUDIENCE` to
+   `forwarder.pepys.example` and restart ingest.
+2. On the forwarder machine, run `systemctl --user daemon-reload` and then
+   `systemctl --user start pepys-telemetry-forwarder.service`.
+3. Point your OTLP/HTTP JSON log exporter at `http://127.0.0.1:4318/v1/logs`.
+
 ## Features
 
 - **Two consumers:**

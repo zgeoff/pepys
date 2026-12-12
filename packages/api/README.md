@@ -17,13 +17,13 @@ OAuth server.
 ## Install
 
 ```sh
-bun add @pepys/api
+bun add @pepys/api @orpc/client@2.0.0-beta.52
 ```
 
 ## Usage
 
-Serve a deployment's queries from an entry file. It serves `/rpc` at once, and `/mcp` once you set
-`PEPYS_API_PUBLIC_URL` and `PEPYS_AUTH_DIR`:
+Serve your deployment's queries from an entry file. When you enable OAuth for `/mcp`,
+[restrict `/rpc` to trusted callers](../../docs/architecture/reads/access.md#rpc-access-at-the-deployment).
 
 ```ts
 // serve-api.ts

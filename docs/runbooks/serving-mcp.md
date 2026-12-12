@@ -1,188 +1,102 @@
 # Serving MCP
 
-Serve the API's MCP endpoint, `/mcp`, to the owner's MCP clients over the internet, then add and
-revoke clients. The API serves `/mcp` only behind its own OAuth server, described in
-[MCP read access](../architecture/reads/access.md#mcp-read-access). Before you start, run a deployment with
-the steps in [Deploying pepys](./deploying.md). The API's typed query route, `/rpc`, takes no token,
-so keep it off the internet.
-
-These placeholders appear in the steps:
-
-- `<public_host>`: the host name that clients reach the API at.
-- `<public_origin>`: `https://<public_host>`.
-- `<api_entry>`: the deployment's API entry file, from
-  [1. Write the deployment](./deploying.md#1-write-the-deployment).
-
-A grant is one client's access from one approved sign-in. Each grant holds the client's tokens, and
-revoking it ends them.
+Put MCP on a public HTTPS route to connect the owner's clients.
+Keep the API listener private because anyone who can reach it can query `/rpc`. Have the owner
+available when you enroll a passkey, connect an interactive client, or recover access. Before you
+set up public MCP access, follow [Deploying pepys](./deploying.md#4-start-the-processes).
 
 ## 1. Route the public paths
 
-Put a proxy that ends TLS in front of the API, such as a Cloudflare tunnel. Forward only the paths
-below to the API's port. Set the proxy to answer 404 to every other path, `/rpc/*` included.
+```mermaid
+flowchart LR
+    Browser[Owner's browser] --> Login[Proxy login for the owner] --> API[Private API listener]
+    Client[MCP client] --> Direct[Proxy routes for clients] --> API
+```
 
-| Path                                        | Caller              |
-| ------------------------------------------- | ------------------- |
-| `/oauth2/authorize`                         | the owner's browser |
-| `/login`                                    | the owner's browser |
-| `/enroll`                                   | the owner's browser |
-| `/consent`                                  | the owner's browser |
-| `/error`                                    | the owner's browser |
-| `/mcp`                                      | an MCP client       |
-| `/`, `POST` only                            | an MCP client       |
-| `/oauth2/token`                             | an MCP client       |
-| `/oauth2/revoke`                            | an MCP client       |
-| `/.well-known/oauth-authorization-server`   | an MCP client       |
-| `/.well-known/oauth-protected-resource`     | an MCP client       |
-| `/.well-known/oauth-protected-resource/mcp` | an MCP client       |
+Keep the listener private and forward only the paths below because `/rpc` accepts queries without
+credentials. Keep the client routes free of browser login so clients can discover the OAuth server
+and exchange tokens.
 
-`POST /` is a second address of `/mcp`, for a client set up with the bare origin.
+1. Configure the TLS proxy to route requests to the private API listener as follows.
+   - Require the owner's proxy login on `/oauth2/authorize`, `/login`, `/enroll`, `/consent` and
+     `/error`.
+   - Forward the machine paths in `@zgeoff/mcp-auth`'s `DEFAULT_PATHS` directly. Allow only POST
+     on the root path.
+   - Return `404` on every other path, including `/rpc` and its subpaths.
 
-1. Put the browser paths behind a login that admits only the owner, such as Cloudflare Access.
-2. Send the MCP client paths straight to the API. An MCP client can't pass a browser login.
-3. Keep each request's `Host` unchanged. When the proxy can't, list the `Host` values it sends in
-   `PEPYS_API_ALLOWED_HOSTS`, in the next section.
+## 2. Start the API and check the proxy
 
-## 2. Set the API's settings
+If you replace the OAuth database, the owner must enroll again and reconnect interactive clients.
 
-Serve each public route from one API process. The API keeps the tokens it issued in the
-`mcp-auth.db` in its `PEPYS_AUTH_DIR`, so a serving process with another `PEPYS_AUTH_DIR` refuses
-them. You can run an admin command beside that process, because the command shares its
-`mcp-auth.db`.
-
-1. Set these variables for the API, in addition to the ones in
-   [4. Start the processes](./deploying.md#4-start-the-processes):
-   - `PEPYS_API_PUBLIC_URL`: `<public_origin>`, with no path. For a local run, an `http://` origin
-     with a loopback host also works.
-   - `PEPYS_AUTH_DIR`: a folder on a disk that lasts across restarts. The API keeps `mcp-auth.db`,
-     the OAuth server's database, there, so the grants outlast a restart. Mount the folder in the
-     API's container only, because the file holds every grant and client.
-   - `PEPYS_API_HOST`: an address the proxy reaches, such as `0.0.0.0`.
-2. When the proxy rewrites `Host`, set `PEPYS_API_ALLOWED_HOSTS` to the values it sends, split by
-   commas.
-3. To let agents sign in with no person present, set `PEPYS_API_SERVICE_TOKENS_FILE` to the path of
-   a service-token file, which you write in [Add a service client](#add-a-service-client).
-4. To see the real client address in the API's security log, set `PEPYS_API_TRUST_FORWARDED_FROM` to
-   the proxy's IP addresses, split by commas. The API writes one `pepys security` line to stderr for
-   each sign-in and each refused token. With the variable set, the API marks the client address that
-   the proxy forwards `trusted`, and otherwise `unverified`.
-5. Start the API.
-
-   Expect: the API logs
-   `api listening on http://<host>:<port>, serving /mcp at <public_origin>/mcp`, where `<host>` and
-   `<port>` are the address it binds.
-
-With `PEPYS_API_PUBLIC_URL` set, the API prints the reason and exits 1 at start in these cases:
-
-- `PEPYS_API_PUBLIC_URL` is not a URL, carries a path, a query or credentials, or uses `http://`
-  with a host that is not loopback.
-- `PEPYS_AUTH_DIR` is unset.
-- `PEPYS_API_PUBLIC_URL` uses `http://` and `PEPYS_API_HOST` is not a loopback address.
-- The file at `PEPYS_API_SERVICE_TOKENS_FILE` is missing, fails to parse, holds a static token or
-  names another resource.
+1. Give the API a persistent, private auth directory before you start it. Exclude the directory
+   from backups under the [OAuth database decision](../decisions/0028-no-backup-of-auth-db.md).
+   Run admin commands from the deployment's API entry against that same directory. Run
+   `--help` to see how to use the commands. Expect admin listings to match the live database.
+2. Set the API's public URL to the proxy's HTTPS origin. Preserve the public `Host` at the proxy.
+   If the proxy rewrites `Host`, allow the upstream value in the
+   [API config](../../packages/api/src/config/). Start the API. Expect its startup log to show
+   the public MCP URL.
+3. Check the proxy from outside the private network. Expect a proxy login on `/enroll`, OAuth
+   metadata without a proxy login, the API's `401` on an unauthenticated MCP POST, and the proxy's
+   `404` on RPC. Close the public route if an RPC request reaches the API.
 
 ## 3. Add a client
 
-Run each admin command in the API's container, as `bun <api_entry> <command>`, with the same
-`PEPYS_AUTH_DIR` as the API. The command runs while the API keeps serving, and then exits. An
-unknown command prints the usage of every command and exits 2.
+Keep enrollment tokens out of logs and have the owner ready before you mint a token. Anyone who
+gets the token and can reach the enrollment page can use it.
 
-1. Run `bun <api_entry> passkeys`.
+1. If the owner needs a passkey, run `passkeys enroll`. Have the owner open `/enroll` on the public
+   origin, enter the token and create a passkey. Expect the passkey listing to show it. If the token
+   expires, mint another with `passkeys enroll`.
+2. Register the callback URI the client listens on with `clients add`. If you configured a fixed
+   port in the client, use that port in the URI. Set up the client with the returned ID and the
+   public `/mcp` URL. Expect the client to open the owner's browser for authorization.
+3. Have the owner sign in with a passkey and approve the grant. Expect a tool call to return data.
+   If the browser cannot return to the client, check the registered callback and that the client
+   is listening before retrying sign-in.
 
-   Expect: a list of the enrolled passkeys. When it lists one, go to step 4.
+## Add or rotate a service client
 
-2. Run `bun <api_entry> passkeys enroll`.
+Put the secret in the client's credential store and put only its digest in the server file. Anyone
+who gets the plaintext secret from the logs or the server file can use it to read data.
 
-   Expect: an enrollment token, which expires soon.
+1. Mint a secret and digest with the OAuth package's `mintServiceSecret` helper. Add the digest
+   to the service-token file. If you are rotating the secret, keep both digests in the file.
+2. On first setup, configure the file path and restart the API. If the configured file is
+   invalid, the API refuses to start. Fix the logged error and retry. If the API is running with
+   that file configured, send `SIGHUP` to the API process. Expect `service tokens reloaded`.
+   If you see `service tokens kept`, fix the file and signal again.
+3. Configure the client to use its new secret. Have it obtain a fresh access token and make an
+   MCP call. Expect both to succeed. If the client cannot use the new secret during rotation,
+   restore the old secret in the client while the API still has both digests loaded.
 
-3. Right away, open `<public_origin>/enroll` in the owner's browser. Type the token, and create the
-   passkey when the browser asks.
+Any copy of the client still using the old secret will fail its next token exchange once you
+reload without the old digest.
 
-   Expect: `bun <api_entry> passkeys` lists the new passkey.
+4. Once every copy of the client uses the new secret, remove the old digest and reload.
+   Expect a fresh token exchange with the new secret to work. To end a service client's access
+   entirely, remove its entry and reload. Expect its issued tokens to fail on their next use.
 
-4. Pick a free port, `<port>`, on the machine that runs the MCP client. The client listens there for
-   the browser's redirect. The server lets the port of an `http://localhost` redirect URI vary,
-   following RFC 8252 section 8.3, and matches every other part exactly. Claude Code takes a fixed
-   port, so give it the same `<port>` in step 6.
-5. Run this command, with the client's name in place of `<name>`:
+## Recover access after passkey loss or theft
 
-   ```sh
-   bun <api_entry> clients add <name> --redirect-uri http://localhost:<port>/callback
-   ```
+Get the owner's approval before removing or resetting passkeys. Either action ends every browser
+sign-in. A reset deletes every enrolled passkey and enrollment token. Existing client grants stay
+active.
 
-   Expect: `Added <name>. Its client ID is <client_id>`.
+1. If the owner can identify the lost passkey and still has another, remove the lost passkey.
+   Expect the passkey listing to show only the remaining keys.
+2. If the owner has no usable passkey or cannot identify the missing one, run
+   `passkeys enroll --reset`. Expect a replacement enrollment token. If the reset succeeds and
+   you lose the token, run `passkeys enroll` to mint another. Have the owner use the token at
+   `/enroll` on the public origin. Expect the passkey listing to show the replacement.
 
-6. Add the MCP server to the client. For Claude Code, run this command, with a name for the server
-   in place of `<server_name>`:
+If you revoke a grant, the client loses access until the owner approves a new grant.
 
-   ```sh
-   claude mcp add --transport http --client-id <client_id> --callback-port <port> <server_name> <public_origin>/mcp
-   ```
+3. Review the grants with the owner. Revoke every grant the owner cannot account for, or every
+   grant if the owner cannot tell which to keep. Expect revoked tokens to fail on their next use.
 
-   Give no client secret. The server issues none, because each client that `clients add` adds is a
-   public client in the OAuth sense.
+## Recover access after OAuth database loss
 
-7. Start the client, and let it connect. In Claude Code, run `/mcp`, and pick the server to sign in.
-
-   Expect: the client opens the owner's browser on `/oauth2/authorize`. After the passkey sign-in
-   and the consent, the client lists the API's tools, and a tool call returns rows.
-
-## Add a service client
-
-A service client signs in with an ID and a secret, and gets only the `read` scope.
-
-1. From the pepys repo root, mint a secret and its digest:
-
-   ```sh
-   bun -e "const minted = (await import('@zgeoff/mcp-auth')).mintServiceSecret(); console.log(JSON.stringify(minted))"
-   ```
-
-   Expect: one JSON object with `secret` and `digest`. The command prints the secret, so run it in a
-   terminal that nothing records. Put the secret in the client's password store right away, and keep
-   it out of the service-token file and every log.
-
-2. Add the client to the service-token file, with a name for it in place of `<name>` and the digest
-   alone:
-
-   ```json
-   {
-     "resource": "<public_origin>/mcp",
-     "clients": { "<name>": { "scopes": ["read"], "secretDigests": ["<digest>"] } }
-   }
-   ```
-
-   To rotate a secret, add the new digest beside the old one, move the client to the new secret,
-   then remove the old digest.
-
-3. Send SIGHUP to the API process. In a container where the API is process 1, run `kill -HUP 1` in
-   the container.
-
-   Expect: the API logs `service tokens reloaded from <file>: clients <count>`. When it logs
-   `service tokens kept`, fix the reason it gives, and send SIGHUP again.
-
-4. Point the agent's MCP client at `<public_origin>/mcp` with the `client_credentials` grant,
-   `client_secret_basic`, the client ID `service:<name>` and the secret.
-
-## Revoke access
-
-- To end a service client's access, remove its entry from the service-token file, then send SIGHUP
-  as in step 3 of [Add a service client](#add-a-service-client). Its tokens fail on their next
-  request. When it is the last client, leave `"clients": {}` in the file.
-- To end one grant:
-  1. Run `bun <api_entry> grants`. Expect: each grant, with its ID, its client, its scopes and when
-     it was last used.
-  2. Run `bun <api_entry> grants --revoke=<grant_id>`. Expect: `Revoked grant <grant_id>`, and the
-     grant's tokens fail on their next request.
-- To end every grant of a client and remove the client:
-  1. Run `bun <api_entry> clients`. Expect: each client, with its ID and its name.
-  2. Run `bun <api_entry> clients remove <name>`. Expect: the count of grants it revoked, and the
-     client's tokens fail on their next request. When two clients have names that read the same, the
-     command removes neither and lists their IDs. Run
-     `bun <api_entry> clients remove --id <client_id>` with the ID of the one to remove.
-- To replace a lost or stolen passkey:
-  1. Run `bun <api_entry> passkeys enroll --reset`. Expect: a new enrollment token. The command
-     deletes every passkey, and keeps every grant.
-  2. Enroll the new passkey with step 3 of [Add a client](#3-add-a-client).
-  3. Run `bun <api_entry> grants`. `grants` shows no time a grant was made, so revoke every grant
-     that the owner can't account for. When in doubt, revoke every grant, and connect each client
-     again, as in step 7 of [Add a client](#3-add-a-client).
+1. Start the API with a fresh persistent auth directory. Expect the admin listings to be empty.
+2. Follow [Add a client](#3-add-a-client) to enroll the owner and register each affected interactive
+   client again. Expect each client to get a new grant.

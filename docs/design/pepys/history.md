@@ -3,11 +3,11 @@
 - **Status:** not built.
 
 pepys answers questions about the past from the same facts it keeps for the present. A transition
-table records how each field of each entity changed, and marks each step as exact or observed. The
-fact index holds every fact for an entity, so any past state of that entity can be rebuilt by
-replaying its facts up to a time. A daily compaction job copies the facts into Parquet files in the
-lake bucket, which gives a copy of the log that does not depend on s2-lite and a place for heavy
-analytics.
+table records how each field of each entity changed, and marks each step as exact or observed. To
+rebuild an entity's past state, replay its facts up to the requested time from a scope consumer's
+fact index. The index covers only the streams the consumer subscribes to. A daily compaction job
+copies the facts into Parquet files in the lake bucket, which gives a copy of the log that does not
+depend on s2-lite and a place for heavy analytics.
 
 ## Transitions
 
@@ -24,13 +24,15 @@ transition is dropped. A query such as "time in review" is exact where webhooks 
 a range where a webhook was lost.
 
 Backfill arrives after the live events it predates, so order in the log is not order in time. A
-scope-mode consumer, with the entity as its scope, reads the entity's facts from the fact index
-sorted by source time and rebuilds its transitions on each change. A late fact marks the entity
-dirty, and its history recomputes.
+[scope consumer](../../architecture/store/projections.md#scope-replacement) rebuilds transitions
+once per batch for each entity ID in the batch that matches its scope kind. It reads that entity's
+facts from its own index in timestamp order. A late fact marks the entity dirty, and its history
+recomputes.
 
 ## Past states
 
-A past state of one entity is a replay of that entity's facts from the fact index up to a time. Most
+To rebuild an entity's state at a given time, replay its indexed facts up to that time from the
+store of a scope consumer that subscribes to every stream with facts for that entity ID. Most
 "what did this look like on that day" questions need nothing more.
 
 ## The lake
