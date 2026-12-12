@@ -24,4 +24,4 @@ stream. Use one separate stream for all poller cursors and another for all manua
 | One stream per entity                                    | Consumers would have to discover and follow another stream for every new entity.                    |
 | Resume each poller from the last record of a fact stream | One poller can write to several streams. A backfill and a live poller can write to the same stream. |
 
-See **Fact log** in the docs index.
+See [Fact log](../architecture/facts/fact-log.md).

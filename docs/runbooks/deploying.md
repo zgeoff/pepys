@@ -19,8 +19,9 @@ build your own images. See the
 If you move the build folder, you can change the compiled bytes and trigger a replay from the first
 fact without changing the consumer code.
 
-1. Use the build tools pinned in [CI](../../.github/workflows/main.yml). Build into the same
-   absolute folder on every deploy.
+1. Use the versions of Zig and wasm-tools pinned in [CI](../../.github/workflows/main.yml). Put
+   both on `PATH` or set `PEPYS_ZIG_BIN` and `PEPYS_WASM_TOOLS_BIN`. Build into the same absolute
+   folder on every deploy.
 
    ```sh
    bunx pepys build <deployment-file> --out <build-folder>
@@ -32,7 +33,7 @@ fact without changing the consumer code.
 
 Use a Linux x64 machine with glibc 2.35 or later. Wait until you can download both host files from
 the release that matches the installed packages. If the release job failed to attach them, follow
-[The release has no host](./releasing.md#the-release-has-no-host) and use a complete release for
+[Recover an incomplete release](./releasing.md#recover-an-incomplete-release) and use a complete release for
 both packages and host.
 
 1. Download `pepys-host-linux-x64` and `SHA256SUMS` from the
@@ -51,9 +52,11 @@ because two ingest processes can accept the same delivery or miss each other's r
 
 1. Start the object store, then start s2-lite against its bucket. Keep the bucket across restarts so
    you can replay the fact log.
-2. Point ingest and the host at the same S2 endpoint and basin. Set `PEPYS_CONSUMERS` to the build's
-   `consumers.json`. Give the host and API the same persistent `PEPYS_STORE_DIR` on one machine so
-   the API reads the store the host writes.
+2. Set `PEPYS_S2_ENDPOINT`, `PEPYS_S2_BASIN`, and `PEPYS_S2_ACCESS_TOKEN` for ingest and the host.
+   Set the plug-ins' required variables. For GitHub, set `PEPYS_GITHUB_WEBHOOK_SECRET`,
+   `PEPYS_GITHUB_APP_ID`, and `PEPYS_GITHUB_APP_PRIVATE_KEY`. Set `PEPYS_CONSUMERS` to the build's
+   `consumers.json` for the separate host. Give the host and API the same persistent
+   `PEPYS_STORE_DIR` on one machine.
 3. Keep the API listener private. If you need public MCP access, follow
    [Serving MCP](./serving-mcp.md) and have the owner approve interactive grants. Expose only ingest
    routes that the plug-ins declare public. See [deployment access](../architecture/reads/access.md)
@@ -70,10 +73,10 @@ because two ingest processes can accept the same delivery or miss each other's r
 
 ### Start the processes separately
 
-1. Start your ingest entry file. Wait for ingest to listen before starting the host, because ingest
-   creates the fact streams.
-2. Run `"$PEPYS_HOST_BIN" run --up`. Check that the initial publish succeeds before starting your
-   API entry file. Confirm that queries can read the published consumers.
+1. Run `bun <ingest-entry-file>`. Wait for ingest to listen before starting the host.
+2. Run `"$PEPYS_HOST_BIN" run --up`. Wait for the host to report `swapped` or
+   `no swap, the version is current` for each consumer.
+3. Run `bun <api-entry-file>`. Confirm that queries can read the published consumers.
 
 ## Deploy a change
 

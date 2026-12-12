@@ -2,22 +2,7 @@
 
 Ingest appends the owner's facts to streams in s2-lite so consumers can replay them. Use the fact ID
 to identify a fact and the offset to find where the log stored a copy. Ingest guards each append
-with the stream's tail, so a retry and a late original attempt cannot both write at that offset. If
-ingest loses the acknowledgment, it checks the IDs at the intended offsets before moving the run to
-a different tail.
-
-```mermaid
-flowchart TD
-    append["Append at the expected tail"] -->|Acknowledged| stored["Run stored"]
-    append -->|Outcome unknown| read["Read the intended offsets"]
-    append -->|Tail mismatch with an unresolved attempt| read
-    append -->|Tail mismatch with no unresolved attempt| refresh["Read the current tail"]
-    read -->|Full ID sequence matches| stored
-    read -->|No records or read throws| append
-    read -->|Unknown stream| refused["Stop retrying"]
-    read -->|Records found without a full match| refresh
-    refresh --> append
-```
+with the stream's tail, so a retry and a late original attempt cannot both write at that offset.
 
 A stream is an ordered sequence of records, normally for one fact family. A fact family is a group
 of facts a source declares together. An offset is a zero-based sequence number within that stream.
@@ -57,17 +42,9 @@ can leave earlier writes in place.
 
 ## Lost acknowledgments
 
-Keep append retries in ingest. If the append outcome is unknown and the read returns no records or
-throws, keep the expected tail because the original append can still succeed. Stop retrying if the
-read reports an unknown stream. If the original append succeeds before the retry, ingest gets a tail
-mismatch and checks the original offsets.
+If an append's outcome is unknown, ingest checks the full ordered ID sequence at the intended
+offsets. Ingest keeps the same guarded tail while the first attempt can still succeed.
 
-Compare the full ordered ID sequence starting at the expected tail. Keep reading after a short read
-until you have enough IDs to compare the whole run or reach the end of the stream. If you find
-records without a full match, read a fresh tail and retry the whole run. Even a matching prefix at
-the stream's end blocks the original append.
-
-Ingest stops retrying after a permanent append refusal, such as an unknown stream or a permission
-error. If ingest runs out of attempts before it can confirm the write, it returns `not-stored`. For
-a push, the retry response asks the sender to repeat the same delivery, which can append copies of
-facts already stored.
+If ingest cannot confirm storage before it runs out of attempts, it returns `not-stored`. For a
+push, the sender can repeat the delivery, which can append duplicate facts.
+If the log permanently refuses any part of a push, ingest returns HTTP 500 instead.

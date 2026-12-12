@@ -9,10 +9,14 @@ written, and a way for people and agents to assert and retract links. For exampl
 request to the issue it closes, an email to the review it announces, or a fix to the earlier pull
 request that wrote the lines it changes.
 
-## Link tables
+```mermaid
+flowchart LR
+    Facts[Source facts] --> Extract[Link extractors] --> Combine[Shared link view]
+    Client[Person or agent] --> API[Manual write] --> Manual[Manual facts] --> Combine
+    Combine --> Walk[Neighbourhood query]
+```
 
-Use the client recorded in the manual fact as the link's origin so you can tell an agent's
-assertions apart from the owner's.
+## Link tables
 
 Extend the existing
 [`link_effective` view](../../architecture/reads/entities-and-links.md#shared-views-and-traversal),
@@ -79,8 +83,55 @@ link from the effective view if the reference resolves to the wrong kind.
 
 ## Manual and agent links
 
-People and agents assert and retract links through the
-[API](https://github.com/zgeoff/pepys/blob/030102b/docs/design/pepys/api.md#the-core-catalog), which
-writes both to the manual fact stream. Retracting a link removes it for every origin. When an agent
-asserts a link, include the agent's origin, a confidence value and the required evidence. Record the
-client that wrote each manual fact so you can retract all of one agent's links together.
+The API writes assertions, retractions and label corrections to `facts.manual`.
+
+```ts
+// API writes; manual consumers read these payloads.
+type ManualClient = { id: ClientID; name: string; grantID: GrantID };
+type LinkKey = { type: LinkType; from: EntityID; to: EntityID };
+type ManualLinkFact =
+  | { type: 'link.asserted'; payload: LinkKey & { client: ManualClient; confidence: number; evidence: string } }
+  | { type: 'link.retracted'; payload: LinkKey & { client: ManualClient } };
+```
+
+- Derive each manual fact ID from the verified client ID and the caller's request ID.
+- Take the client record from the verified credential and use it as the manual link's origin.
+- Return HTTP 422 for an assertion with no evidence or a link with an invalid endpoint kind.
+- Attribute each label correction to its client so the owner can exclude that client's corrections.
+
+## Write access
+
+- Grant `read` for queries and [change streams](./change-feed.md#serving-the-protocol).
+- Require an OAuth grant with `write` for link assertions, retractions and label corrections.
+- When the caller lacks a scope, return HTTP 403 with `insufficient_scope` and the missing scope.
+- Have the owner approve `write` for each client.
+
+## Private listeners
+
+The [listener decision](../../decisions/0026-credentials-bound-to-listeners.md) defines which
+credentials each listener accepts. See [current access](../../architecture/reads/access.md) for
+the API's single listener.
+
+| Listener | Routes | Reach |
+| -------- | ------ | ----- |
+| Public | MCP and OAuth | HTTPS tunnel |
+| Tailnet | `/rpc/*` | NodePort on the tailnet |
+| Cluster | `/rpc/*`, `/mcp`, `GET /healthz` | ClusterIP |
+
+```ts
+// API reads this JSON file from PEPYS_API_CALLERS_FILE.
+type CallersFile = {
+  version: 1;
+  callers: Record<string, {
+    listeners: ('tailnet' | 'cluster')[];
+    scopes: 'read'[];
+    credentials: { id: string; sha256: string }[];
+  }>;
+};
+```
+
+- Return 404 for paths the listener does not serve and 401 for a credential of the wrong listener.
+- Restrict tailnet callers to `PEPYS_API_TAILNET_SOURCES`. Reject tailnet addresses on the cluster port.
+- Use `externalTrafficPolicy: Local` on the tailnet NodePort to preserve the client address.
+- Give each private caller its own token and store only its digest in the callers file.
+- Reload the file on directory changes and every 30 seconds. Keep the last valid file on failure.

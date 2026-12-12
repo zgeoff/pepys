@@ -8,8 +8,7 @@ threads, issue comments and issues. It has no consumer for them, so the `get_ent
 view for each of the six kinds. Write a parent link once the consumer has the parent ID. Give the
 pull request consumer a repository link and a merge commit alias.
 
-Read
-[the GitHub plug-in](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/plug-ins/github.md)
+Read [the GitHub plug-in](../../packages/source-github/src/github-plugin.ts)
 for the fact families and the pull request consumer. Read
 [the host](../architecture/store/projections.md#projections) for fact mode, scope mode, what a
 consumer can read and how link checks work. Read
@@ -17,9 +16,6 @@ consumer can read and how link checks work. Read
 views, aliases, links and hub link types.
 
 ## Shape
-
-Each box is an entity kind. Each arrow is a link type, and points from a row to its parent. The
-consumer of the row's kind writes the link.
 
 ```mermaid
 flowchart LR
@@ -115,9 +111,8 @@ export const inRepository = defineLinkType({
 | `comment_on`    | `github:issue_comment`                | `github:issue`, `github:pull_request` | false |
 | `in_repository` | `github:issue`, `github:pull_request` | `github:repo`                         | true  |
 
-Declare `in_repository` as a
-[hub link type](../architecture/reads/entities-and-links.md#link-evidence) because one repository
-has thousands of pull requests. Set `includeHubs` to make `neighbourhood` follow hub links.
+Declare `in_repository` as a [hub link type](../architecture/reads/entities-and-links.md#link-evidence)
+because a repository can have thousands of pull requests.
 
 - Leave `includeHubs` unset to skip `in_repository` links, even with `in_repository` in `linkTypes`.
   A walk from a pull request then never reaches its repository.
@@ -128,10 +123,7 @@ has thousands of pull requests. Set `includeHubs` to make `neighbourhood` follow
 ### The tables
 
 Use `id` as the primary key in every entity table, `entityID` for every ID column and `timestamp`
-for every time column. Make each column non-null unless marked nullable. A fact's payload is the
-webhook delivery, which can include other objects, such as the pull request in a review delivery.
-Store only the fact's own object in the `payload` column. For a review row, store the `review`
-object.
+for every time column. Make each column non-null unless marked nullable. Store only the fact's own object in `payload`, such as the `review` object from a review delivery.
 
 ```text
 github_repository             index: none
@@ -218,7 +210,7 @@ github_issue_comment_parent   primary key: repository_id, number
 
 For each kind with aliases below, add an alias table to its consumer. Name the alias table by adding
 `_alias` to the entity table name. Read
-[Aliases](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/queries/entities-and-links.md#aliases)
+[Aliases](../architecture/reads/entities-and-links.md#entity-views)
 for the table columns and the rule for writing alias rows.
 
 | Kind           | Aliases                                                                                |
@@ -235,9 +227,7 @@ for the table columns and the rule for writing alias rows.
 
 ### Which fact wins
 
-Keep one row per object and prefer the fact with the later time, as the `github_pull_request`
-consumer does. The fact whose row the consumer keeps wins, and the other fact loses. For the thread
-consumer, follow [Review threads](#review-threads).
+Keep one row per object. For threads, follow [Review threads](#review-threads).
 
 - A fact's time is its `at`, for every kind but a review. Ingest takes `at` from the object's update
   time when present, with repository creation time as the fallback for repository facts and pull
@@ -295,10 +285,7 @@ each update, read only the incoming fact and the stored thread row.
 - Set `is_resolved`, `resolution_at` and `resolution_fact` only from thread facts. Use the thread
   fact with the latest `at`. If times match, use the larger fact ID.
 - `updated_at` is the latest `at` of every fact of the thread.
-- When the merged row differs from the stored row, the consumer returns the row and the `thread_on`
-  link, with the row's `evidence` as the link's evidence. Otherwise it returns an empty answer.
-- Order facts only by `at` and fact ID so that two facts with equal times produce the same row in
-  either arrival order.
+- Return the row and the `thread_on` link with its evidence only when the row changes.
 
 ### Issue comments and their parent
 
@@ -333,40 +320,26 @@ Keep one row in `github_issue_comment_parent` per pull request number in each re
   `repository_id`.
 - When a fact wins for a merged pull request with a `merge_commit_sha`, write the SHA as an alias
   using the rule in
-  [Aliases](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/queries/entities-and-links.md#aliases).
+  [Aliases](../architecture/reads/entities-and-links.md#entity-views).
 - Change the pull request consumer's entry file to give it a new version. `pepys up` replays
   `facts.github.pull_request` into a separate database, then replaces the consumer's current link.
   See [Versions](../architecture/store/consumer-versions.md#replay-and-publication).
 
 ## Decisions
 
-- **Use one consumer per kind.** When one kind's entry file changes, the host replays only that
-  kind's streams.
-- **Read the comment stream in the thread consumer.** The thread stream has only `resolved` and
-  `unresolved` facts, so a thread that nobody resolved has no fact there.
-- **Skip aliases for threads.** A thread has no URL of its own. Use one of its comments' URLs for
-  the thread row's `url` and keep the alias on that comment.
-- **Look up pull requests in the issue comment consumer's parent table.** A fact-mode consumer reads
-  only its own tables and only by key. Use a repository ID and pull request number as the key
-  because both stay the same when someone renames the repository.
-- **Keep each waiting comment in the parent row until the consumer reads a fact for its pull
-  request.** The consumer can then find every waiting comment with one read by key.
-- **The pull request consumer writes `in_repository`.** Only the pull request consumer builds the
-  pull request row, which holds the repository ID.
-- **Use `in_repository` only to link issues and pull requests to their repository.** To reach the
-  repository from any other kind, go through its issue or pull request.
-- **Keep a deleted row's links.** A deleted comment still belongs to its pull request.
-  `neighbourhood` reports the deleted end as unresolved.
-- **The review consumer orders facts by `pull_request.updated_at`, and keeps `dismissed`.** A
-  review's `submitted_at` can be absent and stays the same across updates that include it.
+- Use one consumer per kind so a change to its entry file replays only its streams.
+- Read the comment stream for threads that nobody resolved.
+- Keep comment URLs as aliases on comments. A review thread has no URL of its own.
+- Key the issue comment parent table by repository ID and pull request number so renames preserve it.
+- Use `in_repository` only for issues and pull requests. Other kinds reach the repository through them.
 
 ## Tests
 
 Run the consumers in memory with
-[the test store](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/consumers/plug-ins-and-build.md#the-test-store).
+[the test store](../../packages/testing/README.md).
 Use `applyInBothOrders` to apply a list of facts in order and in reverse. The helper sets `isSame`
 when both runs produce the same rows and links. See
-[Writing an entry file](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/consumers/plug-ins-and-build.md#writing-an-entry-file).
+[Writing an entry file](../../packages/source-github/src/consumers/github-pull-request.consumer.ts).
 
 | Test                 | Where                                           | Asserts                                                                                 |
 | -------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -381,25 +354,14 @@ when both runs produce the same rows and links. See
 - Write separate unit tests for a new object, a losing fact, a deletion, each alias and the link.
   Also write separate unit tests for a reply's thread ID, a review fact that leaves the pull request
   row alone, an issue comment that waits and a pull request fact that links the waiting comments.
-- Only the e2e journey checks that `neighbourhood` joins the `link` tables of several consumer files
-  and that scriptc compiles each entry file. The test store runs without compiled modules and uses
-  one shared `link` table.
 - The e2e setup waits for each entry in `e2eReadConsumers` to reach the end of its listed stream.
   Add each consumer of this design to that list, once for each stream the consumer reads.
 
 ## Stages
 
-Follow these steps in each stage and leave `main` working after each one.
-
-- Register the stage's consumers with the plug-in and document the kinds they build in the
-  [GitHub package README](../../packages/source-github/README.md).
-- Run `bun run schema:generate` to write
-  [the glue](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/consumers/plug-ins-and-build.md#the-glue)
-  for the stage's consumers.
-- Refresh the "accepts the stub deployment" case by following
-  [The consumers.json case file](../../.claude/skills/project-testing/SKILL.md#the-consumersjson-case-file).
-  The stub deployment includes the GitHub plug-in, so its `consumers.json` changes for each consumer
-  added to the plug-in.
+At each stage, register and document the consumers, run `bun run schema:generate` for
+[the glue](../../packages/cli/README.md#features), and refresh
+[the stub deployment case](../../.claude/skills/project-testing/SKILL.md#the-consumersjson-case-file).
 
 1. The `in_repository` link type, the pull request consumer's link and merge commit alias, and
    `github_repository`.
@@ -429,11 +391,8 @@ Follow these steps in each stage and leave `main` working after each one.
 
 ## Open questions
 
-- **Does a stored reply ever answer another reply?** In `facts.github.review_comment`, count the
-  replies whose `in_reply_to_id` points to a comment that also has an `in_reply_to_id`. GitHub's API
-  creates a reply only on a thread's first comment. Until the count is known, treat `in_reply_to_id`
-  as the ID of the first comment, following [Review threads](#review-threads).
-- **Does a dismissal change `pull_request.updated_at`?** For each stored review that has both facts,
-  compare `pull_request.updated_at` in the `submitted` and `dismissed` facts. When the times match
-  and the `submitted` fact comes later in the stream, the `submitted` fact wins. Until the
-  comparison is done, rely on the rule that the consumer never changes a stored `dismissed` state.
+- **Builder:** Count replies whose `in_reply_to_id` points to another reply in
+  `facts.github.review_comment`. Until then, treat it as the first comment's ID.
+- **Builder:** Compare `pull_request.updated_at` across stored `submitted` and `dismissed` facts.
+  On a tie the stream-order rule selects the later fact, while the dismissal rule preserves a
+  stored `dismissed` state.

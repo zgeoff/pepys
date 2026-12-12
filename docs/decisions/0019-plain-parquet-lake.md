@@ -6,7 +6,7 @@
 
 ## Decision
 
-Keep a copy of every fact in the lake as plain Parquet. Use the lake to recover facts without
+Copy new facts daily to plain Parquet in the lake, by stream and day. Use the lake to recover facts without
 s2-lite and to run heavy analytics. Use the store for "as of" queries.
 
 ## Why

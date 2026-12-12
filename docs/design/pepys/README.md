@@ -20,3 +20,5 @@ stays pure.
 - [Search](./search.md): LEAF-IR embeddings, full-text search and hybrid ranking.
 - [Change feed](./change-feed.md): the change log and the Durable Streams read protocol.
 - [History](./history.md): transitions, the fact index, and the Parquet lake.
+- [Write access and private listeners](./links.md#write-access).
+- [Snapshots and restore](./history.md#snapshots-and-restore).

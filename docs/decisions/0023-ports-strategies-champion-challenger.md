@@ -13,9 +13,13 @@
   each implementation a version hash.
 - Record the champion for each consumer and enrichment job. Compare challengers with the champion on
   the same input and score them against owner-labelled data where available. Serve only the
-  champion's output until promotion. For consumers, replay every fact the champion processed. For
-  enrichment, allow sampling by buckets of hashed scope IDs.
-- Use the deployment's promotion gate to decide, without a prompt, whether the evaluation report
+  champion's output until promotion.
+- For consumer previews, replay through the champion's offsets and report a row diff. Deploy
+  consumers without an approval gate.
+- Score ranking changes against the expected results of the owner's golden queries. Promote them
+  through a deployment change.
+- For enrichment, allow sampling by buckets of hashed scope IDs. Use the deployment's promotion
+  gate to decide, without a prompt, whether the evaluation report
   warrants promotion. The default gate refuses promotion if the score is below the threshold and
   promotes when no threshold is set. The owner can lower or remove the threshold without changing
   the version hash or rerunning model calls. The owner can supply a gate for each deployment.

@@ -45,9 +45,9 @@ PEPYS_S2_ENDPOINT=http://127.0.0.1:8090 PEPYS_S2_BASIN=pepys bun serve-ingest.ts
 - **[Sender routes](../../docs/architecture/reads/access.md#sender-proof-at-ingest):** use a worker
   machine's identity token in place of the shared secret. The route checks the token through
   `@impz/client/identity`.
-- **No listener needed:** call `createIngest` to get one `handleRequest` function for the routes,
+- **No listener needed:** call [`createIngest`](./src/serve/serve-ingest.ts) to get one `handleRequest` function for the routes,
   along with `runPull` and `resyncMarks`.
-- **Fact log and blob stores:** use S2 or memory for the fact log. The package has separate blob
+- **[Fact log and blob stores](./src/index.ts):** use S2 or memory for the fact log. The package has separate blob
   store adapters for Garage and local folders. Ingest rejects batches with blobs.
 
 ## Documentation
@@ -55,3 +55,5 @@ PEPYS_S2_ENDPOINT=http://127.0.0.1:8090 PEPYS_S2_BASIN=pepys bun serve-ingest.ts
 Read [Sender proof](../../docs/architecture/reads/access.md#sender-proof-at-ingest) for the delivery
 checks, and [the fact log](../../docs/architecture/facts/fact-log.md) for the streams ingest appends
 to.
+
+[pepys docs](../../docs/README.md)

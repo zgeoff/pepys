@@ -43,3 +43,5 @@ const around = await api.neighbourhood({ id: 'github:pull_request:9001' });
 
 See [Entities and links](../../docs/architecture/reads/entities-and-links.md) for how the core
 queries read entities and walk links.
+
+[pepys docs](../../docs/README.md)

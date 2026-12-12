@@ -1,6 +1,7 @@
 # 0010: The API queries with Kysely through its own Turso dialect
 
 - Date: 2026-10-22
+- Updated: 2026-11-12
 - Decided by: the owner
 - Status: decided
 

@@ -7,10 +7,13 @@
 Clients read the change feed to learn which rows changed. The host writes each change log entry in
 the consumer file in the same transaction as the batch it describes. The API serves each change log
 over the read side of the Durable Streams protocol. A dashboard can keep a live local copy of a
-table through TanStack DB, and an agent can tail "waiting on me" over plain HTTP. The host rebuilds
-every row exactly during replay. The change log can differ from the live run's log because replay
-can group facts into different batches. Start a new stream generation each time the host rebuilds a
-file with `pepys up` or a restore so readers never read two histories of one file.
+table through TanStack DB, and an agent can tail changes over HTTP. Start a new stream generation
+on each swap or restore because replay can group facts into different batches.
+
+```mermaid
+flowchart LR
+    Commit[Host commits a batch] --> Log[Consumer change log] --> API[Durable Streams read API] --> Client
+```
 
 ## The change log
 
@@ -32,18 +35,29 @@ in the State Protocol.
 
 Start with the [host's batch writer](../../../crates/host/src/batch.rs) and the
 [API's change log reader](../../../packages/api/src/store-reader/read-change-operations.ts) to build
-the Durable Streams read API. Implement catch-up reads from an offset (`-1` for the start and `now`
-for the tail), long polling and server-sent events. Return the next offset and whether the reader
-has reached the tail in each response. When a stream is closed, mark it as closed in each response.
-Omit stream creation, append and producer headers from the production API because clients only read.
+the Durable Streams read API.
+
+```ts
+// Change feed API
+type StreamGeneration = { consumer: string; generation: number };
+type FeedResponse = {
+  messages: StateProtocolMessage[];
+  nextOffset: string;
+  upToDate: boolean;
+  closed: boolean;
+};
+```
+
+- Serve catch-up reads from `-1` for the start or `now` for the tail, plus long polling and SSE.
+- Serve only reads in production.
+- Wake live readers over a local socket after each commit.
+- Check the token before each live batch. On expiry or revocation, close the stream.
 
 Require the API to pass the Durable Streams repository's server read conformance tests to check
 compatibility with TypeScript clients and TanStack DB. Mount the write path only in the conformance
 test app because each read test creates and fills its own stream with PUT and POST. In the
 [conformance spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/durable-streams-conformance/README.md)
 the read tests ran against a minimal server built this way.
-
-Live readers wait for the host to signal them over a local socket after each commit.
 
 ## Generations
 
@@ -54,9 +68,9 @@ generation number because a restore keeps the
 change log with a snapshot. Write a snapshot-start message, log every row as an insert and write a
 snapshot-end message. Close the old generation's stream. New readers and readers that see the close
 ask the API for the current generation and read it from the start. A full snapshot costs little
-because the tables are small. Readers never need a diff across versions.
+because the tables are small. See [Snapshots and restore](./history.md#snapshots-and-restore).
 
 ## Retention
 
-The host trims change log rows older than the latest snapshot. A reader that falls behind the
-trimmed range gets the protocol's gone response and restarts from the snapshot.
+- Trim change log rows older than the latest snapshot.
+- When a reader falls behind retention, return the protocol's gone response so it can restart.

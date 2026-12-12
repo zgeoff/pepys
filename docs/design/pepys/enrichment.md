@@ -9,13 +9,6 @@ the stored result and skips the outside call. Leave writes to the store to consu
 each result from its fact into their files. Keep enrichment's fact-ID lookup file and blobs outside
 the store.
 
-## The write-back pattern
-
-A projection must produce the same rows on every replay. Keep outside calls out of projections
-because a model can answer differently on each call. Git also needs a mirror, and each model call
-costs money. Have enrichment make the call once and write the answer as a fact for a consumer to
-project. The answer is permanent in that fact. A new job version writes its answer as a new fact.
-
 ```mermaid
 flowchart LR
   feed[change feed] --> trigger[trigger rule]
@@ -26,10 +19,29 @@ flowchart LR
   run --> fact[write the fact]
 ```
 
-Hash the job, the job version and the input hash to get the job's fact ID. Set the fact's `at` to
-the input fact's source time and put the job's output in the payload. Before running a job, look up
-its fact ID in enrichment's own Turso file so a restart, a replay or a second trigger never repeats
-the work on the same input.
+## The write-back pattern
+
+A projection must produce the same rows on every replay. Keep outside calls out of projections
+because a model can answer differently on each call. Git also needs a mirror, and each model call
+costs money. Have enrichment make the call once and write the answer as a fact for a consumer to
+project. The answer is permanent in that fact. A new job version writes its answer as a new fact.
+
+```ts
+// Enrichment scheduler passes a job and version to the runner.
+type Job = { name: string; trigger: TriggerRule };
+type JobVersion = {
+  hash: string;
+  modelHash?: string;
+  promptHash?: string;
+  grammarHash?: string;
+  buckets: number[]; // outside the version hash
+  threshold?: number; // outside the version hash
+};
+```
+
+- Derive the result fact ID from the job name, version hash, and input hash.
+- Skip a job when enrichment's Turso file holds its result fact ID.
+- Write the job output as the fact payload and use the input fact's source time for `at`.
 
 ## Jobs
 

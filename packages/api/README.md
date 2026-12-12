@@ -59,7 +59,7 @@ const pullRequest = await api.get_entity({ id: 'github:pull_request:9001' });
   `DeploymentClient` to type a client that calls core and plug-in queries at `/rpc`.
 - **[MCP tools](../../docs/architecture/reads/access.md):** Set `PEPYS_API_PUBLIC_URL` and
   `PEPYS_AUTH_DIR` to serve the same queries at `/mcp` behind the API's own OAuth server.
-- **Admin commands:** Run `passkeys`, `clients` and `grants` from the same entry file to manage the
+- **[Admin commands](../../docs/runbooks/serving-mcp.md#3-add-a-client):** Run `passkeys`, `clients` and `grants` from the same entry file to manage the
   OAuth server.
 - **A single binary:** compile the entry with `bun build --compile`. Import `@pepys/api` before any
   other package that loads the MCP SDK, or the binary exits at start with
@@ -69,3 +69,5 @@ const pullRequest = await api.get_entity({ id: 'github:pull_request:9001' });
 
 Read about [the API's queries](../../docs/architecture/overview.md#query-answers-and-access) and
 [how callers sign in to `/mcp`](../../docs/architecture/reads/access.md#mcp-read-access).
+
+[pepys docs](../../docs/README.md)

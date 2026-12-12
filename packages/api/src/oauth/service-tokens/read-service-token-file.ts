@@ -23,8 +23,7 @@ export async function readServiceTokenFile(
   return parsePepysServiceTokenFile(text);
 }
 
-// The package's parser, plus two departures the oauth-server doc explains: a file of no clients
-// parses, so removing the last client revokes it, and a client with a static token is refused.
+// The upstream parser requires a client. Accept an empty file so the owner can revoke the last client.
 function parsePepysServiceTokenFile(text: string): ParsedServiceTokenFile<GrantScope> {
   const parsed = parseServiceTokenFile(text, {
     prefix: SERVICE_TOKEN_PREFIX,

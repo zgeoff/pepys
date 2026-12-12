@@ -11,6 +11,21 @@ pepys uses to find candidates for link judgement.
 Read the [store reader](../../../packages/api/src/store-reader/create-store-reader.ts) to see how
 the API queries consumer tables.
 
+```mermaid
+flowchart LR
+    Query[Search text] --> FTS[Full-text search] --> Merge[Rank fusion]
+    Query --> Embed[Embed search text] --> Nearest[Vector search] --> Merge
+    Merge --> Results[Ranked entities]
+```
+
+```ts
+const results = await search({ text: 'upload retry' }); // ranked by relevance
+
+// API search query
+type SearchInput = { text: string };
+type SearchResult = { entityID: EntityID }[];
+```
+
 ## Embeddings
 
 pepys embeds text locally because LEAF-IR runs on the CPU. LEAF-IR is a small retrieval model built
@@ -34,8 +49,7 @@ Full-text search can miss paraphrases, and vector search can miss exact identifi
 fusion includes matches from both searches. It uses only each result's rank, so pepys can merge the
 rankings without calibrating scores between the two engines. pepys sets the fusion constant k to 60.
 
-To test the ranking, run a query with expected results. The test passes when the expected entities
-appear first, in the expected order.
+- Each golden query returns the expected entities first, in the expected order.
 
 ## Link candidates
 

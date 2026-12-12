@@ -61,10 +61,8 @@ its OAuth database, separate from the fact log.
 ## Query answers and access
 
 When you pass a pull request ID to `get_entity`, the API finds the owning consumer by entity kind
-and reads its current store. If the store has no published version, the API returns
-`SERVICE_UNAVAILABLE`. You can't tell whether a delivery failed from a missing row because the
-current store can lag behind ingest. When you follow links in a query, you can read from different
-replay positions because consumers advance independently. See
+and reads its current store. A row can be missing while the store catches up with ingest. When you
+follow links, you can read from different replay positions because consumers advance independently. See
 [Entities and links](reads/entities-and-links.md) for cross-source links and
 [Query snapshots](reads/query-snapshots.md) for which data stays fixed during a read and what
 happens when a store is missing.

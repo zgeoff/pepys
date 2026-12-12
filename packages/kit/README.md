@@ -156,6 +156,8 @@ const sent = await send([{ type: 'shelf.book.shelved', event: 'e-1', entity, at,
 `pepys build` writes each consumer's glue with `@pepys/kit/generators`, so a plug-in never imports
 `generateBoundaryGlue`, `generateSqliteSchema` or `toPascalCase` itself.
 
+[Plug-in and consumer example](../cli/e2e/fixtures/logbook-plugin/src/).
+
 ## Features
 
 - **Plug-ins:** declare what a plug-in brings, and `pepys build` writes the glue.

@@ -30,16 +30,14 @@ Complete these steps before merging the change that makes the package public.
 When you merge the release pull request, you start publishing the release to npm and GitHub. npm
 never accepts replacement files for a published version.
 
-1. With the owner's approval, merge the change to `main`. A passing
-   [Main push run](../../.github/workflows/main.yml) opens or updates the release pull request. The
-   workflow merges that pull request once its checks pass. If it stays open, check the job log and
-   fix failing checks on `main`. If you need a manual merge, wait for green checks and get the
-   owner's approval for that pull request.
+1. If the release pull request stays open, check the
+   [Main push run](../../.github/workflows/main.yml) and fix failing checks on `main`. If you need
+   a manual merge, wait for green checks and get the owner's approval.
 
 2. Find the push run for the release merge. Verify that the tag points at the merge commit. CI
    publishes only files from the tagged commit. Check npm for every public package at that version
    and GitHub for `pepys-host-linux-x64` and `SHA256SUMS`. If anything is missing, follow
-   [The release has no host](#the-release-has-no-host).
+   [Recover an incomplete release](#recover-an-incomplete-release).
 
 3. Set up the [outside deployment prerequisites](../../AGENTS.md#commands). Run the check with the
    same version for the npm packages and the host.
@@ -51,7 +49,7 @@ never accepts replacement files for a published version.
    Recommend the release for deployment only if the check exits with code `0`. If the check finds a
    defect in the published files, fix it on `main` and release the next version.
 
-## The release has no host
+## Recover an incomplete release
 
 If npm is missing packages or GitHub is missing either host file, use the push run for the release
 merge to find the cause.

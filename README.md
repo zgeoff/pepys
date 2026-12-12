@@ -100,6 +100,9 @@ expect(await store.query(shelfTitleQuery, { id: 'shelf:book:atlas' })).toStrictE
 - [`@pepys/ingest`](./packages/ingest/README.md) receives facts and writes the log.
 - [`@pepys/source-github`](./packages/source-github/README.md) and
   [`@pepys/source-telemetry`](./packages/source-telemetry/README.md) are the plug-ins.
+- [`@pepys/contract`](./packages/contract/README.md)
+- [`@pepys/schema`](./packages/schema/README.md)
+- [`@pepys/kysely-turso`](./packages/kysely-turso/README.md)
 
 ## Documentation
 

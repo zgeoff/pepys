@@ -2,8 +2,7 @@
 
 To publish a different consumer version, the host catches it up in a separate database. Readers keep
 using the published database during catch-up. The host publishes one consumer per swap by replacing
-its current link. A store reader call that resolved the old link keeps using that path while later
-calls can open the replacement.
+its current link.
 
 ```mermaid
 flowchart LR
@@ -23,12 +22,8 @@ See [projections](./projections.md) for what the host commits with each batch an
 
 ## Version identity
 
-`pepys build` hashes the compiled WebAssembly bytes. It then serializes the module digest, the
-manifest and the pins together as JSON and hashes that JSON with SHA-256. The pins are a map of
-names to hashes that `pepys build` leaves empty. When serializing the JSON, `pepys build` sorts
-object keys and keeps array order. If you change a declared index or link type, you can get a
-different version with the same module bytes. A plug-in setting can change the version through the
-compiled bytes. The host updates the database's rows and offsets under the same version hash.
+A manifest change can give you a new consumer version even when the compiled module stays the
+same. The host updates rows and offsets under the same version hash.
 
 The host uses the build's version hash as a name and verifies the module bytes against the module
 digest. The host refuses the build if it loads a different saved record under that name. The host
@@ -67,8 +62,5 @@ uses the observed tails to limit replay.
 
 ## Readers across a swap
 
-Resolve the current link before attaching a database and keep the resolved path for the store reader
-call. When the store reader sees a different path for a consumer, it retires the old read-only
-handle. It closes that handle during call cleanup once no calls hold it. Keep the old database
-available across the swap so calls that already resolved its path can still open it and the host can
-catch it up again on rollback.
+Keep the old database available for [active reads](../reads/query-snapshots.md#version-selection-and-transaction)
+and rollback.

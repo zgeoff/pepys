@@ -11,11 +11,8 @@ In v1, pepys keeps facts from boxxy, GitHub and coding-agent telemetry and build
 structural links. boxxy can query the cost of a piece of work, and agents can follow a pull request
 to the work behind it. pepys serves read-only queries through typed oRPC v2 routes and MCP tools.
 
-Only MCP and the OAuth endpoints, including sign-in, are public. Use a credential for every query.
-Public MCP accepts access tokens from the API's own OAuth server. Private oRPC uses service tokens
-bound to the caller's tailnet or cluster listener. See
-[listener credentials](./0026-credentials-bound-to-listeners.md) and
-[public routing](./0027-rpc-stays-off-the-public-route.md).
+In v1, MCP requires an access token from the API's OAuth server. Private networks control access
+to credential-free `/rpc`. See [public routing](./0027-rpc-stays-off-the-public-route.md).
 
 - Deployment owners declare plug-ins for sources, consumers, link types and queries. The core works
   with any source and never imports one. The boxxy maintainers own their plug-in. boxxy submits
@@ -32,7 +29,8 @@ bound to the caller's tailnet or cluster listener. See
   and take bucket backups.
 - In v1, leave out Gmail, enrichment, compaction, search, link extraction, manual and agent links,
   entity history, champion and challenger, the lake, snapshot and restore features, and the change
-  feed. Build the rest of the auth design before adding personal sources such as mail.
+  feed. Build the rest of the [auth design](../design/pepys/links.md#write-access) before adding personal
+  sources such as mail.
 
 ## Why
 
@@ -52,7 +50,6 @@ bound to the caller's tailnet or cluster listener. See
 | Include the “waiting on me” query in pepys | The deployment owner defines this cross-source query. The query needs link extraction and the owner's identity.                                                   |
 | Include Gmail                              | Readers can answer the v1 questions with boxxy, GitHub and telemetry.                                                                                             |
 | Keep MCP private and skip API tokens       | The owner's agents need access outside the private network. Anyone making a public request must use a credential.                                                 |
-| Rely on private networks alone for oRPC    | Network policy cannot stop a process on a cluster node from reaching the API.                                                                                     |
 | Include the rest of the auth design        | Agents start without tokens on fresh machines. Per-agent access needs the owner to sign in or a token broker. Agents can read the v1 data under the chosen rules. |
 | Include the change feed                    | v1 readers query pepys on demand.                                                                                                                                 |
 | Store cost only per model request          | Some agents report an estimate per turn. We would have to invent costs for their individual requests.                                                             |
