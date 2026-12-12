@@ -45,6 +45,6 @@ can leave earlier writes in place.
 If an append's outcome is unknown, ingest checks the full ordered ID sequence at the intended
 offsets. Ingest keeps the same guarded tail while the first attempt can still succeed.
 
-If ingest cannot confirm storage before it runs out of attempts, it returns `not-stored`. For a
-push, the sender can repeat the delivery, which can append duplicate facts.
-If the log permanently refuses any part of a push, ingest returns HTTP 500 instead.
+If ingest runs out of attempts to confirm storage, it returns `not-stored`. If a sender repeats a
+push after that response, ingest can append duplicate facts.
+If the log permanently refuses any part of a push, ingest returns HTTP 500.

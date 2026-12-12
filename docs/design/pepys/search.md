@@ -43,7 +43,7 @@ fact. A consumer projects the vectors into a Turso table.
 ## Hybrid ranking
 
 - Combine both rankings with reciprocal rank fusion and set `k = 60`.
-- Each golden query returns the expected entities first, in the expected order.
+- Return the expected entities first and in the expected order for each golden query.
 
 ## Link candidates
 

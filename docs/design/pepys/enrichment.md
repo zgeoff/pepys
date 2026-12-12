@@ -23,10 +23,10 @@ flowchart LR
 
 Start with the [job definition](../../../packages/enrichment/src/jobs/job-definition.ts).
 
-A projection must produce the same rows on every replay. Keep outside calls out of projections
-because a model can answer differently on each call. Git also needs a mirror, and each model call
-costs money. Have enrichment make the call once and write the answer as a fact for a consumer to
-project. The answer is permanent in that fact. A new job version writes its answer as a new fact.
+Produce the same rows on every replay. Keep outside calls out of projections because model
+answers can vary by call. Git needs a mirror, and each model call costs money. Make the call once in
+enrichment and record the result as a permanent fact for the consumer to project. Write each new
+job version's result as a new fact.
 
 ```ts
 // Extend the current JobVersion. Keep scoreThreshold and buckets outside the version hash.
@@ -62,9 +62,10 @@ type ScheduledJobVersion = JobVersion & {
 
 ### Mail text
 
-- Parse each MIME message with `postal-mime`. If the parser returns no text, convert the message's HTML with `html-to-text`.
+- Parse each MIME message with `postal-mime`. If the parser returns no text, convert the message's
+  HTML with `html-to-text`.
 - Write plain text as a blob and a fact for later mail jobs.
-- If the message still has no text, write a fact to flag it and skip its later mail jobs.
+- If the message still has no text, record that in a fact and skip later mail jobs for that message.
 
 The
 [MIME spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/mime-parsers/README.md)
@@ -77,8 +78,8 @@ candidate pairs. Jev returns one of the caller's choices with a calibrated proba
 candidate pair in code and send it to Jev only for judgement.
 
 - Send all candidate pairs for an input in one call. For each pair, ask Jev to choose related, unrelated or unclear.
-- Write a `relates_to` link for a related pair.
-- For an unclear pair, keep only the judgement row.
+- When Jev marks a pair as related, write a `relates_to` link.
+- When Jev marks a pair as unclear, keep only the judgement row.
 - In a preview, count a manual link on a judged pair as agreement and a retraction as disagreement.
 
 Jev receives extracted email text, including text from third-party senders. TypeSafe, which runs
@@ -104,7 +105,8 @@ measured.
 - Create a new job version when its prompt, label set or trigger rules change.
 - Keep version files in `@pepys/deployment` and their schema in `@pepys/enrichment`.
 - Project facts from the champion version only. Keep facts from other versions for comparison.
-- Run `pepys preview enrich <job>` to try the challenger on its sample buckets. Report which labels change and how often the challenger agrees with label correction facts.
+- Run `pepys preview enrich <job>` to test the challenger on its sample buckets. Report which
+  labels change and how often the challenger agrees with label correction facts.
 - When the promotion gate accepts the challenger, run `pepys up enrich <job>` to process the remaining scopes before promoting the challenger.
 
 See the [champion and challenger decision](../../decisions/0023-ports-strategies-champion-challenger.md).

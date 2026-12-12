@@ -15,7 +15,8 @@ See [how to restrict RPC access](../architecture/reads/access.md#rpc-access-at-t
 ## Why
 
 - The owner needs public MCP access when running agents on devices or in places outside the tailnet.
-- The owner runs scripts that call `/rpc` from a PC on the owner's Tailscale network (the tailnet). The owner can serve `/rpc`
+- The owner calls `/rpc` from scripts on a PC connected to their Tailscale network (the tailnet).
+  The owner can serve `/rpc`
   without a public route or its own TLS because Tailscale encrypts traffic and authenticates each
   device.
 

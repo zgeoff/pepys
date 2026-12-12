@@ -41,11 +41,12 @@ type FeedResponse = {
 };
 ```
 
-- Serve catch-up reads from `-1` for the first retained snapshot or `now` for the tail, plus long polling and SSE.
+- Serve catch-up reads from the first retained snapshot at `-1` or from the tail at `now`.
+  Support long polling and SSE.
 - Serve only reads in production.
 - Wake live readers over a local socket after each commit.
 - Check the token before each live batch. On expiry or revocation, close the stream.
-- Mount `PUT` and `POST` in the test app. Require the Durable Streams server read conformance tests to pass.
+- Mount `PUT` and `POST` in the test app and pass the Durable Streams server read conformance tests.
   See the [conformance spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/durable-streams-conformance/README.md).
 
 ## Generations
@@ -56,9 +57,11 @@ Keep the generation number separate from the
 - Open the first generation on publication. Increment its number on every swap, rollback or restore.
 - Write snapshot-start, one insert per row from the same committed state and snapshot-end.
 - After snapshot-end, make the new generation current and close the old stream.
-- On the first read or when the stream closes, the client asks the API for the current generation and reads it from the start.
+- On the first read or when the stream closes, have the client ask the API for the current
+  generation and read it from the start.
 
 ## Retention
 
 - Trim change log rows older than the latest snapshot.
-- When a reader's offset has been trimmed, return the protocol's gone response. The reader restarts at `-1`.
+- If the reader requests an offset that the host trimmed, return the protocol's gone response.
+  The reader restarts at `-1`.

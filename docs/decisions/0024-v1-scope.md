@@ -11,8 +11,8 @@ In v1, pepys keeps facts from boxxy, GitHub and coding-agent telemetry and build
 structural links. boxxy can query the cost of a piece of work, and agents can follow a pull request
 to the work behind it. pepys serves read-only queries through typed oRPC v2 routes and MCP tools.
 
-In v1, MCP requires an access token from the API's OAuth server. Private networks control access
-to credential-free `/rpc`. See [public routing](./0027-rpc-stays-off-the-public-route.md).
+In v1, require an access token from the API's OAuth server for MCP. Serve `/rpc` only on private
+networks and accept requests without a credential. See [public routing](./0027-rpc-stays-off-the-public-route.md).
 
 - Deployment owners declare plug-ins for sources, consumers, link types and queries. The core works
   with any source and never imports one. The boxxy maintainers own their plug-in. boxxy submits

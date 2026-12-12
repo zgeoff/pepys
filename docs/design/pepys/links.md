@@ -19,7 +19,7 @@ flowchart LR
 ## Link tables
 
 - For a retracted link, exclude every origin's assertion from the [`link_effective` view](../../architecture/reads/entities-and-links.md#shared-views-and-traversal).
-- Read `link_effective` with a confidence threshold set by each query.
+- Set a confidence threshold in each query that reads `link_effective`.
 - Accept a global ID or the original reference as a target. Resolve references through the [entity alias tables](../../architecture/reads/entities-and-links.md#entity-views).
 
 ## Two shapes of link
@@ -31,7 +31,7 @@ flowchart LR
 
 ## Structural links
 
-The neighbourhood walk follows links, so each entity consumer must write its structural links.
+Write structural links in each entity consumer so the neighbourhood query can follow them.
 
 - Link reviews to pull requests, comments to threads and Gmail messages to threads.
 - Keep each relationship in the entity table as well.
@@ -45,7 +45,8 @@ The neighbourhood walk follows links, so each entity consumer must write its str
 | changed lines | blame results for merged pull requests                       | `changes_lines_from` links to earlier pull requests           |
 | manual        | `link.asserted` and `link.retracted` facts                   | links people and agents assert, and retractions               |
 
-- Match GitHub URLs, full references, closing keywords and commit SHAs. Match short references only in GitHub text, using its repository.
+- Match GitHub URLs, full references, closing keywords and commit SHAs. Match short references only
+  in GitHub text and resolve them against the repository that text came from.
 - Read the notification target and reason from the email headers.
 - Write a full-confidence `notifies` link to the target.
 - In "waiting on me", show each review request once with the reason from the email.
@@ -85,9 +86,9 @@ type ManualLinkFact =
 
 ## Private listeners
 
-The [listener decision](../../decisions/0026-credentials-bound-to-listeners.md) defines which
-credentials each listener accepts. See [current access](../../architecture/reads/access.md) for
-the API's single listener.
+Follow the credential rules for each listener in the
+[listener decision](../../decisions/0026-credentials-bound-to-listeners.md). For the API's current
+single listener, see [API access](../../architecture/reads/access.md).
 
 | Listener | Routes | Reach |
 | -------- | ------ | ----- |
@@ -121,7 +122,8 @@ type CallersFile = {
 - Match private bearer tokens by SHA-256 digest and store only the digest in the callers file.
 - Require a caller name that matches `^[a-z][a-z0-9-]{0,31}$`.
 - Require at least one listener and at least one `read` scope per caller. Reject repeated listeners.
-- Require each credential ID to be nonempty and unique within its caller. Require each digest to have 64 lowercase hex digits and be globally unique.
+- Require a nonempty credential ID that is unique within its caller. Require each digest to be
+  globally unique and contain 64 lowercase hex digits.
 - Accept an empty caller map or credential list. Reject unknown fields.
 - Exit 1 if `PEPYS_API_CALLERS_FILE` is unset, unreadable or invalid. Keep digests out of errors.
 - Reload the file on directory changes and every 30 seconds. Keep the last valid file on failure.

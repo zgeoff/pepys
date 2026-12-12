@@ -40,7 +40,8 @@ type Transition = {
 | observed | two observations that differ      | a range between the two observations |
 
 - When an event and observations describe the same change, keep the event transition.
-- Report an exact duration when both ends come from events. Report a range otherwise.
+- Report an exact duration when both endpoints come from events. If either endpoint comes from
+  observations, report a range.
 
 - Rebuild each affected entity's transitions once per batch when its kind matches the
   [consumer's scope](../../architecture/store/projections.md#scope-replacement).
@@ -48,7 +49,8 @@ type Transition = {
 
 ## Past states
 
-- To rebuild an entity's past state, replay its facts through the requested time from a consumer that indexes every stream with facts for that entity.
+- To rebuild an entity's past state, use a consumer that indexes every stream with facts for the
+  entity. Replay those facts through the requested time.
 
 ## The lake
 
@@ -61,7 +63,8 @@ type LakeCheckpoint = { nextSeqNum: number };
 
 - Copy new facts daily, starting at each stream's recorded offset.
 - Before copying, remove files that start at or after that offset to avoid duplicates after a crash.
-- Rebuild from facts before each stream's recorded offset. Fail if any facts before that offset are missing.
+- Rebuild from the facts before each stream's recorded offset. If any of those facts are missing,
+  fail the rebuild.
 - With s2-lite stopped, run `pepys rebuild <consumer>` to read the lake through the fact log port and write to a fresh directory.
 
 Use DuckDB for heavy analytics on the lake. Add DuckLake only if the owner queries the lake often.
@@ -78,5 +81,5 @@ type StoreSnapshot = { consumer: string; version: string; database: Uint8Array }
 ```
 
 - On the snapshot schedule, checkpoint each current store and copy it to the snapshots bucket.
-- Restore its file and replay only facts after its committed offsets.
+- Restore the snapshot file and replay only the facts after its committed offsets.
 - Start a new [change feed generation](./change-feed.md#generations) on restore.

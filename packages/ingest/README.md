@@ -49,8 +49,9 @@ PEPYS_S2_ENDPOINT=http://127.0.0.1:8090 PEPYS_S2_BASIN=pepys bun serve-ingest.ts
   along with `runPull` and `resyncMarks`.
 - **[Fact log and blob stores](./src/index.ts):** use [S2](./e2e/runtime-fact-log-s2.test.ts) or
   [memory](../testing/src/fact-log/apply-fact-log.test.ts) for the [fact log](../../docs/architecture/facts/fact-log.md).
-  The package has separate blob store adapters for [Garage](./e2e/runtime-blob-store-garage.test.ts)
-  and [local folders](./src/blob-store/local-folder/create-local-folder-blob-store.test.ts). Ingest rejects batches with blobs.
+  Use the separate blob store adapters for [Garage](./e2e/runtime-blob-store-garage.test.ts) and
+  [local folders](./src/blob-store/local-folder/create-local-folder-blob-store.test.ts). Ingest
+  rejects batches with blobs.
 
 ## Documentation
 

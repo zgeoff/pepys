@@ -123,7 +123,8 @@ because a repository can have thousands of pull requests.
 ### The tables
 
 Use `id` as the primary key in every entity table, `entityID` for every ID column and `timestamp`
-for every time column. Make each column non-null unless marked nullable. Store only the fact's own object in `payload`, such as the `review` object from a review delivery.
+for every time column. Make each column non-null unless marked nullable. In `payload`, store only
+the fact's object, such as the `review` object from a review delivery.
 
 ```text
 github_repository             index: none
@@ -330,7 +331,8 @@ Keep one row in `github_issue_comment_parent` per pull request number in each re
 - Use one consumer per kind so a change to its entry file replays only its streams.
 - Read the comment stream for threads that nobody resolved.
 - Keep comment URLs as aliases on comments. A review thread has no URL of its own.
-- Key the issue comment parent table by repository ID and pull request number so renames preserve it.
+- Key the issue comment parent table by repository ID and pull request number so the keys stay
+  valid when someone renames the repository.
 - Use `in_repository` only for issues and pull requests. Other kinds reach the repository through them.
 
 ## Tests
@@ -391,8 +393,8 @@ At each stage, register and document the consumers, run `bun run schema:generate
 
 ## Open questions
 
-- **Builder:** Count replies whose `in_reply_to_id` points to another reply in
-  `facts.github.review_comment`. Until then, treat it as the first comment's ID.
+- **Builder:** In `facts.github.review_comment`, count replies whose `in_reply_to_id` points to
+  another reply. Until then, treat `in_reply_to_id` as the first comment's ID.
 - **Builder:** Compare `pull_request.updated_at` across stored `submitted` and `dismissed` facts.
-  On a tie the stream-order rule selects the later fact, while the dismissal rule preserves a
-  stored `dismissed` state.
+  On a tie, select the later fact by stream order and preserve any stored `dismissed` state under
+  the dismissal rule.

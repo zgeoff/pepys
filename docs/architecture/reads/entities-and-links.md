@@ -37,8 +37,9 @@ consumer's table.
 `get_entity` uses the kind in the ID to find the owning view. It reads the summary from the
 consumer's `entity` view and the full row from the owning table. Keep names that can change in
 aliases so a rename can leave the ID and its links intact. The GitHub pull request consumer uses
-GitHub's numeric ID and can keep old URL and shorthand aliases across a repository rename. Declare `<table>_alias` with a text primary key `alias`, an `entity_id`, and an `updated_at`
-timestamp. Trim whitespace, lowercase the alias, and remove one trailing slash before writing it.
+GitHub's numeric ID and can keep old URL and shorthand aliases across a repository rename. Declare
+`<table>_alias` with `alias` as the text primary key, an `entity_id`, and an `updated_at` timestamp.
+Before writing an alias, trim whitespace, lowercase the alias, and remove one trailing slash.
 `get_entity` searches aliases when the input does not parse as an entity ID. See
 [Missing consumers](./query-snapshots.md#missing-consumers) for lookup failures.
 

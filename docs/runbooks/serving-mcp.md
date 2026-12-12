@@ -47,9 +47,10 @@ the token and can reach the enrollment page can use it.
 1. If the owner needs a passkey, run `passkeys enroll`. Have the owner open `/enroll` on the public
    origin, enter the token and create a passkey. Expect the passkey listing to show it. If the token
    expires, mint another with `passkeys enroll`.
-2. Register the callback URI the client listens on with
-   `bun <api-entry-file> clients add <name> --redirect-uri <uri>`. Include the fixed port if the
-   client uses one. Set up the client with the returned ID and the public `/mcp` URL. Expect the client to open the owner's browser for authorization.
+2. Run `bun <api-entry-file> clients add <name> --redirect-uri <uri>` with the callback URI the
+   client listens on. If the client uses a fixed port, include it in the URI. Configure the client
+   with the returned ID and the public `/mcp` URL. Expect the client to open the owner's browser
+   for authorization.
 3. Have the owner sign in with a passkey and approve the grant. Expect a tool call to return data.
    If the browser cannot return to the client, check the registered callback and confirm that the
    client is listening before you retry sign-in.
@@ -74,12 +75,13 @@ who gets the plaintext secret from the logs or the server file can use it to rea
    }
    ```
 
-2. On first setup, set `PEPYS_API_SERVICE_TOKENS_FILE` and restart the API. To reload a configured
-   file, send `SIGHUP`. Expect `service tokens reloaded`. If startup fails or you see
-   `service tokens kept`, fix the logged error and retry.
+2. On first setup, set `PEPYS_API_SERVICE_TOKENS_FILE` and restart the API. To reload the configured
+   file, send `SIGHUP` to the API process. Expect `service tokens reloaded`. If the API fails to
+   start or logs `service tokens kept`, fix the logged error and retry.
 3. Configure the client to exchange its secret at `/oauth2/token` with client ID `service:<name>`,
    grant `client_credentials`, and auth method `client_secret_basic`. Make an MCP call with the
-   access token. Expect both to succeed. If the client cannot use the new secret during rotation,
+   access token. Check that both requests succeed.
+   If the client cannot use the new secret during rotation,
    restore the old secret in the client while the API still has both digests loaded.
 
 If you reload without the old digest, any copy of the client still using the old secret will fail
