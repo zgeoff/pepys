@@ -15,9 +15,8 @@ interface DeliveryOptions {
   target?: string | undefined;
 }
 
-// The statement that ties pull requests to releases and deploys. The rules it holds are in the
-// "The delivery query" section of docs/architecture/plug-ins/github.md. Run it with `.execute(db)`,
-// and turn its rows into deliveries with the parse function below.
+// This statement ties pull requests to releases and deploys. Run it with `.execute(db)` and turn
+// its rows into deliveries with the parse function below.
 export function selectPullRequestDelivery(options: DeliveryOptions): RawBuilder<unknown> {
   return sql`select
     pull_request.id as "pullRequest",

@@ -1,25 +1,28 @@
 # 0001: Object storage holds all durable state
 
 - Date: 2026-10-22
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-Every durable byte of pepys lives in one S3-compatible store, Garage, on the owner's k3s server. The
-log, blobs, the lake, consumer modules and store snapshots each get a bucket. Every other component
-holds only caches and projections that rebuild from the buckets.
+pepys stores all durable state in one S3-compatible object store, Garage, on the owner's k3s server.
+Every other component keeps only caches and projections that pepys can rebuild from Garage.
 
-## Rejected alternatives
-
-| Option                            | Why not                                                     |
-| --------------------------------- | ----------------------------------------------------------- |
-| a folder on one disk              | a failed disk loses everything, with no path to more copies |
-| SeaweedFS                         | a larger system than one person's machines need             |
-| an object store written for pepys | Garage exists and runs on k3s                               |
-| a hosted object store             | the owner keeps pepys on infrastructure they run            |
+See [which stores each pepys process uses](../architecture/overview.md#processes-and-stores).
 
 ## Why
 
-One durable place makes recovery one step: restore the buckets, start the binaries, replay. Garage
-is written in Rust, built for small clusters on ordinary hardware, and grows from one node to three
-without a migration.
+- When recovering pepys, the owner restores durable state from a single store.
+- The owner chose Garage because its developers built it in Rust for small clusters on ordinary
+  hardware. In October 2026, the owner could expand Garage from one node to three without migrating
+  data.
+
+## Rejected alternatives
+
+| Option                                | Why not                                                                        |
+| ------------------------------------- | ------------------------------------------------------------------------------ |
+| A single copy in a folder on one disk | The owner could not add copies and would lose all data if the disk failed.     |
+| SeaweedFS                             | The owner needs a smaller system than SeaweedFS for a personal deployment.     |
+| An object store written for pepys     | The owner could deploy Garage on k3s in October 2026 without building a store. |
+| A hosted object store                 | The owner wants to run pepys on infrastructure they operate.                   |

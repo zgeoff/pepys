@@ -2,31 +2,27 @@
 
 - Date: 2026-10-22
 - Updated: 2026-11-12
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-The API is one Bun process running Elysia v2, oRPC v2 for typed routes, and an MCP server over the
-MCP spec's streamable HTTP transport. MCP and sign-in are public, and the oRPC routes stay on the
-owner's Tailscale network, the tailnet, as [0027](./0027-rpc-stays-off-the-public-route.md) sets
-out. [0025](./0025-own-oauth-server-with-passkey.md) and
-[0026](./0026-credentials-bound-to-listeners.md) set how the API checks its callers.
-
-## Rejected alternatives
-
-| Option                      | Why not                                                              |
-| --------------------------- | -------------------------------------------------------------------- |
-| hand-written REST routes    | the owner wants a typed API layer in every project                   |
-| Elysia v1                   | the owner adopts new major versions early                            |
-| the API on the tailnet only | the owner's agents reach MCP from devices and places off the tailnet |
+Run the API in one Bun process with Elysia v2 and oRPC v2. Define each query as one oRPC procedure.
+Expose each procedure as a typed route and an MCP tool. Serve MCP over Streamable HTTP. Let callers
+reach MCP and sign-in from the public internet. Keep
+[RPC private](./0027-rpc-stays-off-the-public-route.md). See
+[OAuth sign-in](./0025-own-oauth-server-with-passkey.md) and
+[listener credentials](./0026-credentials-bound-to-listeners.md).
 
 ## Why
 
-Each query is one oRPC procedure, and the API serves it as a typed route and as an MCP tool, and
-tests it once. The owner's scripts and agents then see the same set of queries. Only oRPC v2 has an
-MCP integration, so the API runs oRPC v2
-([oRPC and MCP](../architecture/queries/api.md#the-router)).
+- The owner's scripts and agents can use the same set of queries.
+- In October 2026, developers could use oRPC's own MCP integration only with v2.
 
-## Changes
+## Rejected alternatives
 
-- 2026-11-12: MCP and sign-in became public, and the API's auth rules moved to records 0025 to 0027.
+| Option                   | Why not                                                                           |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| Hand-written REST routes | The owner wants a typed API layer in every project.                               |
+| Elysia v1                | The owner adopts new major versions early.                                        |
+| A tailnet-only API       | The owner's agents need to reach MCP from devices and places outside the tailnet. |

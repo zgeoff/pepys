@@ -1,49 +1,43 @@
 # 0026: Each credential works only on the listeners it is bound to
 
 - Date: 2026-11-12
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-The API serves its routes on three listeners, each one an address and port of its own. Each listener
-takes one kind of credential:
+For every API query, present a credential that the listener accepts. Use separate public, tailnet
+and cluster listeners, each with its own address and port. Each listener accepts only the credential
+type in the table.
 
-| Listener | Caller                                                                  | Credential                                      |
-| -------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
-| public   | the owner's MCP clients, through a Cloudflare tunnel                    | an OAuth access token from the API's own server |
-| tailnet  | a script on the owner's PC, over the owner's Tailscale network          | a service token                                 |
-| cluster  | other pods in the k3s cluster that runs pepys, such as the boxxy server | a service token                                 |
+| Listener | Caller                              | Credential                                      |
+| -------- | ----------------------------------- | ----------------------------------------------- |
+| Public   | The owner's MCP clients             | An access token from the API's own OAuth server |
+| Tailnet  | Scripts on the owner's PC           | A service token                                 |
+| Cluster  | Pods in the cluster that runs pepys | A service token                                 |
 
-A service token is a long random string that one caller holds. The API reads the tokens' SHA-256
-digests from a callers file, and the owner lists in that file the listeners each caller's tokens
-work on. The API reloads the file when it changes, without a restart.
+Give each caller that uses service tokens its own long, random tokens. For each caller, the owner
+chooses which listeners accept all of that caller's service tokens. Add a separate listener for each
+additional network route to the API. The API keeps service token digests and applies changes to
+tokens and grants without restarting.
 
-Every query on every listener needs a credential, whatever address the listener binds. The sign-in
-pages, the OAuth endpoints and the health check take none: a client calls the first two to get its
-first token, and the health check reads nothing.
+Clients can reach the sign-in pages, OAuth endpoints and health check without a query credential.
 
-## Rejected alternatives
-
-| Option                                                        | Why not                                                                                      |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| two listeners, with the tailnet route on the cluster listener | a leaked token of a pod then works from the tailnet, and a leaked token of the PC from a pod |
-| service tokens in an environment variable, read once at start | a revocation then restarts the pod, and the pod also runs the host, the store's one writer   |
-| network policies and the tailnet as the only check            | a network policy never stops a process on the cluster's node                                 |
+See [how the running API checks access](../architecture/reads/access.md).
 
 ## Why
 
-A leaked credential opens only the listener its caller uses. A leaked token of a pod opens nothing
-from the tailnet, and a leaked token of the PC opens nothing from a pod. Each caller holds its own
-tokens, so revoking one caller's token leaves every other caller working.
+- Someone with a leaked token can use it only on the listeners it was bound to. The owner can revoke
+  one caller's token while other callers keep working.
+- Pods need a cluster listener because they cannot sign in with a passkey or use the owner's PC
+  tailnet address.
+- A process on a cluster node can reach every listener, so the API checks credentials even there.
+- Clients sign in and use OAuth to get their first token. The health check reads no data.
 
-A pod can't sign in with a passkey and doesn't come from the PC's tailnet address, so pods get the
-cluster listener.
+## Rejected alternatives
 
-A credential on every query guards against a process on the cluster's node. A network policy never
-stops such a process, and it reaches every listener.
-
-## Consequences
-
-- Tests and local runs write a callers file and send a token.
-- A new caller needs its own entry in the callers file. A caller that reaches the API another way,
-  such as from a second network, needs a new listener.
+| Option                                                       | Why not                                                                                       |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Share one listener for the tailnet and the cluster.          | Someone could use a leaked pod token from the tailnet or a leaked PC token from a pod.        |
+| Read service tokens from an environment variable at startup. | To revoke a token, the owner would have to restart the pod that runs the store's only writer. |
+| Rely on network policies and the tailnet alone.              | A process on a cluster node can reach the API despite network policies.                       |

@@ -1,21 +1,26 @@
 # 0016: Hybrid search with local LEAF-IR embeddings
 
 - Date: 2026-10-22
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-pepys embeds text with LEAF-IR on the CPU and stores the vectors in Turso. Search runs Turso's
-full-text search and its vector search, and merges the rankings with reciprocal rank fusion.
-
-## Rejected alternatives
-
-| Option                  | Why not                                                         |
-| ----------------------- | --------------------------------------------------------------- |
-| full-text search alone  | misses text that says the same thing in other words             |
-| a hosted embeddings API | LEAF-IR runs locally on the CPU, and the owner has evaluated it |
+pepys uses LEAF-IR to embed text locally on the CPU and stores the vectors in Turso. It combines
+Turso's full-text and vector search rankings with reciprocal rank fusion.
 
 ## Why
 
-The two searches fail in opposite ways, so merging them keeps both strengths. Plain-text questions
-over the owner's own data, from people and agents alike, need meaning, not only matching words.
+When people and agents ask plain-text questions about the owner's data, they need exact matches and
+matches by meaning. Full-text search finds terms such as identifiers, and vector search finds
+related passages.
+
+## Rejected alternatives
+
+| Option                  | Why not                                                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Full-text search alone  | Full-text search alone misses passages that express the same meaning in different words.                               |
+| A hosted embeddings API | LEAF-IR ran locally on a development PC's CPU with synthetic email and queries ([reported November 2026][evaluation]). |
+
+[evaluation]:
+  https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/leaf-ir-bun/results.md

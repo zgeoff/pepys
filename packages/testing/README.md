@@ -24,7 +24,8 @@ Set the compiler options from the [kit's README](../kit/README.md#configuration)
 
 ## Usage
 
-Apply facts, then test a query on the rows your consumers wrote from them:
+Apply facts, then [test a query](./src/dock/dock-journey.test.ts) on the rows your consumers wrote
+from those facts.
 
 ```ts
 import { expect, test } from 'bun:test';
@@ -74,14 +75,12 @@ When the store refuses a batch, it throws `ApplyError`. Read its `failure` for t
 
 ## Features
 
-- **[Seed through the consumers](../../docs/architecture/consumers/plug-ins-and-build.md#the-test-store):**
-  a query test fails when a consumer changes the rows the query reads.
-- **[The host's rules](../../docs/architecture/consumers/plug-ins-and-build.md#the-test-store):**
-  the store repeats the host's link check and scope replace. It proves nothing about the scriptc
-  compile or the Rust host.
+- **Seed through the consumers:** a query test fails when a consumer changes the rows the query
+  reads.
+- **[The host's rules](../../docs/architecture/store/projections.md):** the store repeats the host's
+  link check and scope replace. It proves nothing about the scriptc compile or the Rust host.
 - **Core queries:** `store.reader` is a memory store reader, to test a core query.
 
 ## Documentation
 
-Read [Plug-ins and the build](../../docs/architecture/consumers/plug-ins-and-build.md) for the
-plug-in that the test store runs.
+Read the [pepys docs](../../docs/README.md).

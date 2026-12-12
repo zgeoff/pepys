@@ -1,21 +1,22 @@
 # 0019: The lake is plain Parquet
 
 - Date: 2026-10-22
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-A daily job copies every fact into Parquet files in the lake bucket, by stream and by day. The lake
-is the escape hatch for s2-lite and the place for heavy analytics through DuckDB.
-
-## Rejected alternatives
-
-| Option                                     | Why not                                                                                         |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| DuckLake from the start                    | a catalog, snapshots and schema changes that a backup copy with occasional queries does not use |
-| the lake as the source for "as of" queries | transitions and the fact index answer those from the store                                      |
+Copy new facts to plain Parquet in the lake each day. Partition by stream and day. Use the lake to
+recover facts without s2-lite and to run heavy analytics. Use the store for "as of" queries.
 
 ## Why
 
-The lake's main job is to keep the facts in a format no stream engine owns. Plain Parquet does that,
-and DuckLake can sit on top later if the lake gets queried often.
+You can use plain Parquet to
+[recover facts without relying on any stream engine](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/parquet-escape-hatch/README.md).
+
+## Rejected alternatives
+
+| Option                                     | Why not                                                                                   |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| DuckLake from the start                    | You can query the backup occasionally without a catalog, snapshots, or schema management. |
+| The lake as the source for "as of" queries | You need the store's transitions and fact index to answer those queries.                  |

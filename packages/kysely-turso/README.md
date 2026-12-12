@@ -16,7 +16,7 @@
 ## Install
 
 ```sh
-bun add @pepys/kysely-turso
+bun add @pepys/kysely-turso kysely @tursodatabase/database
 ```
 
 ## Usage
@@ -46,10 +46,9 @@ const books = await db.selectFrom('book').selectAll().execute();
 
 ## Features
 
-- **Any Turso database:** pass a function that opens a `@tursodatabase/database` database.
-- **[Used by pepys](../../docs/architecture/queries/api.md):** the pepys API and its test store read
-  through it.
+- **Any Turso database:** Pass a function that opens the database with `@tursodatabase/database`.
+- **Used by pepys:** The pepys API and its test store use this dialect to read data.
 
 ## Documentation
 
-Read [the API](../../docs/architecture/queries/api.md) for the store reader that uses this dialect.
+Find the Query snapshots page in the [pepys documentation index](../../docs/README.md).

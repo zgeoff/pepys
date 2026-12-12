@@ -1,204 +1,127 @@
 # Deploying pepys
 
-Run pepys from the published `@pepys/*` packages and the released host binary. You write a
-deployment, a TypeScript file that lists the plug-ins to run. Each plug-in brings consumers, the
-code that turns facts into tables. You build each consumer into a WebAssembly module, fetch the
-host, and start s2-lite, ingest, the host and the API. pepys publishes no image, so you build your
-own images from these steps. To see how the processes reach each other, read
-[the architecture overview](../architecture/overview.md#topology).
-
-You need:
-
-- Bun, zig 0.16.0 and wasm-tools 1.262.0, for the build;
-- an s2-lite server, the self-hosted server of the S2 stream API, and the access token it takes;
-- an object storage bucket for s2-lite's data, such as one on Garage, an S3-compatible store;
-- for the host binary, a machine with glibc 2.35 or later and `libgcc_s.so.1`; see
-  [3. Fetch the host](#3-fetch-the-host).
+For a first deploy, an upgrade, or recovery from a failed publish, run pepys from the published
+`@pepys/*` packages and the released host binary. In a TypeScript deployment file, list the plug-ins
+to run. Each plug-in includes consumers that turn facts into tables. If you deploy in containers,
+build your own images. See the
+[processes and stores](../architecture/overview.md#processes-and-stores).
 
 ## 1. Write the deployment
 
-1. Add the packages, each at the same exact version:
-
-   ```sh
-   bun add --exact @pepys/kit @pepys/ingest @pepys/api @pepys/cli @pepys/source-github
-   ```
-
-   Replace `@pepys/source-github` with the plug-ins you run.
-
-2. Write a deployment file that exports the value of `defineDeployment({ name, plugins })` from
-   `@pepys/kit`, under any name or as the default export. Put in `plugins` each plug-in that its
-   package exports, such as `githubPlugin` from `@pepys/source-github`.
-3. Write an ingest entry file that calls `serveIngest({ deployment, environment: process.env })`
-   from `@pepys/ingest`.
-4. Write an API entry file that calls
-   `serveAPI({ deployment, environment: process.env, argv: process.argv.slice(2) })` from
-   `@pepys/api`. With the arguments passed on, the same file runs the OAuth server's admin commands
-   that you run in [Serving MCP](./serving-mcp.md#3-add-a-client).
+1. Follow the [README install steps](../../README.md#install). Pin all pepys packages to one exact
+   version in `package.json`. List plug-ins in the deployment file.
+2. If you run ingest or the API separately, add entry files that call `serveIngest` or `serveAPI`
+   with that deployment. To run [MCP admin commands](./serving-mcp.md#3-add-a-client) on the API's
+   auth database, pass `process.argv.slice(2)` to `serveAPI` as `argv`.
 
 ## 2. Build the consumers
 
-Choose one absolute `<build-folder>`, such as a fixed folder in the image, and build into it every
-time. The compiler writes the folder's path into each consumer's `.wasm` file, so a build into
-another folder gives every consumer a new hash. The host treats a new hash as a new version, and
-replays it from the first fact in the log.
+If you move the build folder, you can change the compiled bytes and trigger a replay from the first
+fact without changing the consumer code.
 
-1. Set `PEPYS_ZIG_BIN` and `PEPYS_WASM_TOOLS_BIN` to the two tools, or put the tools on `PATH`.
-2. Run the build:
+1. Use the versions of Zig and wasm-tools pinned in [CI](../../.github/workflows/main.yml). Put both
+   on `PATH` or set `PEPYS_ZIG_BIN` and `PEPYS_WASM_TOOLS_BIN`. Build into the same absolute folder
+   on every deploy.
 
    ```sh
    bunx pepys build <deployment-file> --out <build-folder>
    ```
 
-   Expect: `<build-folder>/consumers.json` and one `<consumer>/<hash>.wasm` for each consumer.
+   Expect `consumers.json` and its WebAssembly files in the build folder. Use them together.
 
 ## 3. Fetch the host
 
-Each release `v<version>` on the [pepys releases page](https://github.com/zgeoff/pepys/releases)
-carries the host as `pepys-host-linux-x64`, beside a `SHA256SUMS` file with one line for it. When
-the release of your version lacks either file (see
-[The release has no host](./releasing.md#the-release-has-no-host)), move your `@pepys/*` packages to
-the next version whose release holds them.
+Use a Linux x64 machine with glibc 2.35 or later. Wait until you can download both host files from
+the release that matches the installed packages. If the release job failed to attach them, follow
+[Recover an incomplete release](./releasing.md#recover-an-incomplete-release) and use a complete
+release for both packages and host.
 
-1. Download both files of the release whose version matches your `@pepys/*` packages into one
-   folder.
-2. Run `sha256sum -c SHA256SUMS` in that folder.
-
-   Expect: `pepys-host-linux-x64: OK`.
-
-3. Run `chmod +x pepys-host-linux-x64`.
-
-The binary links glibc 2.35, the glibc of the CI runner that builds it, and needs `libgcc_s.so.1`.
-It runs on `ubuntu:22.04`, `ubuntu:24.04` or `debian:bookworm`. It never runs on musl, such as
-Alpine, or on `debian:bullseye`, which has glibc 2.31.
+1. Download `pepys-host-linux-x64` and `SHA256SUMS` from the
+   [GitHub release](https://github.com/zgeoff/pepys/releases) tagged `v<version>` for your installed
+   packages.
+2. Run `sha256sum -c SHA256SUMS` in the download folder to verify the binary's bytes. Expect
+   `pepys-host-linux-x64: OK`. If the check fails, download both files again from the same release.
+3. Run `chmod +x pepys-host-linux-x64`. Set `PEPYS_HOST_BIN` to the executable's absolute path
+   before starting.
 
 ## 4. Start the processes
 
-Start the processes in the order of the steps. Ingest creates the S2 basin, S2's name for a group of
-streams, and the fact streams when it starts, and the host reads those streams.
+Set the network rules before you start the processes. Anyone who reaches the API listener can read
+through `/rpc` without credentials. Stop any old ingest process before starting its replacement,
+because two ingest processes can accept the same delivery or miss each other's resync marks.
 
-**CAUTION:** The API checks no token on `/rpc`, so anyone who reaches its port reads every row
-through that route. Keep the API port on a private network. Put only `/mcp` and the OAuth paths on a
-public route, following [Serving MCP](./serving-mcp.md). Open to the public internet only the ingest
-routes that a plug-in declares with `reach: 'public'`. Of the plug-ins in this repo, only the GitHub
-plug-in has one, `/webhook/github`. When your cluster admits a node's own addresses before any
-network rule, every process on that node can reach the private routes and the API. Each private
-ingest route still checks its secret or its sender proof, but `/rpc` checks nothing.
-
-**CAUTION:** Run one ingest process at a time. To restart ingest, stop the old process before you
-start the new one. Each ingest process remembers, in its own memory, the deliveries it stored in the
-last hour and the entities it marked for a
-[resync pull](../architecture/plug-ins/github.md#the-resync-pull). With two processes, a repeated
-delivery adds a second copy of its facts to the log, and one process's resync pull misses the
-other's marks.
-
-1. Start s2-lite.
-2. Set these variables for ingest:
-   - `PEPYS_S2_ENDPOINT`, the URL of s2-lite with its scheme, such as `http://127.0.0.1:8090`;
-   - `PEPYS_S2_ACCESS_TOKEN`, the token s2-lite takes;
-   - `PEPYS_S2_BASIN`, a basin name you choose, such as `pepys`;
-   - each secret that a plug-in needs, such as the settings in
-     [the GitHub plug-in's route and settings](../architecture/plug-ins/github.md#the-route-and-the-settings);
-   - `PEPYS_INGEST_HOST`, the address that the routes answer on, which defaults to 127.0.0.1;
-   - `PEPYS_INGEST_PORT`, which defaults to 8080.
-3. Start ingest with `bun <ingest-entry-file>`.
-
-   Expect: ingest listens on its port. When a setting is missing, ingest prints the name of each
-   missing setting and exits 1.
-
-4. Set these variables for the host:
-   - the three `PEPYS_S2_` variables, with the same values as for ingest;
-   - `PEPYS_STORE_DIR`, set to `<store-folder>`, which the host makes when it is missing;
-   - `PEPYS_CONSUMERS`, set to `<build-folder>/consumers.json`.
-
-   Keep `<store-folder>` on a disk that lasts across restarts. The host writes the files there while
-   the API reads them, so run both processes on one machine.
-
-5. Start the host with `pepys-host-linux-x64 run --up`.
-
-   Expect: the host deploys each consumer of `consumers.json` in file order, then applies new facts
-   until it stops. `<store-folder>/<consumer>/current` links to the folder of each consumer's
-   current version. When one deploy fails, the host prints `pepys: ` and the error, with the
-   consumer's name, and exits 1.
-
-6. Set `PEPYS_STORE_DIR` for the API to `<store-folder>`. The API reads no S2 setting.
-   `PEPYS_API_HOST` defaults to 127.0.0.1, and `PEPYS_API_PORT` defaults to 8081. To serve MCP, also
-   follow [Serving MCP](./serving-mcp.md).
-7. Start the API with `bun <api-entry-file>`.
-
-   Expect: the API listens on its port. Until a consumer has a current version, each query that
-   reads that consumer's tables returns HTTP 503. For a typed client to call a query, see the
-   [API README](../../packages/api/README.md).
+1. Start the object store, then start s2-lite against its bucket. Keep the bucket across restarts so
+   you can replay the fact log.
+2. Set `PEPYS_S2_ENDPOINT`, `PEPYS_S2_BASIN`, and `PEPYS_S2_ACCESS_TOKEN` for ingest and the host.
+   Set the plug-ins' required variables. For GitHub, set `PEPYS_GITHUB_WEBHOOK_SECRET`,
+   `PEPYS_GITHUB_APP_ID`, and `PEPYS_GITHUB_APP_PRIVATE_KEY`. Set `PEPYS_CONSUMERS` to the build's
+   `consumers.json` for the separate host. Give the host and API the same persistent
+   `PEPYS_STORE_DIR` on one machine.
+3. Keep the API listener private. If you need public MCP access, follow
+   [Serving MCP](./serving-mcp.md) and have the owner approve interactive grants. Expose only ingest
+   routes that the plug-ins declare public. See [deployment access](../architecture/reads/access.md)
+   for the trust boundaries.
 
 ### Start every process with one command
 
-`pepys start` from `@pepys/cli` runs ingest and the API in its own process, and starts the host with
-`run --up`, in that order. Use it in place of steps 3, 5 and 7 when the three processes share one
-machine.
+1. Run `bunx pepys start <deployment-file>`. Ingest creates the basin and streams before the API
+   starts and the host begins replay. An API listener can accept connections before the first replay
+   completes.
+2. After replay, run a query that reads the deployed consumers. Check the result against a fact you
+   expect to see. If startup fails during replay, check for
+   [partially published consumers](#recover-from-a-failed-publish) before restarting.
 
-1. Set every variable of steps 2, 4 and 6. `pepys start` reads no other variable for them.
-2. Set `PEPYS_HOST_BIN` to the path of the host binary.
-3. Run the command:
+### Start the processes separately
 
-   ```sh
-   bunx pepys start <deployment-file>
-   ```
-
-   Expect: ingest, the API and the host each start as in steps 3, 5 and 7. When a part fails to
-   start or ends on its own, `pepys start` stops the other parts and exits 1. When `PEPYS_HOST_BIN`
-   is unset, it prints a one-line message and exits 1.
-
-4. To stop the deployment, send SIGINT or SIGTERM. Expect: every part stops, and the command
-   exits 0. It exits 1 when a part stops uncleanly.
+1. Run `bun <ingest-entry-file>`. Wait for ingest to listen before starting the host.
+2. Run `"$PEPYS_HOST_BIN" run --up`. Wait for the host to report `swapped` or
+   `no swap, the version is current` for each consumer.
+3. Run `bun <api-entry-file>`. Confirm that queries can read the published consumers.
 
 ## Deploy a change
 
-Find the steps for what you changed.
+Readers can see a mix of consumer versions during an update. If that mix would change query results,
+arrange a maintenance window and pause affected queries before publishing.
 
-| You changed                                             | Do                                                            |
-| ------------------------------------------------------- | ------------------------------------------------------------- |
-| a consumer, or a plug-in setting in the deployment file | [Deploy new consumer versions](#deploy-new-consumer-versions) |
-| an ingest variable, such as a plug-in's secret          | stop ingest, set the variable, and start ingest again         |
-| the `@pepys/*` version                                  | [Upgrade the packages](#upgrade-the-packages)                 |
+1. Record the hashes that the consumers' `current` links point to. Copy the old manifest and its
+   modules together before rebuilding. Save the deployment settings for rollback.
+2. Build into the same absolute folder. If you change package versions, fetch the matching host
+   before stopping the old deployment.
+3. If your change affects only existing consumers, run `"$PEPYS_HOST_BIN" up` with the live host's
+   settings. If you change package versions, ingest, the API, or which consumers run, restart with
+   the new deployment in [startup order](#4-start-the-processes).
+4. Compare the `current` links with the intended build and check an affected query before reopening
+   traffic.
 
-A plug-in setting in the deployment file reaches each consumer at build time, so a changed setting
-gives that consumer a new hash.
+## Recover from a failed publish
 
-### Deploy new consumer versions
+If `up` reports a failure, check for any consumers the host published before the failure. The host
+can publish them without reporting success. Check for stale or missing `current` links after an
+interrupted swap. See
+[consumer publication](../architecture/store/consumer-versions.md#replay-and-publication).
 
-1. Build again into the same `<build-folder>`.
-2. To keep the host running, run `pepys-host-linux-x64 up` with the host's variables. Otherwise,
-   restart the host with `run --up`.
+1. Find the consumer that failed in the host's error message. Compare the `current` links with the
+   intended build and any hashes you recorded.
+2. If the new build is safe to finish, fix the reported cause. Retry with the same build by running
+   `up` again if the host stayed running, or by restarting the deployment if the host stopped. The
+   host repairs interrupted links and starts unfinished builds again from the first fact.
+3. To restore the earlier versions, follow [the rollback steps](#go-back-to-an-earlier-version).
+   Check the links and an affected query before reopening traffic.
 
-   Expect: one line for each consumer of `consumers.json`. A consumer with a new hash prints
-   `<consumer> <hash>: swapped`, and the API reads its new version from its next call. A consumer
-   whose hash did not change prints `no swap, the version is current`.
+## Go back to an earlier version
 
-   `up` replays each new version beside the live one without the consumer's writer lock. To swap the
-   new version in, `up` then waits up to 30 seconds for the lock. When `up` cannot get the lock, it
-   fails, and the live version stays current. Run `up` again.
+Keep affected queries paused until you verify that the restored deployment can serve them. If you
+restart with the newer manifest, the host can publish the newer versions again.
 
-### Upgrade the packages
-
-1. Add the new version of each `@pepys/*` package, as in
-   [1. Write the deployment](#1-write-the-deployment).
-2. Build again into the same `<build-folder>`.
-3. Fetch the host of the new release, as in [3. Fetch the host](#3-fetch-the-host).
-4. Stop ingest, and start it again on the new packages.
-5. Stop the host, and start the new binary with `run --up`.
-6. Stop the API, and start it again on the new packages.
-
-   Expect: the same results as in [4. Start the processes](#4-start-the-processes).
-
-### Go back to an earlier version
-
-The host keeps the folder of each version it swaps out, in `<store-folder>/<consumer>/<hash>/`.
-
-1. Find the hash of the earlier version among the folder names in `<store-folder>/<consumer>/`.
-2. Run `pepys-host-linux-x64 up <consumer> --version <hash>` with the host's variables.
-
-   Expect: `<consumer> <hash>: swapped`. The host catches that version up from its own offsets.
-
-3. Build the earlier code into the same `<build-folder>`.
-
-   Expect: `consumers.json` holds `<hash>` for the consumer again. Until it does, the next
-   `run --up` or `up` swaps the later version back in.
+1. Pause automatic restarts while you restore the earlier build. If the update required a restart,
+   stop the deployment and restore its earlier settings. If the packages changed, restore their
+   matching host. Point `PEPYS_CONSUMERS` at the earlier manifest. Keep the fact log and version
+   directories for catch-up.
+2. Run `"$PEPYS_HOST_BIN" up` against that manifest with the host's settings. The host resumes each
+   retained version from its saved offset and publishes it once it catches up. For a single consumer
+   with a known previous hash, you can use `up <consumer> --version <previous-hash>` with the same
+   settings. If you need to remove a published consumer or the old build cannot publish into the
+   mixed store, stop the deployment. Replay the earlier build from the same fact log into a fresh
+   store and point the host and API at the fresh store. Keep the existing store.
+3. If you stopped the deployment, start it in [startup order](#4-start-the-processes). Check that
+   the links point to the recorded hashes. Verify an affected query before reopening traffic.

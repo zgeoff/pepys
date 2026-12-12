@@ -40,16 +40,14 @@ bunx pepys start deployment.ts
 
 ## Features
 
-- **[Glue you never write](../../docs/architecture/consumers/plug-ins-and-build.md):** `build`
-  writes each consumer's boundary types and SQL schema from what the plug-in declares.
+- **Generated glue:** `build` writes each consumer's boundary types and SQL schema from what the
+  plug-in declares.
 - **[WebAssembly consumers](../../docs/runbooks/deploying.md#2-build-the-consumers):** `--out`
   compiles each consumer with zig and wasm-tools, and writes `consumers.json`.
-- **[A CI check](../../docs/architecture/consumers/plug-ins-and-build.md#the-glue):** `--check`
-  fails when a glue file is stale.
+- **A CI check:** `--check` fails when a glue file is stale.
 - **[One command to run it all](../../docs/runbooks/deploying.md#start-every-process-with-one-command):**
   `start` runs ingest, the API and the host, with the settings the runbook lists.
 
 ## Documentation
 
-Read [Plug-ins and the build](../../docs/architecture/consumers/plug-ins-and-build.md) for how
-`pepys build` works.
+[pepys docs](../../docs/README.md)

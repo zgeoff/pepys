@@ -25,8 +25,9 @@ thrown away and replayed from the facts.
 bun add --exact @pepys/kit @pepys/ingest @pepys/api @pepys/cli @pepys/source-github
 ```
 
-Download `pepys-host-linux-x64` from the [latest release](https://github.com/zgeoff/pepys/releases).
-pepys also needs an s2-lite server and an object storage bucket. Set up both with the
+Download `pepys-host-linux-x64` from the [release](https://github.com/zgeoff/pepys/releases) that
+matches your installed `@pepys/*` packages, and set `PEPYS_HOST_BIN` to its path. pepys also needs
+an s2-lite server and an object storage bucket. Set up both with the
 [deploying runbook](./docs/runbooks/deploying.md).
 
 ## Usage
@@ -42,7 +43,7 @@ export const deployment = defineDeployment({ name: 'home', plugins: [githubPlugi
 
 ```sh
 bunx pepys build deployment.ts --out build
-bunx pepys start deployment.ts
+PEPYS_HOST_BIN=/path/to/pepys-host-linux-x64 bunx pepys start deployment.ts
 ```
 
 ### Ask it things
@@ -77,16 +78,16 @@ expect(await store.query(shelfTitleQuery, { id: 'shelf:book:atlas' })).toStrictE
 
 ## Features
 
-- **[One graph](./docs/architecture/queries/entities-and-links.md):** a pull request, its release
-  and its deploy link up, and `neighbourhood` walks the links.
-- **[Typed and MCP, from one declaration](./docs/architecture/queries/api.md):** each query is an
-  oRPC route at `/rpc` and an MCP tool at `/mcp`.
+- **[One graph](./docs/architecture/reads/entities-and-links.md):** a pull request, its release and
+  its deploy link up, and `neighbourhood` walks the links.
+- **[Typed and MCP, from one declaration](./docs/architecture/overview.md#query-answers-and-access):**
+  each query is an oRPC route at `/rpc` and an MCP tool at `/mcp`.
 - **[Consumers in WebAssembly](./docs/decisions/0005-consumers-compile-to-webassembly.md):** write
   them in TypeScript, and the build refuses anything that isn't deterministic.
-- **[Upgrades with no downtime](./docs/architecture/consumers/versions.md):** `pepys up` replays a
-  new version beside the live one, then swaps.
-- **[Plug-ins in your own repo](./docs/architecture/consumers/plug-ins-and-build.md):** a plug-in
-  needs only the published packages, and `@pepys/testing` runs it with no host and no network.
+- **[Upgrades with no downtime](./docs/architecture/store/consumer-versions.md):** `pepys up`
+  replays a new version beside the live one, then swaps.
+- **[Plug-ins in your own repo](./packages/kit/README.md):** a plug-in needs only the published
+  packages, and `@pepys/testing` runs it with no host and no network.
 - **[Passkeys at the door](./docs/runbooks/serving-mcp.md):** `/mcp` sits behind pepys's own OAuth
   server, and you sign in with a passkey.
 
@@ -99,6 +100,9 @@ expect(await store.query(shelfTitleQuery, { id: 'shelf:book:atlas' })).toStrictE
 - [`@pepys/ingest`](./packages/ingest/README.md) receives facts and writes the log.
 - [`@pepys/source-github`](./packages/source-github/README.md) and
   [`@pepys/source-telemetry`](./packages/source-telemetry/README.md) are the plug-ins.
+- [`@pepys/contract`](./packages/contract/README.md)
+- [`@pepys/schema`](./packages/schema/README.md)
+- [`@pepys/kysely-turso`](./packages/kysely-turso/README.md)
 
 ## Documentation
 

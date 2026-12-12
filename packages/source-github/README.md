@@ -8,7 +8,7 @@
 
   <p>
     <a href="../../docs/README.md">Documentation</a> •
-    <a href="../../docs/architecture/plug-ins/github.md">The GitHub plug-in</a>
+    <a href="../../docs/architecture/facts/source-sync.md">Source sync</a>
   </p>
 </div>
 
@@ -42,16 +42,15 @@ bunx pepys build deployment.ts --out build
 
 ## Features
 
-- **[Webhook facts](../../docs/architecture/plug-ins/github.md):** `githubPlugin` receives GitHub's
-  webhook deliveries as facts.
-- **[Tables](../../docs/architecture/plug-ins/github.md#families-and-consumers):** its consumers,
-  such as `githubPullRequestConsumer`, build tables of pull requests, releases, commits and deploys.
-- **[The delivery query](../../docs/architecture/plug-ins/github.md#the-delivery-query):** to read
-  when each pull request merged, released and deployed from your own query, pass
-  `githubDelivery.consumers` as its `reads`, run `select(input).execute(db)`, and give the result's
-  `rows` to `parse`.
+- **[Webhook facts](../../docs/architecture/facts/source-sync.md):** `githubPlugin` receives
+  GitHub's webhook deliveries as facts.
+- **Tables:** its consumers, such as `githubPullRequestConsumer`, build tables of pull requests,
+  releases, commits and deploys.
+- **[The delivery query](../cli/e2e/journey-three-plugins.test.ts):** To read merge, release and
+  deploy times for each pull request in your own query, pass
+  [`githubDelivery.consumers`](./src/queries/github-delivery.test.ts) as its `reads`. Run
+  `select(input).execute(db)` and give the result's `rows` to `parse`.
 
 ## Documentation
 
-Read [the GitHub plug-in](../../docs/architecture/plug-ins/github.md) for the families, the
-consumers and the delivery query.
+[pepys docs](../../docs/README.md)
