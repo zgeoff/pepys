@@ -46,7 +46,7 @@ key, then by stream and sequence number.
 The host recomputes the whole scope for each batch that contains one of its facts, which makes
 replaying a long scope slow. In a benchmark, the host took about four minutes to replay 10,000 facts
 in one scope and 6.5 seconds to replay the same facts across 1,000 scopes
-([spike results](https://github.com/zgeoff/pepys/tree/030102b/research/host-throughput)).
+([spike results](https://github.com/zgeoff/pepys/blob/030102b/research/host-throughput/results.md#scope-mode-scope-length)).
 
 Return all the rows and links that the scope should own. The host writes new or changed values and
 removes previously owned values that the result omits. Return an empty result to clear the rows and

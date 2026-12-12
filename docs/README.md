@@ -32,11 +32,8 @@
 
 - [pepys design](./design/pepys/README.md) — the parts of pepys that are not fully built, and the
   index of their design docs.
-- [Auth for the API](./design/api-auth/README.md) — service tokens on the tailnet and cluster `/rpc`
-  routes, and the listeners that check them.
 - [GitHub tables for six more kinds](./design/github-tables.md) — the consumers, tables, aliases and
   links of repositories, reviews, review comments, review threads, issue comments and issues.
-- [Spikes](../research/README.md) — the experiments that settle the design's open questions.
 
 ## Decisions
 
@@ -60,7 +57,6 @@
 - [0018: Deploys run as preview and up](./decisions/0018-preview-and-up.md)
 - [0019: The lake is plain Parquet](./decisions/0019-plain-parquet-lake.md)
 - [0020: One API process on Elysia v2, oRPC and MCP](./decisions/0020-api-stack.md)
-- [0021: Rust tooling](./decisions/0021-rust-tooling.md)
 - [0022: Consumers are core modules that read through host-written memory](./decisions/0022-consumers-are-core-modules.md)
 - [0023: Contracts follow ports, strategies and champion-challenger](./decisions/0023-ports-strategies-champion-challenger.md)
 - [0024: The scope of v1](./decisions/0024-v1-scope.md)

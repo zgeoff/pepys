@@ -20,7 +20,7 @@ which combines assertions across consumers, to exclude every origin's assertion 
 link. Queries read that view, and each query sets its own confidence threshold.
 
 A link's target is a global ID or a reference as the text wrote it, such as `acme/api#412`. The
-alias tables of [entities](./entities.md#tables-and-aliases) resolve a reference to an ID.
+alias tables of [entities](../../architecture/reads/entities-and-links.md#entity-views) resolve a reference to an ID.
 
 ## Two shapes of link
 
@@ -81,7 +81,7 @@ kind is left out of the effective link view.
 
 ## Manual and agent links
 
-People and agents assert and retract links through the [API](./api.md), which writes them to the
+People and agents assert and retract links through the [API](https://github.com/zgeoff/pepys/blob/030102b/docs/design/pepys/api.md#the-core-catalog), which writes them to the
 manual fact stream. A retraction removes a link for every origin. An agent's link carries the
 agent's origin, a confidence and required evidence. Every manual fact records the client that wrote
 it, so all of one agent's links can be retracted together.
