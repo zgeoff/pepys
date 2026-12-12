@@ -4,7 +4,7 @@
 
 The built API serves `get_entity`, `neighbourhood` and each plug-in's queries as oRPC routes and MCP
 tools, reads the store, checks no token on `/rpc`, and checks an access token on `/mcp`, as
-[Access](../../architecture/reads/access.md) describes. This design adds the core writes, the search
+[the API](../../architecture/overview.md#query-answers-and-access) describes. This design adds the core writes, the search
 and history queries, the deployment catalog, and a credential for each caller: `/rpc` then takes a
 service token. The API still never writes the store: every write from a person or an agent becomes a
 manual fact in the log, and the host applies it.

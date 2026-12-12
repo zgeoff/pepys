@@ -1,12 +1,12 @@
 # Log
 
 - **Status:** partly built. For the built log, read
-  [the fact log](../../architecture/facts/fact-log.md). No service writes `facts.manual` or
+  [the fact log](../../architecture/facts/fact-log.md#fact-log). No service writes `facts.manual` or
   `facts.enrich.*` yet.
 
 The built log holds one stream per source fact family, and the `facts.cursors` stream of poller
-positions. See [Pull cursors](../../architecture/facts/source-sync.md#pull-cursors) for when ingest saves a position.
-This design adds two kinds of stream, for manual assertions and for enrichment results, and the rules a poller follows
+positions, as [the fact log](../../architecture/facts/source-sync.md#pull-cursors) describes. This design adds two
+kinds of stream, for manual assertions and for enrichment results, and the rules a poller follows
 when it records events and observations. Every new stream keeps the built log's rules: one stream
 per fact family, kept forever, with a deterministic ID on every fact.
 

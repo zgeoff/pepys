@@ -3,7 +3,7 @@
 - **Status:** not built.
 
 The `link` table, the link types a consumer declares, and the host's check of each link are built,
-as [entities and links](../../architecture/reads/entities-and-links.md) describes. This design
+as [entities and links](../../architecture/reads/entities-and-links.md#link-evidence) describes. This design
 adds what finds links no single source holds: the link extractors, links whose target is a reference
 as the text wrote it, manual links from people and agents, and retractions. A pull request that
 closes an issue, an email that notifies about a review, and a fix that changes lines an earlier pull
