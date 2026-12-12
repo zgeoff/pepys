@@ -15,8 +15,8 @@ See [how the API serves queries](../architecture/overview.md#query-answers-and-a
 
 - With Kysely, developers can see the SQL and get TypeScript checks as they build queries that vary
   by request.
-- Developers use the same schema across languages because the query types, the consumer boundary
-  and the host's view of the tables all come from consumer declarations.
+- Developers use the same schema across languages because the query types, the consumer boundary and
+  the host's view of the tables all come from consumer declarations.
 
 ## Rejected alternatives
 

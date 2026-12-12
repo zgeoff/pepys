@@ -7,8 +7,8 @@
 ## Decision
 
 For every API query, present a credential that the listener accepts. Use separate public, tailnet
-and cluster listeners, each with its own address and port. Each listener accepts only the
-credential type in the table.
+and cluster listeners, each with its own address and port. Each listener accepts only the credential
+type in the table.
 
 | Listener | Caller                              | Credential                                      |
 | -------- | ----------------------------------- | ----------------------------------------------- |
@@ -17,9 +17,9 @@ credential type in the table.
 | Cluster  | Pods in the cluster that runs pepys | A service token                                 |
 
 Give each caller that uses service tokens its own long, random tokens. For each caller, the owner
-chooses which listeners accept all of that caller's service tokens. Add a separate listener for
-each additional network route to the API. The API keeps service token digests and applies changes
-to tokens and grants without restarting.
+chooses which listeners accept all of that caller's service tokens. Add a separate listener for each
+additional network route to the API. The API keeps service token digests and applies changes to
+tokens and grants without restarting.
 
 Clients can reach the sign-in pages, OAuth endpoints and health check without a query credential.
 

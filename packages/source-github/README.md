@@ -42,15 +42,15 @@ bunx pepys build deployment.ts --out build
 
 ## Features
 
-- **[Webhook facts](../../docs/architecture/overview.md#delivery-and-replay):** `githubPlugin` receives GitHub's
-  webhook deliveries as facts.
-- **Tables:** its consumers,
-  such as `githubPullRequestConsumer`, build tables of pull requests, releases, commits and deploys.
-- **The delivery query:** to read
-  when each pull request merged, released and deployed from your own query, pass
-  `githubDelivery.consumers` as its `reads`, run `select(input).execute(db)`, and give the result's
-  `rows` to `parse`.
+- **[Webhook facts](../../docs/architecture/overview.md#delivery-and-replay):** `githubPlugin`
+  receives GitHub's webhook deliveries as facts.
+- **Tables:** its consumers, such as `githubPullRequestConsumer`, build tables of pull requests,
+  releases, commits and deploys.
+- **The delivery query:** to read when each pull request merged, released and deployed from your own
+  query, pass `githubDelivery.consumers` as its `reads`, run `select(input).execute(db)`, and give
+  the result's `rows` to `parse`.
 
 ## Documentation
 
-See [Source sync](../../docs/architecture/facts/source-sync.md) for how GitHub recovery and resync pulls run.
+See [Source sync](../../docs/architecture/facts/source-sync.md) for how GitHub recovery and resync
+pulls run.

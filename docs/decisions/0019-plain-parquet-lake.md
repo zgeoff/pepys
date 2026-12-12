@@ -16,7 +16,7 @@ You can use plain Parquet to
 
 ## Rejected alternatives
 
-| Option                                     | Why not                                                                                              |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| DuckLake from the start                    | You can query the backup occasionally without a catalog, snapshots, or schema management.           |
-| The lake as the source for "as of" queries | You need the store's transitions and fact index to answer those queries.                             |
+| Option                                     | Why not                                                                                   |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| DuckLake from the start                    | You can query the backup occasionally without a catalog, snapshots, or schema management. |
+| The lake as the source for "as of" queries | You need the store's transitions and fact index to answer those queries.                  |

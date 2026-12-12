@@ -11,7 +11,8 @@ the kind needs in that table. Expose common columns through views and read those
 cross-source queries. Consider a generic table shared across sources only when a second source
 supplies the same kind.
 
-See [Shared views and traversal](../architecture/reads/entities-and-links.md#shared-views-and-traversal).
+See
+[Shared views and traversal](../architecture/reads/entities-and-links.md#shared-views-and-traversal).
 
 ## Why
 

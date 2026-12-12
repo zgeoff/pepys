@@ -23,9 +23,9 @@ See [MCP read access](../architecture/reads/access.md#mcp-read-access) for how a
 
 ## Rejected alternatives
 
-| Option | Why not |
-| --- | --- |
-| An outside identity provider | The owner would have to trust and maintain a second system for one user. |
-| A sign-in code the owner approves with an API token | The owner gets no API token from pepys to approve a code. |
-| Dynamic client registration or client ID metadata documents | Any client could start authorization and show the owner a consent page. |
+| Option                                                          | Why not                                                                                                                                           |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An outside identity provider                                    | The owner would have to trust and maintain a second system for one user.                                                                          |
+| A sign-in code the owner approves with an API token             | The owner gets no API token from pepys to approve a code.                                                                                         |
+| Dynamic client registration or client ID metadata documents     | Any client could start authorization and show the owner a consent page.                                                                           |
 | A shared auth package with atc before pepys runs its own server | The owner needed authentication in place before the API held personal data. They chose to proceed without waiting for a shared package (2026-11). |

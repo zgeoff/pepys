@@ -24,18 +24,18 @@ See [decision 0018](0018-preview-and-up.md) for consumer previews, deployment an
 
 ## Why
 
-- Write contracts first so coding agents agree on how to handle outcomes from outside systems,
-  what identifies a version and when to promote.
+- Write contracts first so coding agents agree on how to handle outcomes from outside systems, what
+  identifies a version and when to promote.
 - The default gate enforces the score threshold during unattended promotion.
 
 ## Rejected alternatives
 
-| Option                                             | Why not                                                                                         |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| One provider interface for all outside systems     | We would obscure what each system guarantees for transactions, cursors and durability.          |
-| A port for the Turso store                         | We use only Turso, so the port would have one adapter.                                          |
-| Link extractors as competing strategies            | Run every extractor because each finds links the others miss.                                   |
+| Option                                             | Why not                                                                                               |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| One provider interface for all outside systems     | We would obscure what each system guarantees for transactions, cursors and durability.                |
+| A port for the Turso store                         | We use only Turso, so the port would have one adapter.                                                |
+| Link extractors as competing strategies            | Run every extractor because each finds links the others miss.                                         |
 | Automatically serve the newest enrichment version  | The owner could see the output before promotion and change the corrections used to score the version. |
-| A bucket per message                               | One thread could span two job versions.                                                         |
-| Live bucketed experiments for consumers or ranking | Consumer replay is exact and cheap. One owner runs too few queries for live ranking statistics. |
-| Manual-only promotion                              | The gate can enforce the threshold unattended.                                                  |
+| A bucket per message                               | One thread could span two job versions.                                                               |
+| Live bucketed experiments for consumers or ranking | Consumer replay is exact and cheap. One owner runs too few queries for live ranking statistics.       |
+| Manual-only promotion                              | The gate can enforce the threshold unattended.                                                        |

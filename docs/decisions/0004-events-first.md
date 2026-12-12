@@ -7,8 +7,8 @@
 ## Decision
 
 For objects with a history API, pepys records changes from webhooks and history APIs as events.
-pepys polls for an object's full state only when the source's history doesn't go back far enough
-to fill a gap in the object's events. If the poll shows a change, pepys records the full state as an
+pepys polls for an object's full state only when the source's history doesn't go back far enough to
+fill a gap in the object's events. If the poll shows a change, pepys records the full state as an
 observation.
 
 For objects without a history API, pepys uses only observations of current state.
@@ -26,7 +26,7 @@ See how [ingest handles pushes and pulls](../architecture/facts/source-sync.md).
 
 ## Rejected alternatives
 
-| Option                              | Why not                                                                                                                        |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Snapshot polling as the main input  | pepys would miss intermediate states between polls and have to infer status history.                                           |
-| Webhooks alone                      | pepys could permanently miss changes during an outage because GitHub does not automatically retry failed deliveries (2026-10). |
+| Option                             | Why not                                                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Snapshot polling as the main input | pepys would miss intermediate states between polls and have to infer status history.                                           |
+| Webhooks alone                     | pepys could permanently miss changes during an outage because GitHub does not automatically retry failed deliveries (2026-10). |

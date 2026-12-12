@@ -11,8 +11,8 @@ Turso's full-text and vector search rankings with reciprocal rank fusion.
 
 ## Why
 
-When people and agents ask plain-text questions about the owner's data, they need exact matches
-and matches by meaning. Full-text search finds terms such as identifiers, and vector search finds
+When people and agents ask plain-text questions about the owner's data, they need exact matches and
+matches by meaning. Full-text search finds terms such as identifiers, and vector search finds
 related passages.
 
 ## Rejected alternatives

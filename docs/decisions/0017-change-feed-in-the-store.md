@@ -8,14 +8,13 @@
 
 The store commits each consumer's batch and the corresponding change log in the same transaction.
 The API serves the feed as State Protocol messages over the
-[read side of Durable Streams](https://durablestreams.com/building-a-server).
-Verify the API with the protocol's conformance tests.
-Each consumer swap starts a new stream generation with a snapshot.
+[read side of Durable Streams](https://durablestreams.com/building-a-server). Verify the API with
+the protocol's conformance tests. Each consumer swap starts a new stream generation with a snapshot.
 
 ## Why
 
-- The store commits the change log and batch together, so the feed stays in sync with committed
-  rows without producer IDs, epochs or duplicate checks.
+- The store commits the change log and batch together, so the feed stays in sync with committed rows
+  without producer IDs, epochs or duplicate checks.
 - TanStack DB and the client libraries support Durable Streams (October 2026). We serve only reads,
   so exposing changes in the store is enough.
 

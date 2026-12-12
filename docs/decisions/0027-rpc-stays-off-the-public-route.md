@@ -6,8 +6,8 @@
 
 ## Decision
 
-Use the owner's shared Cloudflare tunnel to expose only MCP and the OAuth endpoints MCP clients need,
-including sign-in pages. Serve typed oRPC queries under `/rpc` only on the owner's Tailscale
+Use the owner's shared Cloudflare tunnel to expose only MCP and the OAuth endpoints MCP clients
+need, including sign-in pages. Serve typed oRPC queries under `/rpc` only on the owner's Tailscale
 network (the tailnet). Require a service token for each `/rpc` request.
 
 See [how to restrict RPC access](../architecture/reads/access.md#rpc-access-at-the-deployment).
@@ -21,8 +21,8 @@ See [how to restrict RPC access](../architecture/reads/access.md#rpc-access-at-t
 
 ## Rejected alternatives
 
-| Option | Why not |
-| --- | --- |
-| Public `/rpc` with OAuth tokens | The owner would need a browser for interactive sign-in before running scripts on the PC. |
-| Public `/rpc` with service tokens | Someone with a leaked token could use it from anywhere on the internet. |
+| Option                                               | Why not                                                                                                                                                                             |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public `/rpc` with OAuth tokens                      | The owner would need a browser for interactive sign-in before running scripts on the PC.                                                                                            |
+| Public `/rpc` with service tokens                    | Someone with a leaked token could use it from anywhere on the internet.                                                                                                             |
 | A public port and a separate TLS certificate for MCP | The owner can use the shared tunnel because MCP sends one short reply per request. Under this option, the owner would have to renew the certificate and maintain another open port. |

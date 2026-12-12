@@ -36,8 +36,10 @@ const around = await api.neighbourhood({ id: 'github:pull_request:9001' });
 
 ## Features
 
-- **[The core queries](../../docs/architecture/reads/entities-and-links.md):** Use `CoreContract` to type your client and `coreContract` to find the query routes and their input and output schemas.
+- **[The core queries](../../docs/architecture/reads/entities-and-links.md):** Use `CoreContract` to
+  type your client and `coreContract` to find the query routes and their input and output schemas.
 
 ## Documentation
 
-See [Entities and links](../../docs/architecture/reads/entities-and-links.md) for how the core queries read entities and walk links.
+See [Entities and links](../../docs/architecture/reads/entities-and-links.md) for how the core
+queries read entities and walk links.

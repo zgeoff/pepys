@@ -48,8 +48,8 @@ never accepts replacement files for a published version.
    PEPYS_OUTSIDE_VERSION=<version> PEPYS_OUTSIDE_HOST_TAG=v<version> bun run test:e2e:outside
    ```
 
-   Recommend the release for deployment only if the check exits with code `0`. If the check finds
-   a defect in the published files, fix it on `main` and release the next version.
+   Recommend the release for deployment only if the check exits with code `0`. If the check finds a
+   defect in the published files, fix it on `main` and release the next version.
 
 ## The release has no host
 

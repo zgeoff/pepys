@@ -1,8 +1,8 @@
 # Query snapshots
 
 Before running the query, the API chooses which consumer versions to read, attaches them read-only
-and starts a transaction. Within that transaction, the query sees the same snapshot of each store
-on repeated reads while the host commits changes. The reader stops if a required consumer has no
+and starts a transaction. Within that transaction, the query sees the same snapshot of each store on
+repeated reads while the host commits changes. The reader stops if a required consumer has no
 current version. If an optional consumer is missing, the query uses the stores it could read to
 determine what it can return.
 
@@ -55,5 +55,5 @@ whose stores it skipped.
 `entity` view. The API searches available alias stores first. If the API searches every alias store
 and finds no match, it returns `NOT_FOUND`. If it finds no match after skipping a store, it returns
 `SERVICE_UNAVAILABLE` because that store could hold the alias. If the API resolves the alias to a
-valid ID of a known kind, it reads the entity in a separate transaction, where it can see a different
-version.
+valid ID of a known kind, it reads the entity in a separate transaction, where it can see a
+different version.

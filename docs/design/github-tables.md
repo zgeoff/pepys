@@ -8,7 +8,8 @@ threads, issue comments and issues. It has no consumer for them, so the `get_ent
 view for each of the six kinds. Write a parent link once the consumer has the parent ID. Give the
 pull request consumer a repository link and a merge commit alias.
 
-Read [the GitHub plug-in](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/plug-ins/github.md)
+Read
+[the GitHub plug-in](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/plug-ins/github.md)
 for the fact families and the pull request consumer. Read
 [the host](../architecture/store/projections.md#projections) for fact mode, scope mode, what a
 consumer can read and how link checks work. Read
@@ -45,9 +46,9 @@ flowchart LR
 | `github_issue_comment`       | `facts.github.pull_request`, `facts.github.issue_comment`   | `comment_on`    |
 | `github_pull_request`        | `facts.github.pull_request`                                 | `in_repository` |
 
-Run the first six consumers in fact mode. See [The tables](#the-tables) for their tables.
-In scope mode, the host passes only facts whose `entity` matches the scope. A review or comment
-fact has the review or comment as its `entity`, so a pull request scope would miss those facts.
+Run the first six consumers in fact mode. See [The tables](#the-tables) for their tables. In scope
+mode, the host passes only facts whose `entity` matches the scope. A review or comment fact has the
+review or comment as its `entity`, so a pull request scope would miss those facts.
 
 Use the review consumer's declaration as a model. Declare the link type and list it in `links`.
 
@@ -114,15 +115,15 @@ export const inRepository = defineLinkType({
 | `comment_on`    | `github:issue_comment`                | `github:issue`, `github:pull_request` | false |
 | `in_repository` | `github:issue`, `github:pull_request` | `github:repo`                         | true  |
 
-Declare `in_repository` as a [hub link type](../architecture/reads/entities-and-links.md#link-evidence)
-because one repository has thousands of pull requests. Set `includeHubs` to make `neighbourhood`
-follow hub links.
+Declare `in_repository` as a
+[hub link type](../architecture/reads/entities-and-links.md#link-evidence) because one repository
+has thousands of pull requests. Set `includeHubs` to make `neighbourhood` follow hub links.
 
-- Leave `includeHubs` unset to skip `in_repository` links, even with `in_repository` in
-  `linkTypes`. A walk from a pull request then never reaches its repository.
-- Set `includeHubs` and start at a repository to reach its pull requests and issues.
-  `neighbourhood` sets `isTruncated` when matching link rows or newly reached IDs exceed the
-  limits. It considers at most 1,000 link rows per hop and returns at most 200 entities.
+- Leave `includeHubs` unset to skip `in_repository` links, even with `in_repository` in `linkTypes`.
+  A walk from a pull request then never reaches its repository.
+- Set `includeHubs` and start at a repository to reach its pull requests and issues. `neighbourhood`
+  sets `isTruncated` when matching link rows or newly reached IDs exceed the limits. It considers at
+  most 1,000 link rows per hop and returns at most 200 entities.
 
 ### The tables
 
@@ -215,8 +216,8 @@ github_issue_comment_parent   primary key: repository_id, number
   waiting                     json; [{ comment, evidence }] sorted by comment, [] once the ID is set
 ```
 
-For each kind with aliases below, add an alias table to its consumer. Name the alias table by
-adding `_alias` to the entity table name. Read
+For each kind with aliases below, add an alias table to its consumer. Name the alias table by adding
+`_alias` to the entity table name. Read
 [Aliases](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/queries/entities-and-links.md#aliases)
 for the table columns and the rule for writing alias rows.
 
@@ -235,18 +236,18 @@ for the table columns and the rule for writing alias rows.
 ### Which fact wins
 
 Keep one row per object and prefer the fact with the later time, as the `github_pull_request`
-consumer does. The fact whose row the consumer keeps wins, and the other fact loses. For the
-thread consumer, follow [Review threads](#review-threads).
+consumer does. The fact whose row the consumer keeps wins, and the other fact loses. For the thread
+consumer, follow [Review threads](#review-threads).
 
-- A fact's time is its `at`, for every kind but a review. Ingest takes `at` from the object's
-  update time when present, with repository creation time as the fallback for repository facts
-  and pull request update time as the fallback for thread facts.
+- A fact's time is its `at`, for every kind but a review. Ingest takes `at` from the object's update
+  time when present, with repository creation time as the fallback for repository facts and pull
+  request update time as the fallback for thread facts.
 - A review fact's time is the `pull_request.updated_at` of its payload, which ingest requires in
-  every review fact. Ingest uses the review's `submitted_at` for `at` when present and falls back
-  to `pull_request.updated_at`.
-- Keep a fact's row when there is no stored row or the fact's time is later than the stored time. If the
-  times match and the rows differ, keep the row from the later fact in the stream because the host
-  applies facts in stream order.
+  every review fact. Ingest uses the review's `submitted_at` for `at` when present and falls back to
+  `pull_request.updated_at`.
+- Keep a fact's row when there is no stored row or the fact's time is later than the stored time. If
+  the times match and the rows differ, keep the row from the later fact in the stream because the
+  host applies facts in stream order.
 - A fact loses when its time is earlier than the stored row's time or when the times and rows match.
 - Return an empty answer for a fact that loses unless it is a deletion fact.
 - For a deletion fact, the consumer sets `deleted_at` to the fact's time. When the deletion fact
@@ -263,19 +264,19 @@ thread consumer, follow [Review threads](#review-threads).
 - Change only the consumer's own tables. For example, leave the pull request table alone when
   processing a review fact that includes a pull request.
 - Return an empty answer when the fact lacks a field the row needs.
-- In the issue, review and review comment consumers, return the link to the parent only when a
-  fact wins. Set `confidence: 1` and use the fact's ID as `evidence`. For the thread and issue
-  comment consumers, follow [Review threads](#review-threads) and
+- In the issue, review and review comment consumers, return the link to the parent only when a fact
+  wins. Set `confidence: 1` and use the fact's ID as `evidence`. For the thread and issue comment
+  consumers, follow [Review threads](#review-threads) and
   [Issue comments and their parent](#issue-comments-and-their-parent).
 - Keep the links for a row that GitHub deleted. `neighbourhood` lists the deleted row's ID in
   `unresolved`.
 - Expect the same rows, aliases and links in either order for one object's updates with distinct
-  times and the same aliases and parent. Deletions and dismissals are exceptions. The last
-  applied deletion sets `deleted_at`. A dismissal that loses leaves `state` alone.
-- In the thread and issue comment consumers, produce the same rows and links whichever
-  stream's facts arrive first. Each consumer reads two streams. A replay can produce different rows
-  if a consumer relies on order across streams, because both `pepys up` and `pepys run` read each
-  stream to its sampled tail before reading the next.
+  times and the same aliases and parent. Deletions and dismissals are exceptions. The last applied
+  deletion sets `deleted_at`. A dismissal that loses leaves `state` alone.
+- In the thread and issue comment consumers, produce the same rows and links whichever stream's
+  facts arrive first. Each consumer reads two streams. A replay can produce different rows if a
+  consumer relies on order across streams, because both `pepys up` and `pepys run` read each stream
+  to its sampled tail before reading the next.
 
 ### Review threads
 
@@ -284,8 +285,8 @@ each update, read only the incoming fact and the stored thread row.
 
 - A review comment's thread ID is `comment.in_reply_to_id` when the comment has one, else
   `comment.id`. For a thread fact, ingest uses the ID of the first comment without an
-  `in_reply_to_id`, or the first listed reply's `in_reply_to_id` when the root comment is absent,
-  so the facts of both streams reach one thread row.
+  `in_reply_to_id`, or the first listed reply's `in_reply_to_id` when the root comment is absent, so
+  the facts of both streams reach one thread row.
 - Create the thread row from the first fact that arrives, even if it is a reply. Merge each later
   fact into the row.
 - Take `path`, `url`, `started_at` and `evidence` from the fact with the earliest `at`. If times
@@ -312,9 +313,9 @@ Keep one row in `github_issue_comment_parent` per pull request number in each re
 - For a comment on a pull request, the consumer reads the parent row whose key is the comment's
   `repository_id` and `parent_number`.
   - When the parent row has a `pull_request_id`, write `comment_on` to that ID.
-  - When the parent row is missing or its `pull_request_id` is null, write the comment row and
-    skip the link. Write the parent row with the comment and the fact's ID in `waiting`,
-    replacing any earlier entry for that comment.
+  - When the parent row is missing or its `pull_request_id` is null, write the comment row and skip
+    the link. Write the parent row with the comment and the fact's ID in `waiting`, replacing any
+    earlier entry for that comment.
 - For a pull request fact, the consumer reads the parent row whose key is the pull request's base
   repository ID and number.
   - When no parent row exists, the consumer writes one with the `pull_request_id` and an empty
@@ -339,15 +340,15 @@ Keep one row in `github_issue_comment_parent` per pull request number in each re
 
 ## Decisions
 
-- **Use one consumer per kind.** When one kind's entry file changes, the host replays only that kind's
-  streams.
+- **Use one consumer per kind.** When one kind's entry file changes, the host replays only that
+  kind's streams.
 - **Read the comment stream in the thread consumer.** The thread stream has only `resolved` and
   `unresolved` facts, so a thread that nobody resolved has no fact there.
 - **Skip aliases for threads.** A thread has no URL of its own. Use one of its comments' URLs for
   the thread row's `url` and keep the alias on that comment.
-- **Look up pull requests in the issue comment consumer's parent table.** A fact-mode consumer
-  reads only its own tables and only by key. Use a repository ID and pull request number as the
-  key because both stay the same when someone renames the repository.
+- **Look up pull requests in the issue comment consumer's parent table.** A fact-mode consumer reads
+  only its own tables and only by key. Use a repository ID and pull request number as the key
+  because both stay the same when someone renames the repository.
 - **Keep each waiting comment in the parent row until the consumer reads a fact for its pull
   request.** The consumer can then find every waiting comment with one read by key.
 - **The pull request consumer writes `in_repository`.** Only the pull request consumer builds the
@@ -380,9 +381,9 @@ when both runs produce the same rows and links. See
 - Write separate unit tests for a new object, a losing fact, a deletion, each alias and the link.
   Also write separate unit tests for a reply's thread ID, a review fact that leaves the pull request
   row alone, an issue comment that waits and a pull request fact that links the waiting comments.
-- Only the e2e journey checks that `neighbourhood` joins the `link` tables of several consumer
-  files and that scriptc compiles each entry file. The test store runs without compiled modules
-  and uses one shared `link` table.
+- Only the e2e journey checks that `neighbourhood` joins the `link` tables of several consumer files
+  and that scriptc compiles each entry file. The test store runs without compiled modules and uses
+  one shared `link` table.
 - The e2e setup waits for each entry in `e2eReadConsumers` to reach the end of its listed stream.
   Add each consumer of this design to that list, once for each stream the consumer reads.
 
@@ -397,8 +398,8 @@ Follow these steps in each stage and leave `main` working after each one.
   for the stage's consumers.
 - Refresh the "accepts the stub deployment" case by following
   [The consumers.json case file](../../.claude/skills/project-testing/SKILL.md#the-consumersjson-case-file).
-  The stub deployment includes the GitHub plug-in, so its `consumers.json` changes for each
-  consumer added to the plug-in.
+  The stub deployment includes the GitHub plug-in, so its `consumers.json` changes for each consumer
+  added to the plug-in.
 
 1. The `in_repository` link type, the pull request consumer's link and merge commit alias, and
    `github_repository`.
@@ -430,9 +431,9 @@ Follow these steps in each stage and leave `main` working after each one.
 
 - **Does a stored reply ever answer another reply?** In `facts.github.review_comment`, count the
   replies whose `in_reply_to_id` points to a comment that also has an `in_reply_to_id`. GitHub's API
-  creates a reply only on a thread's first comment. Until the count is known, treat
-  `in_reply_to_id` as the ID of the first comment, following [Review threads](#review-threads).
-- **Does a dismissal change `pull_request.updated_at`?** For each stored review that has both
-  facts, compare `pull_request.updated_at` in the `submitted` and `dismissed` facts. When the times
-  match and the `submitted` fact comes later in the stream, the `submitted` fact wins. Until the
+  creates a reply only on a thread's first comment. Until the count is known, treat `in_reply_to_id`
+  as the ID of the first comment, following [Review threads](#review-threads).
+- **Does a dismissal change `pull_request.updated_at`?** For each stored review that has both facts,
+  compare `pull_request.updated_at` in the `submitted` and `dismissed` facts. When the times match
+  and the `submitted` fact comes later in the stream, the `submitted` fact wins. Until the
   comparison is done, rely on the rule that the consumer never changes a stored `dismissed` state.

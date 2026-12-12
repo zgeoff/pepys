@@ -11,14 +11,22 @@
 
 ## Architecture
 
-- [Overview](./architecture/overview.md) — Trace a delivery through each process and store from ingest to a query.
-- [Fact log](./architecture/facts/fact-log.md) — Follow the checks ingest makes on IDs, offsets, and the log tail after a lost acknowledgment.
-- [Source sync](./architecture/facts/source-sync.md) — Follow pushes and pulls through ingest, and find when ingest saves cursors and marks entities for resync.
-- [Projections](./architecture/store/projections.md) — Follow fact and scope results as the host applies them and commits each batch.
-- [Consumer versions](./architecture/store/consumer-versions.md) — See what identifies a version, how the host catches it up, and what readers see during the swap.
-- [Entities and links](./architecture/reads/entities-and-links.md) — Follow entities and link evidence from each source into shared query results.
-- [Query snapshots](./architecture/reads/query-snapshots.md) — Check which snapshots queries read and what happens when a consumer is missing.
-- [Access](./architecture/reads/access.md) — Check how ingest verifies senders, how MCP checks read access, and where the deployment restricts RPC.
+- [Overview](./architecture/overview.md) — Trace a delivery through each process and store from
+  ingest to a query.
+- [Fact log](./architecture/facts/fact-log.md) — Follow the checks ingest makes on IDs, offsets, and
+  the log tail after a lost acknowledgment.
+- [Source sync](./architecture/facts/source-sync.md) — Follow pushes and pulls through ingest, and
+  find when ingest saves cursors and marks entities for resync.
+- [Projections](./architecture/store/projections.md) — Follow fact and scope results as the host
+  applies them and commits each batch.
+- [Consumer versions](./architecture/store/consumer-versions.md) — See what identifies a version,
+  how the host catches it up, and what readers see during the swap.
+- [Entities and links](./architecture/reads/entities-and-links.md) — Follow entities and link
+  evidence from each source into shared query results.
+- [Query snapshots](./architecture/reads/query-snapshots.md) — Check which snapshots queries read
+  and what happens when a consumer is missing.
+- [Access](./architecture/reads/access.md) — Check how ingest verifies senders, how MCP checks read
+  access, and where the deployment restricts RPC.
 
 ## Runbooks
 

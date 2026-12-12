@@ -1,8 +1,8 @@
 # Access to pepys
 
-Ingest checks a source delivery before writing facts. The API uses credentials from its own
-OAuth server to check read access before serving an MCP message. Restrict RPC to trusted callers
-because MCP, when enabled, uses the same listener and queries as RPC.
+Ingest checks a source delivery before writing facts. The API uses credentials from its own OAuth
+server to check read access before serving an MCP message. Restrict RPC to trusted callers because
+MCP, when enabled, uses the same listener and queries as RPC.
 
 ```mermaid
 flowchart LR
@@ -31,9 +31,9 @@ the body size limit and fails the sender check, ingest returns `401` even for a 
 before.
 
 To send telemetry to `/v1/logs`, include both the shared token and a signed `imp-identity` token.
-Configure trusted issuers and set the audience to the intended recipient. The route stays closed
-if you omit either setting. Use the verified token's issuer and subject as the fact's origin. Keep
-both values in the key for a repeated body so identical bytes from different senders stay distinct.
+Configure trusted issuers and set the audience to the intended recipient. The route stays closed if
+you omit either setting. Use the verified token's issuer and subject as the fact's origin. Keep both
+values in the key for a repeated body so identical bytes from different senders stay distinct.
 Ingest checks both tokens on `/v1/metrics` and `/v1/traces` before acknowledging the deliveries it
 discards.
 
@@ -45,13 +45,13 @@ token issued for one route cannot prove a sender on the other.
 
 ## MCP read access
 
-The owner registers an interactive client with `clients add` and signs in with a fresh passkey
-check to approve a grant. The OAuth server keeps that grant in its own SQLite database and checks
-it when verifying interactive tokens, so revocation takes effect at the next check. A service
-client exchanges its secret for an access token at `/oauth2/token`. The API reads the clients
-and their secret digests from `PEPYS_API_SERVICE_TOKENS_FILE`. The API refuses to start if the
-configured file is invalid. On `SIGHUP` the API keeps the current clients if the replacement is
-invalid. The API refuses issued tokens for clients absent from the loaded file.
+The owner registers an interactive client with `clients add` and signs in with a fresh passkey check
+to approve a grant. The OAuth server keeps that grant in its own SQLite database and checks it when
+verifying interactive tokens, so revocation takes effect at the next check. A service client
+exchanges its secret for an access token at `/oauth2/token`. The API reads the clients and their
+secret digests from `PEPYS_API_SERVICE_TOKENS_FILE`. The API refuses to start if the configured file
+is invalid. On `SIGHUP` the API keeps the current clients if the replacement is invalid. The API
+refuses issued tokens for clients absent from the loaded file.
 
 Check the bearer token and require the `read` scope before calling the MCP handler. Run both checks
 for `POST /` because it serves the same resource as `/mcp`. The OAuth adapter's bearer check
@@ -65,6 +65,5 @@ queries at the transport or deployment level.
 
 Keep `/rpc` off the public proxy or tunnel and restrict direct access to the API listener. Publish
 only MCP and the OAuth routes. Set `PEPYS_API_PUBLIC_URL` with `PEPYS_AUTH_DIR` to serve those
-routes beside `/rpc` on the same listener. Anyone who can reach the listener can call RPC
-because it dispatches queries without a credential and bypasses the OAuth adapter's `Host` and
-`Origin` checks.
+routes beside `/rpc` on the same listener. Anyone who can reach the listener can call RPC because it
+dispatches queries without a credential and bypasses the OAuth adapter's `Host` and `Origin` checks.

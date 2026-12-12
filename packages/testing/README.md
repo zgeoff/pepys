@@ -74,11 +74,10 @@ When the store refuses a batch, it throws `ApplyError`. Read its `failure` for t
 
 ## Features
 
-- **Seed through the consumers:**
-  a query test fails when a consumer changes the rows the query reads.
-- **[The host's rules](../../docs/architecture/store/projections.md):**
-  the store repeats the host's link check and scope replace. It proves nothing about the scriptc
-  compile or the Rust host.
+- **Seed through the consumers:** a query test fails when a consumer changes the rows the query
+  reads.
+- **[The host's rules](../../docs/architecture/store/projections.md):** the store repeats the host's
+  link check and scope replace. It proves nothing about the scriptc compile or the Rust host.
 - **Core queries:** `store.reader` is a memory store reader, to test a core query.
 
 ## Documentation

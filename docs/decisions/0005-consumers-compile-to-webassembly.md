@@ -11,9 +11,9 @@ Compile TypeScript consumers to WebAssembly with scriptc alone. Adapt any consum
 TypeScript outside the subset scriptc supports. Enable `determinism.fences` for every ambient API
 and fail the build unless scriptc attests that the module is deterministic.
 
-Run consumers in Wasmtime without network or random imports. Give consumers a constant clock.
-Supply only facts, rows and content-addressed blobs as additional inputs, all through the host.
-The host [enforces ownership on every write](../architecture/store/projections.md#batch-commit).
+Run consumers in Wasmtime without network or random imports. Give consumers a constant clock. Supply
+only facts, rows and content-addressed blobs as additional inputs, all through the host. The host
+[enforces ownership on every write](../architecture/store/projections.md#batch-commit).
 
 ## Why
 
@@ -25,9 +25,9 @@ The host [enforces ownership on every write](../architecture/store/projections.m
 
 ## Rejected alternatives
 
-| Option | Why not |
-| --- | --- |
-| Run TypeScript directly in Bun | Authors have to keep consumers pure themselves, and consumers can access the network. |
-| Compile with jco or ComponentizeJS | In October 2026, the owner chose scriptc and accepted its experimental status. |
-| Write consumers in Rust | Authors take longer to write and revise Rust logic that changes often. |
-| Omit the clock import | scriptc's runtime reads the clock at startup (observed 2026-10-24). |
+| Option                             | Why not                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| Run TypeScript directly in Bun     | Authors have to keep consumers pure themselves, and consumers can access the network. |
+| Compile with jco or ComponentizeJS | In October 2026, the owner chose scriptc and accepted its experimental status.        |
+| Write consumers in Rust            | Authors take longer to write and revise Rust logic that changes often.                |
+| Omit the clock import              | scriptc's runtime reads the clock at startup (observed 2026-10-24).                   |

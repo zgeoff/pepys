@@ -158,18 +158,16 @@ const sent = await send([{ type: 'shelf.book.shelved', event: 'e-1', entity, at,
 
 ## Features
 
-- **Plug-ins:**
-  declare what a plug-in brings, and `pepys build` writes the glue.
+- **Plug-ins:** declare what a plug-in brings, and `pepys build` writes the glue.
 - **[An append-only fact log](../../docs/architecture/facts/fact-log.md):** a source sends facts,
   records of what happened that pepys never changes.
 - **[Signed deliveries](../../docs/architecture/reads/access.md#sender-proof-at-ingest):**
   `createFactBatchSender` sends each batch with the proof its route checks: an HMAC signature or the
   bearer secret.
-- **Typed IDs:** entity, fact
-  and stream IDs are branded types, built and checked by the kit. Use `entityIDSchema` for each ID
-  field of a query's input and output; an MCP client sees it as a plain string. In a consumer, build
-  IDs with the functions of its own boundary file: `pepys build` compiles a consumer from its
-  package's `src/` alone.
+- **Typed IDs:** entity, fact and stream IDs are branded types, built and checked by the kit. Use
+  `entityIDSchema` for each ID field of a query's input and output; an MCP client sees it as a plain
+  string. In a consumer, build IDs with the functions of its own boundary file: `pepys build`
+  compiles a consumer from its package's `src/` alone.
 
 ## Configuration
 

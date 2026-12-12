@@ -23,6 +23,6 @@ See [which stores each pepys process uses](../architecture/overview.md#processes
 | Option                                | Why not                                                                        |
 | ------------------------------------- | ------------------------------------------------------------------------------ |
 | A single copy in a folder on one disk | The owner could not add copies and would lose all data if the disk failed.     |
-| SeaweedFS                             | The owner needs a smaller system than SeaweedFS for a personal deployment.    |
+| SeaweedFS                             | The owner needs a smaller system than SeaweedFS for a personal deployment.     |
 | An object store written for pepys     | The owner could deploy Garage on k3s in October 2026 without building a store. |
 | A hosted object store                 | The owner wants to run pepys on infrastructure they operate.                   |

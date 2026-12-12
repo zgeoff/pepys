@@ -18,8 +18,8 @@ metadata:
   This replaces the shared rule against such a wrapper, in the "Structure" section of the
   `code-style` skill. scriptc, the compiler that builds each consumer, needs both declared in the
   consumer file, and refuses a re-export. For the rest of what scriptc checks, read
-  [Plug-ins and build](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/consumers/plug-ins-and-build.md). Put the
-  consumer's own logic in its other exports, such as `applyFact`.
+  [Plug-ins and build](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/consumers/plug-ins-and-build.md).
+  Put the consumer's own logic in its other exports, such as `applyFact`.
 
   ```ts
   export function init(): GithubRefModel {
@@ -92,8 +92,8 @@ packages/example/src/
 
 - Write a consumer as a pure function. It takes one input and returns a list of operations, and the
   same input always gives the same list. Read the
-  [host doc](../../../docs/architecture/store/projections.md#projections) for the two input modes, fact and scope,
-  and for the operations the host applies to the store.
+  [host doc](../../../docs/architecture/store/projections.md#projections) for the two input modes,
+  fact and scope, and for the operations the host applies to the store.
 - Never read a clock, a random source, the network or a file in a consumer. Take a time from a field
   of the input.
 - Import the types of the consumer's store rows and operations from
@@ -120,6 +120,6 @@ packages/example/src/
   `deployment` for an ID from the owner's own configuration. The last part is the source's own
   identifier for the thing, a plain string until it sits inside the entity ID.
 - Write each kind listed in the
-  [entities and links doc](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/queries/entities-and-links.md#entity-ids) in
-  the form given there, such as `pull_request`. Write a new kind in lowercase full words with `_`
+  [entities and links doc](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/queries/entities-and-links.md#entity-ids)
+  in the form given there, such as `pull_request`. Write a new kind in lowercase full words with `_`
   between them, such as `review_comment`, and add it to that doc.

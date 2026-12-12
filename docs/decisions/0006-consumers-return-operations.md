@@ -15,7 +15,8 @@ See [how the host applies operations](../architecture/store/projections.md).
 
 - Consumers stay pure because only the host performs writes.
 - The host can check ownership directly from the list.
-- Give two consumer versions the same inputs and results from host reads, then compare the lists they return.
+- Give two consumer versions the same inputs and results from host reads, then compare the lists
+  they return.
 - To test a consumer, pass in facts and assert directly on the list it returns.
 
 ## Rejected alternatives

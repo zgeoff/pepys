@@ -11,8 +11,8 @@
   </p>
 </div>
 
-Use **api** to serve your pepys deployment's queries as typed oRPC calls and as MCP tools behind
-the API's own OAuth server.
+Use **api** to serve your pepys deployment's queries as typed oRPC calls and as MCP tools behind the
+API's own OAuth server.
 
 ## Install
 

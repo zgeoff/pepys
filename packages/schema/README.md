@@ -11,8 +11,8 @@
   </p>
 </div>
 
-**schema** defines the types and strict schema for `consumers.json`. When you run `pepys build`,
-the command writes that manifest for the host to read.
+**schema** defines the types and strict schema for `consumers.json`. When you run `pepys build`, the
+command writes that manifest for the host to read.
 
 ## Install
 
@@ -33,12 +33,13 @@ const manifest = consumerBuildManifestSchema.parse(json);
 
 ## Features
 
-- **[A strict manifest](../../docs/architecture/store/consumer-versions.md#version-identity):**
-  Use `consumerBuildManifestSchema` to reject unknown manifest fields.
+- **[A strict manifest](../../docs/architecture/store/consumer-versions.md#version-identity):** Use
+  `consumerBuildManifestSchema` to reject unknown manifest fields.
 - **Shared types:** Use these types for consumer execution and the link registry.
 - **[Store types](../../docs/decisions/0010-kysely-for-api-queries.md):** Generate Kysely types from
   the store schema.
 
 ## Documentation
 
-See [Consumer versions](../../docs/architecture/store/consumer-versions.md) for how the build and host use the manifest.
+See [Consumer versions](../../docs/architecture/store/consumer-versions.md) for how the build and
+host use the manifest.

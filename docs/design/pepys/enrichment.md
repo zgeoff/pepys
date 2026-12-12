@@ -6,8 +6,8 @@ Enrichment jobs call git, a MIME parser, a model API or an embedding model outsi
 process. Run enrichment as a TypeScript service on Bun because the service spends its time waiting
 on git, disks and networks. Enrichment writes every result to the log as a fact, so a replay reads
 the stored result and skips the outside call. Leave writes to the store to consumers, which project
-each result from its fact into their files. Keep enrichment's fact-ID lookup file and blobs
-outside the store.
+each result from its fact into their files. Keep enrichment's fact-ID lookup file and blobs outside
+the store.
 
 ## The write-back pattern
 
@@ -27,9 +27,9 @@ flowchart LR
 ```
 
 Hash the job, the job version and the input hash to get the job's fact ID. Set the fact's `at` to
-the input fact's source time and put the job's output in the payload. Before running a job, look
-up its fact ID in enrichment's own Turso file so a restart, a replay or a second trigger never
-repeats the work on the same input.
+the input fact's source time and put the job's output in the payload. Before running a job, look up
+its fact ID in enrichment's own Turso file so a restart, a replay or a second trigger never repeats
+the work on the same input.
 
 ## Jobs
 
@@ -44,15 +44,15 @@ repeats the work on the same input.
 
 ### Git
 
-Keep a bare mirror of every repository that has a repository entity and fetch it on each push
-fact. Run the `git` CLI through Bun's shell. Use the mirror to get complete diffs without a rate
-limit and to run blame, which the GitHub API does not offer.
+Keep a bare mirror of every repository that has a repository entity and fetch it on each push fact.
+Run the `git` CLI through Bun's shell. Use the mirror to get complete diffs without a rate limit and
+to run blame, which the GitHub API does not offer.
 
 For every merged pull request, run blame at the parent commit on removed or changed lines in the
-files the pull request touched. Skip new lines because they have no earlier author. Extend the
-pull request consumer to publish each row's merge commit SHA as an alias so enrichment can map
-commits to pull requests. That mapping holds for squash merges. If a mirrored repository uses
-merge commits or rebases, join on each pull request's commit list.
+files the pull request touched. Skip new lines because they have no earlier author. Extend the pull
+request consumer to publish each row's merge commit SHA as an alias so enrichment can map commits to
+pull requests. That mapping holds for squash merges. If a mirrored repository uses merge commits or
+rebases, join on each pull request's commit list.
 
 ### Mail text
 
@@ -66,20 +66,20 @@ compared the parsers on an invented corpus.
 ### Models
 
 Use Jev's API for high-volume jobs that choose from a fixed set, such as labelling email or judging
-candidate pairs. Jev returns one of the caller's choices with a calibrated probability. Propose
-each candidate pair in code and send it to Jev only for judgement.
+candidate pairs. Jev returns one of the caller's choices with a calibrated probability. Propose each
+candidate pair in code and send it to Jev only for judgement.
 
 For each input, send all candidate pairs to Jev in one call. Ask one question per pair, with
-related, unrelated and unclear as the choices, so the input can link to more than one candidate.
-A single question over the candidate set returns at most one winner.
+related, unrelated and unclear as the choices, so the input can link to more than one candidate. A
+single question over the candidate set returns at most one winner.
 
 Write a link of type `relates_to` for a related pair. For an unclear pair, keep only the judgement
 row. When scoring a link judgement version in a preview, count a manual link on a judged pair as
 agreement and a retraction as disagreement.
 
-Jev receives extracted email text, including text from third-party senders. TypeSafe, which runs Jev,
-never trains a model on that text. Under its terms, TypeSafe can keep telemetry about each call,
-including labels, forever. TypeSafe states no retention period in the terms. The
+Jev receives extracted email text, including text from third-party senders. TypeSafe, which runs
+Jev, never trains a model on that text. Under its terms, TypeSafe can keep telemetry about each
+call, including labels, forever. TypeSafe states no retention period in the terms. The
 [Jev spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/jev-terms/README.md)
 quotes the terms.
 
@@ -104,8 +104,8 @@ the facts of the job's champion version. Keep the facts of other versions for co
 
 Run `pepys preview enrich <job>` to try a new version as a challenger on the scopes in its buckets
 and see which labels change. If the deployment's promotion gate accepts the challenger, run
-`pepys up enrich <job>` to run the challenger on the remaining scopes before promoting it. Use
-label corrections from the API as the test set. The API writes those corrections as facts. The
-preview reports how often the new version agrees with the corrections.
-For challengers and sampling buckets, see the
+`pepys up enrich <job>` to run the challenger on the remaining scopes before promoting it. Use label
+corrections from the API as the test set. The API writes those corrections as facts. The preview
+reports how often the new version agrees with the corrections. For challengers and sampling buckets,
+see the
 [champion and challenger decision](../../decisions/0023-ports-strategies-champion-challenger.md).
