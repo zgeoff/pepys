@@ -50,6 +50,4 @@ bunx pepys start deployment.ts
 
 ## Documentation
 
-See [Deploying pepys](../../docs/runbooks/deploying.md) for where the build fits in a deployment.
-
 [pepys docs](../../docs/README.md)

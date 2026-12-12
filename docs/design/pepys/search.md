@@ -33,26 +33,18 @@ for short queries against longer documents. The embedding job in [enrichment](./
 embeds each extracted email text and each pull request and issue text, and writes each vector as a
 fact. A consumer projects the vectors into a Turso table.
 
-The API calls enrichment's embed route to embed each question. The route uses the same
-[champion embedding version](./enrichment.md#job-versions) that enrichment used for the stored
-vectors. The API takes the nearest stored vectors as candidates. Turso's exact vector search is fast
-enough for the volume of data one person produces, so pepys needs no approximate index.
+- Embed each question through enrichment's embed route using the [same champion version](./enrichment.md#job-versions) as the stored vectors.
+- Find candidate vectors with Turso's exact vector search.
 
 ## Full-text search
 
-Turso builds full-text indexes with tantivy and ranks matches with BM25. A consumer owns the index
-over the same texts the embedding job reads.
+- Index the same texts the embedding job reads, using Turso's Tantivy indexes in a consumer. Rank matches by BM25.
 
 ## Hybrid ranking
 
-Full-text search can miss paraphrases, and vector search can miss exact identifiers. Reciprocal rank
-fusion includes matches from both searches. It uses only each result's rank, so pepys can merge the
-rankings without calibrating scores between the two engines. pepys sets the fusion constant k to 60.
-
+- Combine both rankings with reciprocal rank fusion and set `k = 60`.
 - Each golden query returns the expected entities first, in the expected order.
 
 ## Link candidates
 
-Use hybrid search to find pairs for Jev to judge. For example, find the emails within a time window
-that most closely match an issue's text. Jev judges only the pairs it receives. Send Jev only the
-top candidates to keep model calls to a small fraction of all possible pairs.
+- Send only the top candidates from hybrid search to Jev for judgement.

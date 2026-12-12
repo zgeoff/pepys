@@ -42,17 +42,13 @@ type Transition = {
 - When an event and observations describe the same change, keep the event transition.
 - Report an exact duration when both ends come from events. Report a range otherwise.
 
-Backfilled facts arrive after the live events they predate, so the log can hold facts out of
-timestamp order. A [scope consumer](../../architecture/store/projections.md#scope-replacement)
-rebuilds transitions once per batch for each entity ID in the batch that matches its scope kind. It
-reads that entity's facts from its own index in timestamp order. When a late fact arrives, mark the
-entity dirty and recompute its history.
+- Rebuild each affected entity's transitions once per batch when its kind matches the
+  [consumer's scope](../../architecture/store/projections.md#scope-replacement).
+- Read indexed facts in timestamp order, including late arrivals.
 
 ## Past states
 
-To rebuild an entity's state at a given time, replay its indexed facts up to that time from the
-store of a scope consumer that subscribes to every stream with facts for that entity ID. Replaying
-those facts is enough for most questions about what an entity looked like on a given day.
+- To rebuild an entity's past state, replay its facts through the requested time from a consumer that indexes every stream with facts for that entity.
 
 ## The lake
 
@@ -63,25 +59,14 @@ type LakeRow = { seq_num: bigint; timestamp: Date; body: string };
 type LakeCheckpoint = { nextSeqNum: number };
 ```
 
-- Copy new facts daily. Resume each stream at its checkpoint.
+- Copy new facts daily, starting at each stream's recorded offset.
+- Before copying, remove files that start at or after that offset to avoid duplicates after a crash.
+- Rebuild from facts before each stream's recorded offset. Fail if any facts before that offset are missing.
+- With s2-lite stopped, run `pepys rebuild <consumer>` to read the lake through the fact log port and write to a fresh directory.
 
-The recorded offset points to the next record to copy. At the start of each run, remove every file
-whose first record is at or past that offset. If the job crashes after writing a file but before
-recording the offset, the file starts at or past the recorded offset. Removing the file keeps the
-lake from holding those records twice when the job copies them again.
+Use DuckDB for heavy analytics on the lake. Add DuckLake only if the owner queries the lake often.
 
-If s2-lite fails, rebuild projections from the lake's facts before each stream's recorded offset.
-Facts at or after that offset still depend on s2-lite. Use DuckDB to run heavy analytics against the
-lake separately from the store. For example, query review time per month across two years.
-
-The lake is plain Parquet. Add DuckLake only if you query the lake often. DuckLake adds a catalog,
-snapshots and support for schema changes.
-
-With s2-lite stopped, run `pepys rebuild <consumer>` to rebuild a consumer from the lake through the
-lake adapter on the host's fact log port. The command writes to a separate new directory, as
-`pepys preview` does. The command skips every file that starts at or past the recorded offset, using
-the same rule compaction uses to remove files. The rebuild fails if the lake has a gap in its
-records or holds fewer records than the recorded offset. In the
+In the
 [escape hatch spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/parquet-escape-hatch/README.md),
 rebuilding one consumer from the lake produced the same rows as replaying from s2-lite.
 

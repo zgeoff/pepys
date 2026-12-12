@@ -57,7 +57,7 @@ const pullRequest = await api.get_entity({ id: 'github:pull_request:9001' });
 
 - **[Typed queries](../../docs/architecture/overview.md#query-answers-and-access):** Use
   `DeploymentClient` to type a client that calls core and plug-in queries at `/rpc`.
-- **[MCP tools](../../docs/architecture/reads/access.md):** Set `PEPYS_API_PUBLIC_URL` and
+- **[MCP tools](../../docs/architecture/reads/access.md#mcp-read-access):** Set `PEPYS_API_PUBLIC_URL` and
   `PEPYS_AUTH_DIR` to serve the same queries at `/mcp` behind the API's own OAuth server.
 - **[Admin commands](../../docs/runbooks/serving-mcp.md#3-add-a-client):** Run `passkeys`, `clients` and `grants` from the same entry file to manage the
   OAuth server.
@@ -66,8 +66,5 @@ const pullRequest = await api.get_entity({ id: 'github:pull_request:9001' });
   `undefined is not a constructor (evaluating 'new ZodLazy(...)')`.
 
 ## Documentation
-
-Read about [the API's queries](../../docs/architecture/overview.md#query-answers-and-access) and
-[how callers sign in to `/mcp`](../../docs/architecture/reads/access.md#mcp-read-access).
 
 [pepys docs](../../docs/README.md)

@@ -18,33 +18,23 @@ flowchart LR
 
 ## Link tables
 
-Extend the existing
-[`link_effective` view](../../architecture/reads/entities-and-links.md#shared-views-and-traversal),
-which combines assertions across consumers, to exclude every origin's assertion of a retracted link.
-Queries read that view, and each query sets its own confidence threshold.
-
-A link's target is a global ID or a reference as written in the text, such as `acme/api#412`.
-Resolve references to IDs using the
-[entity alias tables](../../architecture/reads/entities-and-links.md#entity-views).
+- For a retracted link, exclude every origin's assertion from the [`link_effective` view](../../architecture/reads/entities-and-links.md#shared-views-and-traversal).
+- Read `link_effective` with a confidence threshold set by each query.
+- Accept a global ID or the original reference as a target. Resolve references through the [entity alias tables](../../architecture/reads/entities-and-links.md#entity-views).
 
 ## Two shapes of link
 
-When one fact holds both ends of a link, have a fact-mode consumer write the link as soon as it
-reads the fact. For example, a pull request body might say "Fixes #412". Facts can arrive in any
-order because the link can exist without a target row.
-
-When a link needs two facts, create it when the second fact arrives. For example, link a review
-finding to a later commit that changes the flagged lines. Have a scope-mode consumer recompute all
-links that join facts for one entity from that entity's indexed facts on each change. The link
-appears as soon as both facts are indexed, regardless of arrival order. Scope each join to the
-smallest unit that holds both sides. Use the pull request as the scope for review and blame links.
+- In a fact-mode consumer, write the link when one fact holds both ends, even if the target row is missing.
+- In a scope-mode consumer, write a link that needs two facts as soon as both are indexed, in either arrival order.
+- On each change, recompute the links that join facts in each affected scope from that scope's indexed facts.
+- Use the smallest scope that holds both facts. Use the pull request for review and blame links.
 
 ## Structural links
 
-Have each entity consumer write the structural links for its own kind. For example, link a review to
-its pull request, a comment to its thread, and a message to its Gmail thread. Keep those
-relationships as columns in the entity tables too. The neighbourhood walk follows only links, so
-write the structural links to make the whole graph reachable.
+The neighbourhood walk follows links, so each entity consumer must write its structural links.
+
+- Link reviews to pull requests, comments to threads and Gmail messages to threads.
+- Keep each relationship in the entity table as well.
 
 ## Link extractors
 
@@ -55,31 +45,18 @@ write the structural links to make the whole graph reachable.
 | changed lines | blame results for merged pull requests                       | `changes_lines_from` links to earlier pull requests           |
 | manual        | `link.asserted` and `link.retracted` facts                   | links people and agents assert, and retractions               |
 
-The references extractor matches GitHub URLs, full references such as `acme/api#412`, short
-references such as `#412`, closing keywords and commit SHAs. Match short references only in GitHub
-text because they refer to the repository that contains the text.
-
-Read the exact pull request or issue from the GitHub notification email headers. Read the reason the
-owner received the email from its own header, such as a review request or a mention. Write a
-`notifies` link with full confidence from each email to its pull request or issue. In "waiting on
-me", use the link to show each review request once and to use the reason from the email.
-
-Have the changed-lines extractor write a link for every merged pull request. When you query, use a
-title convention, a closing link to a bug issue, or a review finding on the changed lines to filter
-by whether the pull request was a fix or the changed lines were a regression.
+- Match GitHub URLs, full references, closing keywords and commit SHAs. Match short references only in GitHub text, using its repository.
+- Read the notification target and reason from the email headers.
+- Write a full-confidence `notifies` link to the target.
+- In "waiting on me", show each review request once with the reason from the email.
+- Write changed-lines links for every merged pull request. Filter for fixes or regressions at query time.
 
 ## Typed links
 
-Give each ID a type that includes its entity kind. In the registry of link types, declare which
-kinds each link type connects. The type checker rejects links between the wrong kinds. Give
-references extracted from text their own branded type. If a query needs an ID, resolve the reference
-through the alias table first.
-
-Pass plain strings across the module boundary because brands exist only in TypeScript. The host
-checks each link against the declarations of the consumer that wrote it and rejects wrong kinds. The
-host already checks the ID prefix for the entity kind when the operation arrives. A reference as
-written in text has no kind. Check its kind when resolving it through the alias table and omit the
-link from the effective view if the reference resolves to the wrong kind.
+- Brand IDs by entity kind and references separately. Pass both as strings across the module boundary.
+- Declare endpoint kinds in the registry and reject invalid pairs at type check.
+- Check ID kinds against the consumer's declarations at the host boundary.
+- Resolve references through aliases before using them as IDs. Omit links that resolve to the wrong kind.
 
 ## Manual and agent links
 
@@ -131,7 +108,20 @@ type CallersFile = {
 ```
 
 - Return 404 for paths the listener does not serve and 401 for a credential of the wrong listener.
-- Restrict tailnet callers to `PEPYS_API_TAILNET_SOURCES`. Reject tailnet addresses on the cluster port.
+- Return HTTP 200 for `GET /healthz` from allowed cluster peers without checking credentials or reading the store.
+- Bind the cluster listener with `PEPYS_API_HOST` and `PEPYS_API_PORT`.
+- Bind the public listener with `PEPYS_API_PUBLIC_HOST` and `PEPYS_API_PUBLIC_PORT` (default `127.0.0.1:8082`).
+- Bind the tailnet listener only when `PEPYS_API_TAILNET_SOURCES` lists comma-separated CIDRs.
+- Require `PEPYS_API_TAILNET_HOST` for that listener and default `PEPYS_API_TAILNET_PORT` to `8083`.
+- Reject malformed tailnet CIDRs, loopback and ranges wider than IPv4 `/10` or IPv6 `/48`.
+- Refuse to start if listeners share a port.
+- If a tailnet caller's address falls outside `PEPYS_API_TAILNET_SOURCES`, return HTTP 403 before checking the token.
+- Return 403 on the cluster port for addresses in `100.64.0.0/10` or `fd7a:115c:a1e0::/48`.
 - Use `externalTrafficPolicy: Local` on the tailnet NodePort to preserve the client address.
-- Give each private caller its own token and store only its digest in the callers file.
+- Match private bearer tokens by SHA-256 digest and store only the digest in the callers file.
+- Require a caller name that matches `^[a-z][a-z0-9-]{0,31}$`.
+- Require at least one listener and at least one `read` scope per caller. Reject repeated listeners.
+- Require each credential ID to be nonempty and unique within its caller. Require each digest to have 64 lowercase hex digits and be globally unique.
+- Accept an empty caller map or credential list. Reject unknown fields.
+- Exit 1 if `PEPYS_API_CALLERS_FILE` is unset, unreadable or invalid. Keep digests out of errors.
 - Reload the file on directory changes and every 30 seconds. Keep the last valid file on failure.

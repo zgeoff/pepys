@@ -21,21 +21,20 @@ flowchart LR
 
 ## The write-back pattern
 
+Start with the [job definition](../../../packages/enrichment/src/jobs/job-definition.ts).
+
 A projection must produce the same rows on every replay. Keep outside calls out of projections
 because a model can answer differently on each call. Git also needs a mirror, and each model call
 costs money. Have enrichment make the call once and write the answer as a fact for a consumer to
 project. The answer is permanent in that fact. A new job version writes its answer as a new fact.
 
 ```ts
-// Enrichment scheduler passes a job and version to the runner.
-type Job = { name: string; trigger: TriggerRule };
-type JobVersion = {
-  hash: string;
+// Extend the current JobVersion. Keep scoreThreshold and buckets outside the version hash.
+type ScheduledJobVersion = JobVersion & {
   modelHash?: string;
   promptHash?: string;
   grammarHash?: string;
-  buckets: number[]; // outside the version hash
-  threshold?: number; // outside the version hash
+  buckets: number[];
 };
 ```
 
@@ -56,22 +55,18 @@ type JobVersion = {
 
 ### Git
 
-Keep a bare mirror of every repository that has a repository entity and fetch it on each push fact.
-Run the `git` CLI through Bun's shell. Use the mirror to get complete diffs without a rate limit and
-to run blame, which the GitHub API does not offer.
-
-For every merged pull request, run blame at the parent commit on removed or changed lines in the
-files the pull request touched. Skip new lines because they have no earlier author. Extend the pull
-request consumer to publish each row's merge commit SHA as an alias so enrichment can map commits to
-pull requests. That mapping holds for squash merges. If a mirrored repository uses merge commits or
-rebases, join on each pull request's commit list.
+- Keep a bare mirror for each repository entity and fetch it on each push fact.
+- Run the `git` CLI through Bun's shell for complete diffs and blame.
+- For each merged pull request, blame its removed or changed lines at the parent commit.
+- Publish the merge commit SHA as an alias for squash merges. For merge commits and rebases, join on the pull request's commit list.
 
 ### Mail text
 
-The mail text job parses each raw MIME message with `postal-mime` and writes the plain text as a
-blob plus a fact. Every later mail job reads that text. `postal-mime` returns no text for a message
-with no text part, so the job converts that message's HTML with `html-to-text`. If the job still
-gets no text, write a fact to flag the message and skip all later mail jobs for it. The
+- Parse each MIME message with `postal-mime`. If the parser returns no text, convert the message's HTML with `html-to-text`.
+- Write plain text as a blob and a fact for later mail jobs.
+- If the message still has no text, write a fact to flag it and skip its later mail jobs.
+
+The
 [MIME spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/mime-parsers/README.md)
 compared the parsers on an invented corpus.
 
@@ -81,13 +76,10 @@ Use Jev's API for high-volume jobs that choose from a fixed set, such as labelli
 candidate pairs. Jev returns one of the caller's choices with a calibrated probability. Propose each
 candidate pair in code and send it to Jev only for judgement.
 
-For each input, send all candidate pairs to Jev in one call. Ask one question per pair, with
-related, unrelated and unclear as the choices, so the input can link to more than one candidate. A
-single question over the candidate set returns at most one winner.
-
-Write a link of type `relates_to` for a related pair. For an unclear pair, keep only the judgement
-row. When scoring a link judgement version in a preview, count a manual link on a judged pair as
-agreement and a retraction as disagreement.
+- Send all candidate pairs for an input in one call. For each pair, ask Jev to choose related, unrelated or unclear.
+- Write a `relates_to` link for a related pair.
+- For an unclear pair, keep only the judgement row.
+- In a preview, count a manual link on a judged pair as agreement and a retraction as disagreement.
 
 Jev receives extracted email text, including text from third-party senders. TypeSafe, which runs
 Jev, never trains a model on that text. Under its terms, TypeSafe can keep telemetry about each
@@ -108,16 +100,11 @@ measured.
 
 ## Job versions
 
-Record the hashes of the model, the prompt, the grammar and the input in each model fact. Keep
-prompts, label sets and trigger rules in versioned data files so changing any of them creates a new
-job version without a rebuild. Keep the version files in `@pepys/deployment` because label sets and
-prompts are personal to the owner. Define their schema in `@pepys/enrichment`. Consumers read only
-the facts of the job's champion version. Keep the facts of other versions for comparison.
+- Record the model, prompt, grammar and input hashes in each model fact.
+- Create a new job version when its prompt, label set or trigger rules change.
+- Keep version files in `@pepys/deployment` and their schema in `@pepys/enrichment`.
+- Project facts from the champion version only. Keep facts from other versions for comparison.
+- Run `pepys preview enrich <job>` to try the challenger on its sample buckets. Report which labels change and how often the challenger agrees with label correction facts.
+- When the promotion gate accepts the challenger, run `pepys up enrich <job>` to process the remaining scopes before promoting the challenger.
 
-Run `pepys preview enrich <job>` to try a new version as a challenger on the scopes in its buckets
-and see which labels change. If the deployment's promotion gate accepts the challenger, run
-`pepys up enrich <job>` to run the challenger on the remaining scopes before promoting it. Use label
-corrections from the API as the test set. The API writes those corrections as facts. The preview
-reports how often the new version agrees with the corrections. For challengers and sampling buckets,
-see the
-[champion and challenger decision](../../decisions/0023-ports-strategies-champion-challenger.md).
+See the [champion and challenger decision](../../decisions/0023-ports-strategies-champion-challenger.md).

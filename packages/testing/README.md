@@ -24,7 +24,7 @@ Set the compiler options from the [kit's README](../kit/README.md#configuration)
 
 ## Usage
 
-Apply facts, then test a query on the rows your consumers wrote from them:
+Apply facts, then [test a query](./src/dock/dock-journey.test.ts) on the rows your consumers wrote from them:
 
 ```ts
 import { expect, test } from 'bun:test';

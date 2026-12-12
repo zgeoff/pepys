@@ -41,7 +41,4 @@ const manifest = consumerBuildManifestSchema.parse(json);
 
 ## Documentation
 
-See [Consumer versions](../../docs/architecture/store/consumer-versions.md) for how the build and
-host use the manifest.
-
 [pepys docs](../../docs/README.md)
