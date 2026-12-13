@@ -37,8 +37,8 @@ export async function readSearch(
 
   const kinds = [...scope.visible].filter(
     (kind) =>
-      (!input.kind || input.kind === kind) &&
-      (!input.source || kind.startsWith(`${input.source}:`)),
+      (input.kind === undefined || input.kind === kind) &&
+      (input.source === undefined || kind.startsWith(`${input.source}:`)),
   );
 
   const skippedSources = [
@@ -105,8 +105,8 @@ export async function readSearch(
 
     if (
       !term.includes(query) ||
-      (input.from && time < toSortTime(input.from)) ||
-      (input.until && time >= toSortTime(input.until))
+      (input.from !== undefined && time < toSortTime(input.from)) ||
+      (input.until !== undefined && time >= toSortTime(input.until))
     ) {
       continue;
     }

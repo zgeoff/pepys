@@ -151,7 +151,7 @@ export function collectMCPFailures(deployment: Deployment): DeploymentFailure[] 
     if (
       !visible.has(kind) ||
       !fields.has(kind) ||
-      allowed.some((name) => !fields.get(kind)?.has(name))
+      allowed.some((name) => fields.get(kind)?.has(name) !== true)
     ) {
       issues.push(`Invalid MCP fields for ${kind}`);
     }
@@ -175,7 +175,7 @@ function hasDescriptions(schema: z.core.JSONSchema.BaseSchema): boolean {
         Boolean(property.description?.trim()) &&
         hasDescriptions(property),
     ) &&
-    (!schema.items ||
+    (schema.items === undefined ||
       typeof schema.items !== 'object' ||
       Array.isArray(schema.items) ||
       hasDescriptions(schema.items))

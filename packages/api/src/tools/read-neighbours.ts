@@ -36,9 +36,9 @@ export async function readNeighbours(scope: Exploration, input: Selection, after
     const kind = edge.to.split(':', 2).join(':');
 
     if (
-      (!input.kind || input.kind === kind) &&
-      (!input.relationship || input.relationship === edge.relationship) &&
-      (!input.direction || input.direction === edge.direction)
+      (input.kind === undefined || input.kind === kind) &&
+      (input.relationship === undefined || input.relationship === edge.relationship) &&
+      (input.direction === undefined || input.direction === edge.direction)
     ) {
       matches.set(edge.to, { id: edge.to, kind, unresolved: true });
     }
@@ -46,7 +46,7 @@ export async function readNeighbours(scope: Exploration, input: Selection, after
 
   const ids = [...matches.keys()].toSorted(compareText);
   const page = ids.filter((id) => after === undefined || id > after).slice(0, input.limit + 1);
-  const selected = input.relationship ? page : ids;
+  const selected = input.relationship === undefined ? ids : page;
 
   for (let offset = 0; offset < selected.length; offset += 300) {
     const records = await scope.db
@@ -60,7 +60,7 @@ export async function readNeighbours(scope: Exploration, input: Selection, after
     }
   }
 
-  if (input.relationship) {
+  if (input.relationship !== undefined) {
     return {
       output: scope.coverage,
       total: matches.size,

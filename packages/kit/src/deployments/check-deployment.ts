@@ -50,7 +50,7 @@ export function checkDeployment(
       presentations: deployment.plugins.flatMap((plugin) => plugin.presentations),
       tools: deployment.plugins
         .flatMap((plugin) => plugin.tools)
-        .filter((tool) => deployment.mcp?.tools.includes(tool.name)),
+        .filter((tool) => deployment.mcp?.tools.includes(tool.name) === true),
       sources: parts.sources.map((owned) => owned.item),
       consumers: parts.consumers.map((owned) => owned.item),
       queries: deployment.plugins.flatMap((plugin) => plugin.queries),

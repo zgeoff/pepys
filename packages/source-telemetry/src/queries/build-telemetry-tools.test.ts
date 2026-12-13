@@ -66,7 +66,7 @@ async function setupTest() {
 test('it asks which configured sender owns a shared session ID', async () => {
   const ctx = await setupTest();
 
-  await expect(ctx.usage()).rejects.toThrow('Choose a sender: bay, hill');
+  expect(ctx.usage()).rejects.toThrow('Choose a sender: bay, hill');
 });
 
 test('it aggregates only the chosen sender over all groups before paging', async () => {

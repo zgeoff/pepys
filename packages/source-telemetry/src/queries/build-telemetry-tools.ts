@@ -182,19 +182,23 @@ async function readSender(
   input: z.output<typeof selection>,
   requestFilter?: ReturnType<typeof sql>,
 ) {
-  if (!input.session && (!input.from || !input.until)) {
+  if (input.session === undefined && (input.from === undefined || input.until === undefined)) {
     throw new ToolInputError('Supply a session or both from and until in UTC.');
   }
 
-  if (input.from && input.until && toTime(input.from) >= toTime(input.until)) {
+  if (
+    input.from !== undefined &&
+    input.until !== undefined &&
+    toTime(input.from) >= toTime(input.until)
+  ) {
     throw new ToolInputError('Choose an end after the start.');
   }
 
   const time = sql`case when instr(at,'.')=0 then rtrim(at,'Z') else rtrim(rtrim(rtrim(at,'Z'),'0'),'.') end`;
-  const scope = sql`1=1 ${input.session ? sql`and session_id=${input.session}` : sql``} ${input.from ? sql`and ${time}>=${toTime(input.from)}` : sql``} ${input.until ? sql`and ${time}<${toTime(input.until)}` : sql``} ${requestFilter ? sql`and ${requestFilter}` : sql``}`;
+  const scope = sql`1=1 ${input.session === undefined ? sql`` : sql`and session_id=${input.session}`} ${input.from === undefined ? sql`` : sql`and ${time}>=${toTime(input.from)}`} ${input.until === undefined ? sql`` : sql`and ${time}<${toTime(input.until)}`} ${requestFilter ? sql`and ${requestFilter}` : sql``}`;
 
   const candidates = Object.entries(senders).filter(
-    ([name]) => !input.sender || name === input.sender,
+    ([name]) => input.sender === undefined || name === input.sender,
   );
 
   if (candidates.length === 0) {

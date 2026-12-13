@@ -52,7 +52,7 @@ export function buildExplorationTools(context: QueryContext): ToolDefinition[] {
       ]) {
         const [source] = name.split(':');
 
-        if (source && visible.has(name)) {
+        if (source !== undefined && visible.has(name)) {
           missing.add(source);
         }
       }
