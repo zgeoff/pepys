@@ -5,6 +5,7 @@ import { collectCoercedFields } from '../generators/collect-coerced-fields.ts';
 import type { EntityKind, LinkTypeDeclaration } from '../link-types/types.ts';
 import type { FactFamily, SourceDefinition } from '../sources/types.ts';
 import type { Result, TableDeclaration } from '../types.ts';
+import { collectMCPFailures } from './collect-mcp-failures.ts';
 import type {
   CheckedDeployment,
   Deployment,
@@ -17,11 +18,16 @@ import type {
 export function checkDeployment(
   deployment: Deployment,
 ): Result<CheckedDeployment, readonly DeploymentFailure[]> {
+  const incompatible = collectKitFailures(deployment.plugins);
+
+  if (incompatible.length > 0) {
+    return { ok: false, failure: incompatible };
+  }
+
   const parts = collectParts(deployment.plugins);
   const settings = collectSettings(deployment);
 
   const failures = [
-    ...collectKitFailures(deployment.plugins),
     ...collectDuplicates(deployment.plugins, parts),
     ...collectSharedSenderVariables(parts),
     ...collectReservedNames(deployment.plugins, parts),
@@ -29,6 +35,7 @@ export function checkDeployment(
     ...collectConsumerFailures(deployment.plugins, parts),
     ...collectMissingConsumers(deployment.plugins, parts),
     ...settings.failures,
+    ...collectMCPFailures(deployment),
   ];
 
   if (failures.length > 0) {
@@ -39,6 +46,11 @@ export function checkDeployment(
     ok: true,
     value: {
       name: deployment.name,
+      mcp: deployment.mcp ?? { tools: [], kinds: [], fields: {} },
+      presentations: deployment.plugins.flatMap((plugin) => plugin.presentations),
+      tools: deployment.plugins
+        .flatMap((plugin) => plugin.tools)
+        .filter((tool) => deployment.mcp?.tools.includes(tool.name)),
       sources: parts.sources.map((owned) => owned.item),
       consumers: parts.consumers.map((owned) => owned.item),
       queries: deployment.plugins.flatMap((plugin) => plugin.queries),
@@ -47,6 +59,17 @@ export function checkDeployment(
       settings: settings.values,
     },
   };
+}
+
+function collectKitFailures(plugins: readonly Plugin[]): DeploymentFailure[] {
+  return plugins
+    .filter(
+      (plugin) =>
+        plugin.kit !== kitVersion ||
+        !Array.isArray(plugin.tools) ||
+        !Array.isArray(plugin.presentations),
+    )
+    .map((plugin) => ({ kind: 'kit-version', plugin: plugin.name, kit: plugin.kit }));
 }
 
 // An item of the deployment with the name of the plug-in that brings it.
@@ -146,12 +169,6 @@ function buildSettingsFailure(plugin: string, issue: string): DeploymentFailure 
 
 function isSettingValue(value: unknown): value is SettingValue {
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
-}
-
-function collectKitFailures(plugins: readonly Plugin[]): DeploymentFailure[] {
-  return plugins
-    .filter((plugin) => plugin.kit !== kitVersion)
-    .map((plugin) => ({ kind: 'kit-version', plugin: plugin.name, kit: plugin.kit }));
 }
 
 interface Named {
@@ -542,7 +559,7 @@ function collectMissingConsumers(
   const failures: DeploymentFailure[] = [];
 
   for (const plugin of plugins) {
-    for (const query of plugin.queries) {
+    for (const query of [...plugin.queries, ...plugin.tools]) {
       for (const consumer of query.reads.filter((read) => !names.has(read.name))) {
         failures.push({ kind: 'missing-consumer', consumer: consumer.name, query: query.name });
       }
@@ -555,10 +572,10 @@ function collectMissingConsumers(
 function collectUniqueLinkTypes(plugins: readonly Plugin[]): LinkTypeDeclaration[] {
   const byName = new Map<string, LinkTypeDeclaration>();
 
-  for (const linkType of plugins.flatMap((plugin) => plugin.linkTypes)) {
-    if (!byName.has(linkType.name)) {
-      byName.set(linkType.name, linkType);
-    }
+  for (const linkType of plugins.flatMap((plugin) =>
+    plugin.consumers.flatMap((consumer) => consumer.links),
+  )) {
+    byName.set(linkType.name, { ...byName.get(linkType.name), ...linkType });
   }
 
   return [...byName.values()];

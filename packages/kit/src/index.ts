@@ -1,3 +1,8 @@
+export { defineTool } from './tools/define-tool.ts';
+export { definePresentation } from './tools/define-presentation.ts';
+export { ToolInputError } from './tools/tool-input-error.ts';
+export { coreToolNames } from './tools/core-tool-names.ts';
+export type * from './tools/types.ts';
 export { buildEnrichmentFactID } from './facts/build-enrichment-fact-id.ts';
 export { buildLinkRegistry } from './links/build-link-registry.ts';
 export { buildEntityID } from './entity-ids/build-entity-id.ts';

@@ -1,7 +1,7 @@
 # Choose what an agent can read
 
-Applications use the [typed API](api.md). To let an agent explore a deployment, list the tools,
-entity kinds and source fields it can read. Without `mcp`, the agent sees no tools. Keep the
+Applications use the [typed API](api.md). To give an agent access, list the tools, entity kinds and
+source fields it can read. Without `mcp`, the agent sees no tools. Keep the
 [OAuth settings](oauth-server.md) in place.
 
 ```ts
@@ -28,10 +28,10 @@ export const deployment = defineDeployment({
 });
 ```
 
-Review each specialist tool's output before enabling it. In this example the agent can read
-telemetry reports even though it cannot explore individual telemetry entities. The kind and field
-lists limit the six exploration tools. They do not restrict the tables a specialist reads or the
-summary a plug-in publishes.
+Check what each specialist returns before enabling it. In this example the agent can read telemetry
+reports even though it cannot explore individual telemetry entities. The kind and field lists limit
+the six exploration tools. They do not restrict the tables a specialist reads or the summary a
+plug-in publishes.
 
 ## Follow evidence
 

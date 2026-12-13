@@ -14,7 +14,10 @@ type ConsumerInputOf<
 export function defineConsumer<
   const Name extends string,
   const Tables extends Readonly<Record<string, TableDeclaration>>,
+  const Views extends readonly EntityViewDeclaration<NoInfer<keyof Tables & string>>[],
   const LinkType extends LinkTypeDeclaration = never,
->(consumer: ConsumerInputOf<Name, Tables, LinkType>): ConsumerDeclaration<Name, Tables, LinkType> {
+>(
+  consumer: ConsumerInputOf<Name, Tables, LinkType> & { readonly entityViews: Views },
+): ConsumerDeclaration<Name, Tables, LinkType> & { readonly entityViews: Views } {
   return consumer;
 }

@@ -52,7 +52,16 @@ export function checkBuildTarget(
   const settings = checkDeployment({
     name: plugin.name,
     plugins: [
-      { ...plugin, sources: [], consumers: [], queries: [], linkTypes: [], entityKinds: [] },
+      {
+        ...plugin,
+        tools: [],
+        presentations: [],
+        sources: [],
+        consumers: [],
+        queries: [],
+        linkTypes: [],
+        entityKinds: [],
+      },
     ],
   });
 

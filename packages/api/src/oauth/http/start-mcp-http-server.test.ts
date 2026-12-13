@@ -106,7 +106,7 @@ test('it lists the tools at /mcp to a client that signed in, consented and took 
     jsonrpc: '2.0',
     id: 1,
     result: {
-      tools: expect.arrayContaining([expect.objectContaining({ name: 'get_entity' })]),
+      tools: expect.arrayContaining([expect.objectContaining({ name: 'pepys_get' })]),
     },
   });
 });

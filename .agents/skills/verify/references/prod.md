@@ -1,7 +1,7 @@
 # Check the deployed door
 
 When your task asks you to check a deploy, run these steps on `prod`, the deployed pepys. You attach
-to it with no `up`. It refuses every command that writes, so run no action and no `caught-up` there.
+to it with no `up`. Use only the MCP reads below. Run no action and no `caught-up` there.
 
 - When a step fails, give its `data` or `error` in your reply. Still run step 5.
 - Run no `publish` after these steps. Keep the deployed store's data out of a public PR.
