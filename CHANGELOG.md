@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/zgeoff/pepys/compare/v0.5.0...v0.5.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **api:** avoid a quadratic join in mcp search ([#457](https://github.com/zgeoff/pepys/issues/457)) ([ff638fd](https://github.com/zgeoff/pepys/commit/ff638fd53cf7960e4d8830b244f84d36c31c4291))
+
 ## [0.5.0](https://github.com/zgeoff/pepys/compare/v0.4.8...v0.5.0) (2026-12-13)
 
 ### ⚠ BREAKING CHANGES
