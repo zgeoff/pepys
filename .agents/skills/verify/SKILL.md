@@ -104,8 +104,8 @@ These hold for every feature, so keep them here and out of each map. The help ma
 - `db query` reads a copy of the `github_pull_request` consumer's file alone: its table, its
   `offsets`, `applied_facts` and `link` tables.
 - Leave `--expect-data` off every command. It fails on a mismatch and hides what the app did.
-- `query` calls a query through the API's `/rpc`, the way a tool does. `mcp call` calls the same
-  query as an MCP tool at `/mcp`, signed in as the run's service client.
+- Use `query` for application queries at `/rpc`. Use `mcp tools` to find enabled tools, then
+  `mcp call` to call one as the run's service client.
 - `use --feature` marks the end of the `host` and `s2` logs, and `stream read host` and `host-reads`
   read from that mark. Run it before the send you mean to check, or the reads miss it.
 - `action stop-host` stops the host, and `caught-up` and `doctor` fail until `action start-host`

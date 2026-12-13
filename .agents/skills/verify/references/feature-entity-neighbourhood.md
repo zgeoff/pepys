@@ -21,7 +21,8 @@ reads one entity by its ID or an alias with `get_entity`, and walks the links ar
 
 ## How a user reaches it
 
-- A tool or an agent calls `get_entity` and `neighbourhood` through `/rpc`, or as MCP tools.
+- Call `get_entity` and `neighbourhood` through `/rpc`. On MCP, use `pepys_get` and
+  `pepys_connections`.
 - A source outside pepys posts a signed fact batch to ingest, as `send-voyage` does.
 
 ## How to drive it
@@ -39,9 +40,8 @@ bun verify query neighbourhood --id github:pull_request:1874433056
 - Walk from the voyage too, `--id logbook:voyage:v-47`, to see the same link from its other end.
 - To see an unresolved end, send a voyage that cites a number no check has sent, walk from the
   voyage, then send that pull request and walk again.
-- `query neighbourhood` walks one link deep. To set the depth or the link types, call the tool:
-  `bun verify mcp call neighbourhood --args '{"id":"<entity ID>","depthLimit":2}'`. `mcp tools`
-  gives its other inputs.
+- Use `bun verify mcp call pepys_connections --args '{"entity":"acme/harbour#47"}'` to find groups
+  and `pepys_related` to list the members of one group.
 
 ## Gotchas
 

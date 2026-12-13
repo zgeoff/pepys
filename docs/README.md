@@ -11,6 +11,8 @@
 
 ## Architecture
 
+- [MCP tools](./architecture/queries/mcp-tools.md) — choose tools, explore records and read
+  evidence.
 - [Overview](./architecture/overview.md) — the path of a fact, the processes, the data, and the
   concerns that cut across the system.
 - [Ingest](./architecture/ingest/ingest.md) — the receive routes, the checks, the answers and the

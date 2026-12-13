@@ -1,18 +1,15 @@
 # mcp-queries
 
-An agent with no person present calls pepys's queries as MCP tools at the API's `/mcp`. It signs in
-as a service client, trading the client's ID and secret for an access token at the API's OAuth
-server, and calls the core queries and each plug-in's queries as tools.
+Sign in as a service client and check which tools the deployment exposes at `/mcp`.
 
 ## Sub-features
 
 - service sign-in: a client in the API's service-token file gets an access token, and `/mcp` takes
   it. `bun verify up` mints a client for the run, and the `mcp` commands sign in for you.
-- tool list: `/mcp` lists `get_entity`, `neighbourhood` and each plug-in's queries, such as
-  `github_pull_request_delivery`, `telemetry_session_model_requests` and the logbook plug-in's
-  `logbook_harbour_voyages`.
-- tool call: a call runs the same query as `/rpc`. A call that fails, such as one with a missing
-  field, comes back as a tool error with the reason.
+- Check that the local deployment lists six exploration tools, one GitHub tool and two telemetry
+  tools. RPC queries such as `get_entity` must stay off this list.
+- Read the summary and check a total against individual records. Omit a required field to see a tool
+  error.
 - the deployed door: the same calls against the deployed pepys, on the `prod` target. See
   [Check the deployed door](prod.md).
 - owner sign-in: a person grants an MCP client access with a passkey. Can't be driven: no command
@@ -26,19 +23,18 @@ server, and calls the core queries and each plug-in's queries as tools.
 
 ```wringer
 bun verify action send-webhook --event opened --number 52 --title 'Sound the channel' --at 2026-10-08T08:00:00Z
-bun verify action send-webhook --event merged --number 52 --title 'Sound the channel' --at 2026-10-08T10:00:00Z
-bun verify action send-webhook --event released --tag v2.3.0 --at 2026-10-09T08:00:00Z
 bun verify action send-telemetry --session s-channel --requests '[{"id":"req_channel_01","model":"model-large","inputTokens":30,"outputTokens":120,"at":"2026-11-12T03:00:00.000Z"}]'
 bun verify caught-up
 bun verify mcp tools
-bun verify mcp call github_pull_request_delivery --args '{"pullRequests":["github:pull_request:1874433061"],"environment":"production"}'
-bun verify mcp call telemetry_session_model_requests --args '{"session":"telemetry:session:s-channel","issuer":"harbour-broker","subject":"verify-agent"}'
+bun verify mcp call pepys_github_delivery --args '{"pullRequests":["github:pull_request:1874433061"],"environment":"production"}'
+bun verify mcp call pepys_telemetry_usage --args '{"session":"telemetry:session:s-channel"}'
+bun verify mcp call pepys_telemetry_requests --args '{"session":"telemetry:session:s-channel","limit":1}'
+bun verify mcp call pepys_get --args '{"entity":"acme/harbour#52"}'
 ```
 
 - Pass a tool's input as a JSON object in `--args`. `mcp tools` gives each tool's input fields.
-- `bun verify mcp call logbook_harbour_voyages --args '{"harbour":"Port Coral"}'` lists the voyages
-  that [entity-neighbourhood](feature-entity-neighbourhood.md) sends. Send one first to see a voyage
-  in it.
+- Search for a voyage by title with `pepys_search`, then check its citation with `pepys_path`. Send
+  a voyage first as in [entity-neighbourhood](feature-entity-neighbourhood.md).
 - To see a tool error, call a tool with a field left out.
 
 ## Gotchas

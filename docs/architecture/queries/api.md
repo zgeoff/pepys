@@ -5,12 +5,9 @@ and writes its rows to one database file per consumer version, and a `current` l
 consumer's folder points at the version that readers see. [Versions](../consumers/versions.md)
 covers versions and how `up` swaps the `current` link.
 
-Tools and agents read those files through the API, one Bun process. It serves every query of a
-deployment from one router, twice: as a typed oRPC route under `/rpc`, and as an MCP tool at `/mcp`.
-A plug-in declares each query once. The API serves that one declaration as both the route and the
-tool, and a plug-in test runs the same declaration on the test store of `@pepys/testing`. The API
-only reads: each call attaches its files read-only, and rolls back the transaction its handler runs
-in.
+Applications call typed oRPC procedures under `/rpc`. Agents call the tools their deployment enables
+at `/mcp`. Both read the same files in one Bun process. Each call attaches its files read-only and
+rolls back its transaction.
 
 The API checks no credential on `/rpc`, so only its listen address and the deployment's network
 rules limit who reaches that route. It serves `/mcp` only with `PEPYS_API_PUBLIC_URL` and
@@ -123,16 +120,14 @@ walk reached that has no row.
 
 ## The router
 
-The API serves the router on two paths:
+Register application queries in a plug-in's `queries` and MCP procedures in `tools`. Share an
+unpaged definition by listing it in both. Use separate procedures when an application needs every
+row and an agent needs totals. The deployment owner [selects what to expose](./mcp-tools.md). Each
+request to `/mcp` uses a fresh MCP server.
 
-- `/rpc/*` is oRPC's fetch handler, on an Elysia route.
-- `/mcp` holds a tool for every query, which `@orpc/mcp` registers on a new stateless MCP server for
-  each request. An agent reads each query's description as the tool's description, and gets a typed
-  error as a tool error.
-
-The router is flat, and keyed by each query's snake case name, which is also its tool name.
-`@pepys/contract` holds the contract of the two core queries: each query's description, zod schemas
-and errors. The API builds the contract of each plug-in query from its declaration.
+Call each RPC query by its snake case name. `@pepys/contract` holds the contract of the two core
+queries: each query's description, zod schemas and errors. The API builds the contract of each
+plug-in query from its declaration.
 
 The kit's deployment check refuses a plug-in query that takes a core query's name. At start, the API
 also refuses a query whose zod schema has a transform, and the process stops. An MCP tool needs a

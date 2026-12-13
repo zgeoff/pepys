@@ -29,12 +29,11 @@ to it with no `up`. It refuses every command that writes, so run no action and n
 
    ```bash
    bun verify mcp tools
-   bun verify mcp call get_entity --args '{"id":"zgeoff/pepys#229"}'
+   bun verify mcp call pepys_get --args '{"entity":"zgeoff/pepys#229"}'
    ```
 
-   See the core tools and the deployed plug-ins' tools, which include the boxxy plug-in's in place
-   of `local`'s logbook plug-in, each with `inReadTools: true`. See `get_entity` find the merged
-   pull request #229 by its alias, with no tool error.
+   Check for `inReadTools: true` on each enabled tool. Check that `pepys_get` resolves the alias and
+   returns a summary without a raw row.
 
 5. Run `bun verify detach`, then `bun verify use --target local`. `detach` removes the run's copy of
    the secret, which it kept to scrub the secret from the evidence.

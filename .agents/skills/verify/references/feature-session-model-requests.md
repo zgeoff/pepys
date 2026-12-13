@@ -26,7 +26,8 @@ requests of one session from one sender, with their models, token counts and cos
 ## How a user reaches it
 
 - The harness posts each export to `/v1/logs`. The owner sees nothing until a tool reads.
-- A tool or an agent calls `telemetry_session_model_requests` through `/rpc`, or as an MCP tool.
+- Call `telemetry_session_model_requests` through `/rpc`. On MCP, check totals through
+  `pepys_telemetry_usage` and individual requests through `pepys_telemetry_requests`.
 
 ## How to drive it
 
