@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/zgeoff/pepys/compare/v0.4.8...v0.5.0) (2026-12-13)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** expose bounded exploration and specialist tools explicitly ([#454](https://github.com/zgeoff/pepys/issues/454))
+
+### Features
+
+* **api:** expose bounded exploration and specialist tools explicitly ([#454](https://github.com/zgeoff/pepys/issues/454)) ([6de7d45](https://github.com/zgeoff/pepys/commit/6de7d4553e9a3e1fe86fa5bf91f1f1696602feb2))
+
 ## [0.4.8](https://github.com/zgeoff/pepys/compare/v0.4.7...v0.4.8) (2026-12-09)
 
 ### Features
