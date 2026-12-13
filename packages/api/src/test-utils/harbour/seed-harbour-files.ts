@@ -3,8 +3,6 @@ import { toTagged } from '@zgeoff/std';
 import { createConsumerVersion, writeCurrentVersion } from '../create-consumer-version.ts';
 import { harbourVesselConsumer, harbourVoyageConsumer } from './harbour-plugin.ts';
 
-// Two current consumer files, as the host leaves them: the vessel Tern with its alias `tern` in
-// one, its voyage 12 to the north port and the voyage's two links in the other.
 export async function seedHarbourFiles(storeDirectory: string): Promise<void> {
   await createConsumerVersion({
     storeDirectory,
@@ -15,6 +13,7 @@ export async function seedHarbourFiles(storeDirectory: string): Promise<void> {
         { id: 'harbour:vessel:7', name: 'Tern', updated_at: '2026-11-01T08:00:00.000Z' },
       ],
       harbour_vessel_alias: [
+        { alias: 'île', entity_id: 'harbour:vessel:7', updated_at: '2026-11-01T08:00:00.000Z' },
         { alias: 'tern', entity_id: 'harbour:vessel:7', updated_at: '2026-11-01T08:00:00.000Z' },
       ],
     },

@@ -156,6 +156,32 @@ test('it serves get_entity from the file of the consumer that owns the kind', as
   });
 });
 
+test('it finds a vessel by a Unicode alias alone and returns its title', async () => {
+  const ctx = await setupTest();
+
+  await seedHarbourFiles(ctx.storeDirectory);
+
+  const found = await ctx.callMCP('tools/call', {
+    name: 'pepys_search',
+    arguments: { query: 'ÎLE', kind: 'harbour:vessel' },
+  });
+
+  const content = {
+    items: [{ id: 'harbour:vessel:7', kind: 'harbour:vessel', title: 'Tern' }],
+    total: 1,
+    live: true,
+  };
+
+  expect(found).toStrictEqual({
+    jsonrpc: '2.0',
+    id: 1,
+    result: {
+      content: [{ type: 'text', text: JSON.stringify(content) }],
+      structuredContent: content,
+    },
+  });
+});
+
 test('it searches across attached files and continues at the last returned match', async () => {
   const ctx = await setupTest();
 
