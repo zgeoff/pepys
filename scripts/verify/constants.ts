@@ -19,6 +19,9 @@ export const prodMCPClient = {
     'pepys_github_delivery',
     'pepys_telemetry_usage',
     'pepys_telemetry_requests',
+    'pepys_boxxy_cost',
+    'pepys_boxxy_timeline',
+    'pepys_boxxy_compare',
   ],
 };
 
