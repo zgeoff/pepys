@@ -11,5 +11,7 @@ export interface LinkTypeDeclaration<
   readonly to: readonly To[];
 
   // `neighbourhood` follows a hub link type only when the caller asks
+  readonly forward?: string;
+  readonly reverse?: string;
   readonly hub: boolean;
 }

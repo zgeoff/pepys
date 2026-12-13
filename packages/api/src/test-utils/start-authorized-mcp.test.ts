@@ -8,7 +8,17 @@ import { harbourPlugin, harbourSource } from './harbour/harbour-plugin.ts';
 import { startAuthorizedMCP } from './start-authorized-mcp.ts';
 
 async function setupTest() {
-  const checked = checkDeployment(defineDeployment({ name: 'harbour', plugins: [harbourPlugin] }));
+  const checked = checkDeployment(
+    defineDeployment({
+      name: 'harbour',
+      plugins: [harbourPlugin],
+      mcp: {
+        tools: ['pepys_search', 'pepys_get', 'pepys_connections', 'pepys_related', 'pepys_path'],
+        kinds: harbourPlugin.entityKinds,
+        fields: {},
+      },
+    }),
+  );
 
   invariant(checked.ok, 'the harbour deployment is valid');
 
@@ -45,7 +55,7 @@ test('it sends a request with the read token to its server, whatever origin the 
         jsonrpc: '2.0',
         id: 1,
         method: 'tools/call',
-        params: { name: 'harbour_voyage_count', arguments: { vessel: 'harbour:vessel:9' } },
+        params: { name: 'pepys_connections', arguments: { entity: 'harbour:vessel:9' } },
       }),
     }),
   );

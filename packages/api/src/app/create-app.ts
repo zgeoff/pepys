@@ -5,10 +5,12 @@ import { RPCHandler } from '@orpc/server/fetch';
 import type { Access } from '@zgeoff/mcp-auth';
 import { createMCPHTTPApp } from '@zgeoff/mcp-auth/elysia';
 import { Elysia } from 'elysia';
+import { z } from 'zod';
 import type { GrantScope } from '../oauth/constants.ts';
 import { answerMCPRequest } from '../oauth/http/answer-mcp-request.ts';
 import type { MCPServedOptions } from '../oauth/http/start-mcp-http-server.ts';
 import type { QueryContext } from '../queries/types.ts';
+import { createMCPRouter } from '../tools/create-mcp-router.ts';
 import { createRouter } from './create-router.ts';
 
 interface AppDependencies {
@@ -18,8 +20,6 @@ interface AppDependencies {
   oauth: MCPServedOptions | null;
 }
 
-// The router at /rpc, and each of its procedures as an MCP tool at /mcp behind
-// the OAuth server's routes.
 export function createApp(context: QueryContext, dependencies: AppDependencies) {
   const router = createRouter(context.deployment.queries);
 
@@ -30,11 +30,13 @@ export function createApp(context: QueryContext, dependencies: AppDependencies) 
     clientInterceptors: [onError(makeErrorLog('/rpc', dependencies.logError))],
   });
 
-  const registrar = new McpRegistrar(router, {
-    clientInterceptors: [onError(makeErrorLog('/mcp', dependencies.logError))],
+  const registrar = new McpRegistrar(createMCPRouter(context), {
+    clientInterceptors: [
+      onError(makeErrorLog('/mcp', dependencies.logError)),
+      onError(limitInputError),
+    ],
   });
 
-  // stateless: one server per request, with the tools of the one router
   const mcp = createMcpHandler(async () => {
     const server = new McpServer({ name: `pepys-${context.deployment.name}`, version: '1.0.0' });
 
@@ -86,4 +88,20 @@ function makeErrorLog(transport: string, logError: AppDependencies['logError']) 
 // oRPC throws a failed output check as INTERNAL_SERVER_ERROR, a fault of the server's own.
 function isUnexpectedError(error: unknown): boolean {
   return !(error instanceof ORPCError) || error.code === 'INTERNAL_SERVER_ERROR';
+}
+
+const issuePath = z.array(z.union([z.string(), z.number()]));
+const validationIssue = z.object({ message: z.string(), path: issuePath });
+const validationError = z.object({ issues: z.array(validationIssue) });
+
+function limitInputError(cause: unknown): void {
+  if (cause instanceof ORPCError && cause.code === 'BAD_REQUEST' && cause.data !== undefined) {
+    const first = validationError.safeParse(cause.data).data?.issues[0];
+
+    const message = first
+      ? `${first.path.join('.')}: ${first.message}`
+      : 'Check the tool input against the listed fields.';
+
+    throw new ORPCError('BAD_REQUEST', { message: message.slice(0, 512) });
+  }
 }

@@ -1,17 +1,12 @@
-import { e2eDeployment } from '../../packages/cli/e2e/fixtures/e2e-deployment.ts';
-
-// The two core tools, which every deployment's API serves beside its plug-ins' queries.
-const coreTools = ['get_entity', 'neighbourhood'];
+import { coreToolNames } from '@pepys/kit';
+import { localTools } from '../../packages/cli/e2e/fixtures/e2e-deployment.ts';
 
 // The service client that `local` mints for each run, and the variable of the supervisor's
 // environment that holds its secret. Every tool the e2e deployment serves reads.
 export const localMCPClient = {
   name: 'verify-local',
   secretEnv: 'PEPYS_VERIFY_LOCAL_MCP_SECRET',
-  readTools: [
-    ...coreTools,
-    ...e2eDeployment.plugins.flatMap((plugin) => plugin.queries.map((query) => query.name)),
-  ],
+  readTools: localTools,
 };
 
 // The read client of the deployed API, which holds only the read scope, so the server refuses any
@@ -20,11 +15,10 @@ export const prodMCPClient = {
   name: 'wringer-ro',
   secretEnv: 'PEPYS_PROD_MCP_SECRET',
   readTools: [
-    ...coreTools,
-    'github_pull_request_delivery',
-    'telemetry_session_model_requests',
-    'boxxy_cost_to_land',
-    'boxxy_stage_time',
+    ...coreToolNames,
+    'pepys_github_delivery',
+    'pepys_telemetry_usage',
+    'pepys_telemetry_requests',
   ],
 };
 

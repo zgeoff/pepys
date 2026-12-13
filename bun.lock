@@ -241,6 +241,7 @@
       "dependencies": {
         "@pepys/kit": "workspace:*",
         "@zgeoff/std": "catalog:",
+        "kysely": "catalog:",
         "tiny-invariant": "catalog:",
         "zod": "catalog:",
       },

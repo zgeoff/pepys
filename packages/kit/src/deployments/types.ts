@@ -3,6 +3,7 @@ import type { ConsumerDeclaration } from '../consumers/types.ts';
 import type { EntityKind, LinkTypeDeclaration } from '../link-types/types.ts';
 import type { AnyQueryDefinition } from '../queries/types.ts';
 import type { DeliveryCheck, SourceDefinition } from '../sources/types.ts';
+import type { MCPExposure, Presentation, ToolDefinition } from '../tools/types.ts';
 import type { DeclaredStreamName } from '../types.ts';
 
 export type SettingValue = string | number | boolean;
@@ -14,6 +15,8 @@ export interface Plugin<Query extends AnyQueryDefinition = AnyQueryDefinition> {
   readonly settings: PluginSettings | undefined;
   readonly sources: readonly SourceDefinition[];
   readonly consumers: readonly ConsumerDeclaration[];
+  readonly tools: readonly ToolDefinition[];
+  readonly presentations: readonly Presentation[];
   readonly queries: readonly Query[];
 
   // every consumer's `links`, once per name
@@ -34,6 +37,7 @@ export interface PluginSettings<Schema extends z.ZodObject = z.ZodObject> {
 export interface Deployment<Plugins extends readonly Plugin[] = readonly Plugin[]> {
   readonly name: string;
   readonly plugins: Plugins;
+  readonly mcp?: MCPExposure;
 
   // Literals by plug-in name: the deployment file reads no environment. A value left out takes the
   // plug-in's default.
@@ -50,6 +54,9 @@ export type PluginClient<Target extends Plugin> = {
 };
 
 export interface CheckedDeployment {
+  readonly mcp: MCPExposure;
+  readonly tools: readonly ToolDefinition[];
+  readonly presentations: readonly Presentation[];
   readonly name: string;
   readonly sources: readonly SourceDefinition[];
   readonly consumers: readonly ConsumerDeclaration[];
@@ -74,6 +81,7 @@ export type DuplicateOf =
   | 'entity-view-kind';
 
 export type DeploymentFailure =
+  | { kind: 'invalid-mcp'; message: string }
   | { kind: 'kit-version'; plugin: string; kit: number }
 
   // `link-type`: one name with two shapes. `entity-view-kind`: a kind needs one owning table.

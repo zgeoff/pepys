@@ -18,7 +18,17 @@ type HarbourServerOptions = Pick<ServerOptions, 'dbPath'> &
 // routes, each option the server's own default unless the test sets it.
 // The server and the harbour store stop when the test finishes.
 export async function startHarbourMCPServer(options: HarbourServerOptions) {
-  const checked = checkDeployment(defineDeployment({ name: 'harbour', plugins: [harbourPlugin] }));
+  const checked = checkDeployment(
+    defineDeployment({
+      name: 'harbour',
+      plugins: [harbourPlugin],
+      mcp: {
+        tools: ['pepys_search', 'pepys_get', 'pepys_connections', 'pepys_related', 'pepys_path'],
+        kinds: harbourPlugin.entityKinds,
+        fields: {},
+      },
+    }),
+  );
 
   invariant(checked.ok, 'the harbour deployment is valid');
 

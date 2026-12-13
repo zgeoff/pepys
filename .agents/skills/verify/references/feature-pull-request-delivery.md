@@ -25,8 +25,7 @@ to an environment.
 
 - GitHub posts the webhook to ingest's `/webhook/github`, and the owner sees nothing until a tool
   reads.
-- A tool or an agent calls `github_pull_request_delivery` through the API's `/rpc`, or as an MCP
-  tool at `/mcp`.
+- Call `github_pull_request_delivery` through `/rpc` or `pepys_github_delivery` through `/mcp`.
 
 ## How to drive it
 
