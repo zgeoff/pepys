@@ -13,15 +13,7 @@ interface Search {
   limit: number;
 }
 
-const searchRows = z.array(
-  z.object({
-    id: entityIDSchema,
-    kind: z.string(),
-    title: z.string(),
-    updated_at: z.string(),
-    term: z.string(),
-  }),
-);
+const searchTerms = z.array(z.object({ id: entityIDSchema, term: z.string() }));
 
 interface SearchResult {
   item: { id: string; kind: string; title: string };
@@ -59,9 +51,7 @@ export async function readSearch(
     return { output, total: 0, rows: [] };
   }
 
-  const terms = [
-    sql`select id, lower(title) as term from entity where kind in (${sql.join(kinds)})`,
-  ];
+  const terms = [];
 
   for (const kind of kinds) {
     const owner = scope.context.entityKinds.get(kind);
@@ -71,11 +61,10 @@ export async function readSearch(
     }
 
     const view = owner.view;
-    const consumer = owner.consumer;
     const aliases = `${view.table}_alias`;
 
-    if (Object.hasOwn(consumer.tables, aliases)) {
-      terms.push(sql`select entity_id as id, alias as term from ${sql.table(aliases)}`);
+    if (Object.hasOwn(owner.consumer.tables, aliases)) {
+      terms.push(sql`select entity_id as id, lower(alias) as term from ${sql.id(aliases)}`);
     }
 
     const presentation = scope.context.deployment.presentations.find(
@@ -83,40 +72,65 @@ export async function readSearch(
     );
 
     for (const column of presentation?.search ?? []) {
-      terms.push(
-        sql`select ${sql.ref(view.id)} as id,lower(cast(${sql.ref(column)} as text)) as term from ${sql.table(view.table)}`,
-      );
+      terms.push(sql`select ${sql.id(view.id)} as id, lower(cast(${sql.id(column)} as text)) as term
+        from ${sql.id(view.table)}`);
     }
   }
 
-  const selection = sql`(with terms as (${sql.join(terms, sql` union all `)})
- select entity.id,kind,title,updated_at,term from entity join terms on entity.id=terms.id
- where kind in (${sql.join(kinds)}) and (instr(term,${query})>0 or length(term)<>length(cast(term as blob))))`.as(
-    'selected',
-  );
+  // Turso scans every pair when we join the terms to the union of stored entity views.
+  // Index the matching terms once and let each stored view decide which records are live.
+  const ranks = new Map<string, number>();
 
-  const found = await scope.db.selectFrom(selection).selectAll().execute();
+  if (terms.length > 0) {
+    const selection = sql`(select * from (${sql.join(terms, sql` union all `)}) as terms
+      where instr(term,${query})>0 or length(term)<>length(cast(term as blob)))`.as('selected');
+
+    const found = await scope.db.selectFrom(selection).selectAll().execute();
+
+    for (const row of searchTerms.parse(found)) {
+      const term = row.term.toLowerCase().replaceAll('ς', 'σ');
+
+      if (term.includes(query) && ranks.get(row.id) !== 0) {
+        const rank = term === query ? 0 : 1;
+
+        ranks.set(row.id, rank);
+      }
+    }
+  }
+
+  const entities = await scope.db
+    .selectFrom('entity')
+    .select(['id', 'kind', 'title', 'updated_at'])
+    .where('kind', 'in', kinds)
+    .where(sql`typeof(title)`, '=', 'text')
+    .where(sql`typeof(updated_at)`, '=', 'text')
+    .execute();
 
   const matches = new Map<string, SearchResult>();
 
-  for (const row of searchRows.parse(found)) {
-    const term = row.term.toLowerCase().replaceAll('ς', 'σ');
+  for (const row of entities) {
+    const title = row.title.toLowerCase().replaceAll('ς', 'σ');
+
+    const rank =
+      title === query ? 0 : (ranks.get(row.id) ?? (title.includes(query) ? 1 : undefined));
+
+    if (rank === undefined) {
+      continue;
+    }
+
     const time = toSortTime(row.updated_at);
 
     if (
-      !term.includes(query) ||
       (input.from !== undefined && time < toSortTime(input.from)) ||
       (input.until !== undefined && time >= toSortTime(input.until))
     ) {
       continue;
     }
 
-    if (!matches.has(row.id) || term === query) {
-      matches.set(row.id, {
-        item: { id: row.id, kind: row.kind, title: row.title },
-        key: [term === query ? 0 : 1, time, row.id],
-      });
-    }
+    matches.set(row.id, {
+      item: { id: row.id, kind: row.kind, title: row.title },
+      key: [rank, time, row.id],
+    });
   }
 
   const rows = [...matches.values()]
