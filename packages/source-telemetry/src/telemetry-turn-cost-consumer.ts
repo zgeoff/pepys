@@ -23,7 +23,7 @@ export const telemetryTurnCostConsumer = defineConsumer({
         at: { kind: 'timestamp' },
       },
       primaryKey: ['id'],
-      indexes: [{ columns: ['session_id'] }],
+      indexes: [{ columns: ['session_id'] }, { columns: ['at'] }],
     }),
   },
   entityViews: [

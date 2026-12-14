@@ -1,12 +1,18 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { createTestStore } from '@pepys/testing';
+import { sql } from 'kysely';
 import { readOtlpFacts } from '../otlp/read-otlp-facts.ts';
 import { products } from '../products/products.ts';
 import { telemetryPlugin, telemetrySource } from '../telemetry-plugin.ts';
 import { buildLogsExport } from '../test-utils/build-logs-export.ts';
-import { buildTelemetryTools } from './build-telemetry-tools.ts';
+import { buildTelemetryScope, buildTelemetryTools } from './build-telemetry-tools.ts';
 
 async function setupTest() {
+  interface Period {
+    from: string;
+    until: string;
+  }
+
   const store = await createTestStore({ plugins: [telemetryPlugin] });
 
   onTestFinished(() => store[Symbol.asyncDispose]());
@@ -44,11 +50,41 @@ async function setupTest() {
   const session = 'telemetry:session:tide';
 
   return {
-    usage: (sender?: string) =>
+    plan: (table: string) =>
+      store.reader.withConsumers(tools.usage.reads, async (db) => {
+        const scope = buildTelemetryScope({
+          from: '2026-09-01T12:00:00Z',
+          until: '2026-09-01T13:00:00Z',
+        });
+
+        const result =
+          await sql`explain query plan select * from ${sql.table(table)} where ${scope}`.execute(
+            db,
+          );
+
+        return result.rows;
+      }),
+    sendTurn: async (at: string, cost: string) => {
+      const body = buildLogsExport('codex', { 'atc.session.id': 'tide' }, [
+        {
+          'event.name': 'codex.turn_cost',
+          'event.timestamp': at,
+          'turn.id': 'turn-shell',
+          'conversation.id': 'shell',
+          'usage.estimated_usd': cost,
+          model: 'tern',
+        },
+      ]);
+
+      const facts = readOtlpFacts(body, { products, sessionAttribute: 'atc.session.id' }).facts;
+
+      await store.apply(telemetrySource, facts, { sender: senders.bay });
+    },
+    usage: (sender?: string, selection?: Period) =>
       store.reader.withConsumers(tools.usage.reads, (db) =>
         tools.usage.handler({
           db,
-          input: { session, sender, groupBy: 'model', limit: 1 },
+          input: { ...(selection ?? { session }), sender, groupBy: 'model', limit: 1 },
           after: undefined,
         }),
       ),
@@ -81,6 +117,59 @@ test('it aggregates only the chosen sender over all groups before paging', async
       rows: [{ key: 'kite' }, { key: 'tern' }],
     },
   });
+});
+
+test.each(['telemetry_model_request', 'telemetry_turn_cost'])(
+  'it searches the time index of %s for a bounded report',
+  async (table) => {
+    const ctx = await setupTest();
+    const result = await ctx.plan(table);
+
+    expect(result).toStrictEqual({
+      ok: true,
+      value: [
+        expect.objectContaining({
+          detail: expect.stringContaining(`USING INDEX ${table}_at_idx (at>=? AND at<?)`),
+        }),
+      ],
+    });
+  },
+);
+
+test('it includes the first instant across UTC precisions', async () => {
+  const ctx = await setupTest();
+
+  await ctx.sendTurn('2026-09-01T12:12:00.000Z', '0.25');
+
+  const period = await ctx.usage('bay', {
+    from: '2026-09-01T12:12:00Z',
+    until: '2026-09-01T12:12:00.000000001Z',
+  });
+
+  const output = period.ok ? period.value.output : period;
+
+  expect(output).toStrictEqual({
+    sender: 'bay',
+    requests: 2,
+    inputTokens: 200,
+    outputTokens: 6,
+    cacheReadTokens: 0,
+    cacheCreationTokens: 0,
+    knownRequestUsd: 1,
+    unpricedRequests: 0,
+    turnUsd: 0.25,
+  });
+});
+
+test('it excludes the end instant across UTC precisions', async () => {
+  const ctx = await setupTest();
+
+  const before = ctx.usage('bay', {
+    from: '2026-09-01T12:11:59.999Z',
+    until: '2026-09-01T12:12:00Z',
+  });
+
+  expect(before).rejects.toThrow('No data from configured senders');
 });
 
 test('it resumes requests with equal timestamps by ID', async () => {
