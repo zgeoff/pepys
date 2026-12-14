@@ -156,6 +156,10 @@ docs/
 - The host, `target/debug/pepys`, runs `up [<consumer>]`, `run [--up]` and `preview <consumer>` from
   the `consumers.json` at `PEPYS_CONSUMERS`, such as `build/consumers/consumers.json`, with the
   store at `PEPYS_STORE_DIR` and the S2 log at the `PEPYS_S2_` variables.
+- For an unlisted consumer, use the host's `retire <consumer>` to release its tables and
+  `purge <consumer>` to permanently delete its derived versions. Both need only `PEPYS_STORE_DIR`
+  and `PEPYS_CONSUMERS`. Follow
+  [Retire a consumer](docs/architecture/consumers/versions.md#retire-a-consumer).
 - `bun run test:e2e:rust` runs the Rust e2e lane, the fact log and blob store fixtures on s2-lite
   and Garage, in a stack of its own, and the compiled ledger scope consumer through `pepys up`. It
   needs Docker, `cargo-nextest` and the consumers built. After the Rust tests, the script runs

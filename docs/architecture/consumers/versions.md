@@ -9,14 +9,15 @@ stateDiagram-v2
   building --> current
   current --> previous
   previous --> current
+  previous --> removed
 ```
 
 A version is one build of a consumer, named by the hash in its `consumers.json` entry. The commands
 move a version along the edges above. The host takes the hash as a name and never computes it.
 `host.db` records each version's state, and wins when it disagrees with the `current` link. Its
-state table also allows `previewed` and `removed`, but no command moves a version into either.
+state table also allows `previewed`, but no command moves a version into it.
 
-Every command starts by repairing the `current` link from `host.db`. Each time a command opens a
+During a swap or a run, the host repairs the `current` link from `host.db`. Each time it opens a
 version, whether the current one or one that `up` just wrote, it checks that the SHA-256 of
 `module.wasm` equals the entry's `module` digest. Before it reads a fact, it then runs the
 manifest's SQL on the file and checks the file's tables against the manifest's columns.
@@ -49,3 +50,23 @@ was current, from its own offsets, and swaps the version back in.
 through the whole log when no version is current. It prints the JSON row diff and deletes the
 folder. Both versions have then read the same facts, so the diff shows only what the new code
 changes.
+
+## Retire a consumer
+
+Remove the consumer from the deployment, rebuild `consumers.json` and stop any process still using
+that consumer. Point `PEPYS_CONSUMERS` at the new manifest and `PEPYS_STORE_DIR` at the existing
+store. Use the [host binary](./host.md#commands-and-the-store-folder) for both commands below.
+
+1. Run `pepys retire <consumer>`. Expect `retired`. The host moves the current version to `previous`
+   in `host.db` and removes the `current` link. Another consumer can now claim the tables. To undo
+   retirement, release any conflicting tables, list the consumer again and run `pepys up <consumer>`
+   with the original build.
+2. Once you no longer need rollback, run `pepys purge <consumer>`. Expect `purged` and a count. You
+   permanently lose the recorded versions' derived databases, modules and build locks. The host
+   marks each version `removed` before deleting its files. You cannot deploy that hash again. You
+   keep the fact streams and backups, so you can replay the facts into a new version.
+
+If either command stops midway, repeat it with the same store and manifest. The host refuses a
+listed consumer or one still running, building or previewing. Stop the old process before retrying.
+If a version never finished building, free any conflicting tables, list that build and run
+`pepys up <consumer>` to finish it. Remove the consumer from the manifest and retire it again.

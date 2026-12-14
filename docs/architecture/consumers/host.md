@@ -16,8 +16,8 @@ operations, and [decision 0018](../../decisions/0018-preview-and-up.md) records 
 
 ## Commands and the store folder
 
-The host's binary is also named `pepys`, and a release ships it as `pepys-host-linux-x64`. It has
-three commands:
+Use the host binary `pepys`, which ships as `pepys-host-linux-x64`, to run and maintain a
+deployment.
 
 - `run [--up]` applies new facts to the current version of every consumer in `consumers.json` until
   it is stopped. With `--up`, it deploys every consumer first.
@@ -26,15 +26,17 @@ three commands:
   of that consumer back in.
 - `preview <consumer>` prints the row diff that the listed version would make against the current
   one. It changes nothing that a reader sees.
+- `retire <consumer>` releases an unlisted consumer's tables and keeps its versions.
+- `purge <consumer>` permanently deletes its retired versions. See
+  [Retire a consumer](./versions.md#retire-a-consumer) before you run either command.
 
-Every command needs `--s2-endpoint`, `--s2-access-token`, `--s2-basin`, `--store-dir` and
-`--consumers`. Each flag has a variable, such as `PEPYS_S2_BASIN` for `--s2-basin`. Find every
-variable in [Start the processes](../../runbooks/deploying.md#4-start-the-processes).
-
-The store folder holds one folder per consumer, and one folder per version inside it:
+Supply `--store-dir` and `--consumers` for every command. For `run`, `up` and `preview`, also supply
+`--s2-endpoint`, `--s2-access-token` and `--s2-basin`. Each flag has an environment variable. Find
+every variable in [Start the processes](../../runbooks/deploying.md#4-start-the-processes).
 
 ```text
 <store>/host.db                          the state of every consumer version
+<store>/<consumer>/activity.lock         excludes retirement during a run, build or preview
 <store>/<consumer>/writer.lock           the consumer's writer lock
 <store>/<consumer>/current -> <version>  the live version
 <store>/<consumer>/<version>/            consumer.db with its WAL files, module.wasm, version.json
@@ -58,8 +60,7 @@ writer that opens the file without it locks the file, and the API cannot read it
 
 ## Versions
 
-See [Versions](./versions.md) for what a version of a consumer is and how the host makes one
-current.
+See [Versions](./versions.md) for how to deploy a consumer or restore a previous version.
 
 ## Running consumers
 
@@ -237,7 +238,7 @@ magnitude.
 - A store or log outage longer than the sum of the retry waits makes `run --up` exit 1 when the
   outage comes during the `up`. Once the tasks run, such an outage stops every task that reads
   during the outage, until the process restarts.
-- The host never deletes an old version's folder, so each swap leaves one more folder in the store.
+- After a swap, you keep the old version's folder until you retire and purge the consumer.
 - Each version of a scope consumer stores its own copy of its streams' facts, and a new version
   indexes them again as it replays.
 - The host recomputes a scope in every batch that holds one of its facts, and each recompute reads
