@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.2](https://github.com/zgeoff/pepys/compare/v0.5.1...v0.5.2) (2026-12-14)
+
+### Performance Improvements
+
+- **telemetry:** use time indexes for bounded reports
+  ([#459](https://github.com/zgeoff/pepys/issues/459))
+  ([49ba560](https://github.com/zgeoff/pepys/commit/49ba56062b7825367ebda41ac35f3156b5cd867b))
+
 ## [0.5.1](https://github.com/zgeoff/pepys/compare/v0.5.0...v0.5.1) (2026-12-13)
 
 ### Bug Fixes
