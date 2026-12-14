@@ -194,8 +194,7 @@ async function readSender(
     throw new ToolInputError('Choose an end after the start.');
   }
 
-  const time = sql`case when instr(at,'.')=0 then rtrim(at,'Z') else rtrim(rtrim(rtrim(at,'Z'),'0'),'.') end`;
-  const scope = sql`1=1 ${input.session === undefined ? sql`` : sql`and session_id=${input.session}`} ${input.from === undefined ? sql`` : sql`and ${time}>=${toTime(input.from)}`} ${input.until === undefined ? sql`` : sql`and ${time}<${toTime(input.until)}`} ${requestFilter ? sql`and ${requestFilter}` : sql``}`;
+  const scope = buildTelemetryScope(input, requestFilter);
 
   const candidates = Object.entries(senders).filter(
     ([name]) => input.sender === undefined || name === input.sender,
@@ -234,6 +233,27 @@ async function readSender(
     sender,
     where: sql`${scope} and origin_issuer=${identity.issuer} and origin_subject=${identity.subject}`,
   };
+}
+
+export function buildTelemetryScope(
+  input: z.output<typeof selection>,
+  requestFilter?: ReturnType<typeof sql>,
+) {
+  const time = sql`case when instr(at,'.')=0 then rtrim(at,'Z') else rtrim(rtrim(rtrim(at,'Z'),'0'),'.') end`;
+
+  // Use the time index to select whole seconds, then compare fractions exactly.
+  // Both '.' and 'Z' sort before '~', so we include every spelling of the last second.
+  const start =
+    input.from === undefined
+      ? sql``
+      : sql`and at >= ${input.from.slice(0, 19)} and ${time} >= ${toTime(input.from)}`;
+
+  const end =
+    input.until === undefined
+      ? sql``
+      : sql`and at < ${`${input.until.slice(0, 19)}~`} and ${time} < ${toTime(input.until)}`;
+
+  return sql`1=1 ${input.session === undefined ? sql`` : sql`and session_id=${input.session}`} ${start} ${end} ${requestFilter ? sql`and ${requestFilter}` : sql``}`;
 }
 
 function toTime(value: string) {
