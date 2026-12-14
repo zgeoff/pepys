@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.3](https://github.com/zgeoff/pepys/compare/v0.5.2...v0.5.3) (2026-12-14)
+
+
+### Features
+
+* **host:** retire and purge unlisted consumers ([#461](https://github.com/zgeoff/pepys/issues/461)) ([ba84038](https://github.com/zgeoff/pepys/commit/ba840388c933f4c303fddff0bd28bf2ab6b946cd))
+
 ## [0.5.2](https://github.com/zgeoff/pepys/compare/v0.5.1...v0.5.2) (2026-12-14)
 
 ### Performance Improvements
