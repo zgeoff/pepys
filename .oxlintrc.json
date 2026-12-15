@@ -46,7 +46,8 @@
         "packages/api/**",
         "packages/cli/**",
         "packages/testing/**",
-        "packages/kysely-turso/**"
+        "packages/kysely-turso/**",
+        "packages/command-subprocess/**"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -67,7 +68,8 @@
                   "!@pepys/api",
                   "!@pepys/cli",
                   "!@pepys/testing",
-                  "!@pepys/kysely-turso"
+                  "!@pepys/kysely-turso",
+                  "!@pepys/command-subprocess"
                 ],
                 "message": "a core package imports only the core packages, never a plug-in"
               }
