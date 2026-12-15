@@ -564,10 +564,7 @@ mod tests {
                     (
                         case.title,
                         case.is_valid,
-                        result
-                            .err()
-                            .map(|error| error.to_string())
-                            .unwrap_or_default(),
+                        result.err().map_or_default(|error| error.to_string()),
                     )
                 })
             })
