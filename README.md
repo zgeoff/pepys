@@ -105,7 +105,7 @@ expect(await store.query(shelfTitleQuery, { id: 'shelf:book:atlas' })).toStrictE
   telemetry to ingest.
 - [`@pepys/contract`](./packages/contract/README.md)
 - [`@pepys/schema`](./packages/schema/README.md)
-- [`@pepys/kysely-turso`](./packages/kysely-turso/README.md)
+- [`@pepys/store-turso`](./packages/store-turso/README.md)
 
 ## Documentation
 

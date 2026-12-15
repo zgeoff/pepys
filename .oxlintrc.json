@@ -46,7 +46,7 @@
         "packages/api/**",
         "packages/cli/**",
         "packages/testing/**",
-        "packages/kysely-turso/**",
+        "packages/store-turso/**",
         "packages/command-subprocess/**"
       ],
       "rules": {
@@ -68,7 +68,7 @@
                   "!@pepys/api",
                   "!@pepys/cli",
                   "!@pepys/testing",
-                  "!@pepys/kysely-turso",
+                  "!@pepys/store-turso",
                   "!@pepys/command-subprocess"
                 ],
                 "message": "a core package imports only the core packages, never a plug-in"
@@ -80,7 +80,7 @@
     },
     {
       // Kysely's DatabaseConnection fixes the name of its `executeQuery` method
-      "files": ["packages/kysely-turso/src/create-turso-connection.ts"],
+      "files": ["packages/store-turso/src/create-turso-connection.ts"],
       "rules": {
         "zgeoff/function-verb": ["error", { "exemptNames": ["executeQuery"] }]
       }

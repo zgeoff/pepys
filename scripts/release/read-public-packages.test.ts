@@ -97,6 +97,15 @@ test('#readPublicPackages lists the telemetry forwarder as a public package', as
   expect(names).toContain('@pepys/telemetry-forwarder');
 });
 
+test('#readPublicPackages lists the Turso store package under its new name only', async () => {
+  const packages = await readPublicPackages(join(import.meta.dir, '..', '..'));
+
+  const names = packages.map((pkg) => pkg.name);
+
+  expect(names).toContain('@pepys/store-turso');
+  expect(names).not.toContain('@pepys/kysely-turso');
+});
+
 test('#readPublicPackages leaves the forwarder bin out of the telemetry plug-in', async () => {
   const folder = join(import.meta.dir, '..', '..', 'packages', 'source-telemetry');
 

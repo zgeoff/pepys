@@ -1,12 +1,12 @@
 {
-  "name": "@pepys/kysely-turso",
+  "name": "@pepys/store-turso",
   "version": "0.5.3",
   "description": "A Kysely dialect for Turso databases on Bun",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zgeoff/pepys.git",
-    "directory": "packages/kysely-turso"
+    "directory": "packages/store-turso"
   },
   "files": [
     "src",
