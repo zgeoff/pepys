@@ -7,23 +7,23 @@ Clients read the change feed to learn which rows changed. Each consumer file hol
 written in the same transaction as the batch it describes, and the API serves each change log over
 the read side of the Durable Streams protocol. A dashboard can then hold a live local copy of a
 table through TanStack DB, and an agent can tail "waiting on me" over plain HTTP. A replay rebuilds
-every row exactly, but not the change log in between: the host debounces scope recomputes by time,
-so a replay can merge changes that the live run wrote apart. Every file the host rebuilds, by
-`pepys up` or by a restore, therefore starts a new generation of its stream, and no reader ever
-reads two histories of one file.
+every row exactly. The change log can differ from the live run's log because replay can group facts
+into different batches. Every file the host rebuilds, by `pepys up` or by a restore, therefore
+starts a new generation of its stream, and no reader ever reads two histories of one file.
 
 ## The change log
 
-The change log is a table in each consumer file with one row per batch: the batch number, which
-counts the file's batches from 1, and the batch's changes as State Protocol messages. A message
-holds a type, a key, a value, the old value when there is one, and an operation of insert, update or
-delete.
+The host writes one row to the consumer file's change log table for each batch that changes rows or
+links. The host numbers these entries from 1 across all the consumer's streams and stores the
+batch's changes as State Protocol messages. Each message holds a type, a key and an operation of
+insert, update or delete, with a new value for inserts and updates and an old value for updates and
+row deletes.
 
 The host writes the change log row in the batch's own transaction, so a change exists exactly when
 the writes it describes exist. That removes any need for producer IDs, epochs or duplicate checks
 between the store and the feed.
 
-The host sends an insert for a key that is new and an update for a key that exists. The State
+The host logs an insert for a new key and an update when an existing key's value changes. The State
 Protocol leaves an insert on an existing key and an update on a missing key undefined, and clients
 of pepys never meet those cases.
 
@@ -48,12 +48,12 @@ Live readers wait on a signal from the host, which it sends over a local socket 
 
 `pepys up` swaps a consumer's whole file, change log included. The generation of a consumer's stream
 is a number that the host increments at each swap, a rollback included, and at each restore. A
-restore keeps the [consumer version](./host.md#consumer-versions), so the generation cannot be the
-version. A newly built file's change log opens with a snapshot: a snapshot-start message, every row
-as an insert, and a snapshot-end message. The old generation's stream closes. A reader that sees the
-close asks the API for the current generation and reads it from the start; a new reader does the
-same. The tables are small, so a full snapshot costs little, and no reader ever needs a diff across
-versions.
+restore keeps the [consumer version](../../architecture/store/consumer-versions.md), so the
+generation cannot be the version. A newly built file's change log opens with a snapshot: a
+snapshot-start message, every row as an insert, and a snapshot-end message. The old generation's
+stream closes. A reader that sees the close asks the API for the current generation and reads it
+from the start; a new reader does the same. The tables are small, so a full snapshot costs little,
+and no reader ever needs a diff across versions.
 
 ## Retention
 

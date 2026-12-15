@@ -8,12 +8,12 @@
 
   <p>
     <a href="../../docs/README.md">Documentation</a> •
-    <a href="../../docs/architecture/plug-ins/telemetry.md">The telemetry plug-in</a>
+    <a href="../../docs/architecture/reads/access.md#sender-proof-at-ingest">Sender proof at ingest</a>
   </p>
 </div>
 
-**source-telemetry** brings your coding agents' OpenTelemetry logs into pepys, as one row per model
-request and one per turn cost.
+**source-telemetry** imports your coding agents' OpenTelemetry logs into pepys and stores one row
+per model request and one per turn cost.
 
 ## Install
 
@@ -22,11 +22,11 @@ bun add @pepys/source-telemetry @pepys/kit
 bun add -d @pepys/cli
 ```
 
-Install zig and wasm-tools too. The build compiles each consumer with them.
+Install zig and wasm-tools because you need both to compile each consumer.
 
 ## Usage
 
-Add the plug-in to a deployment, then build its consumers:
+Add the plug-in to a deployment, then build its consumers.
 
 ```ts
 // deployment.ts
@@ -40,7 +40,7 @@ export const deployment = defineDeployment({ name: 'home', plugins: [telemetryPl
 bunx pepys build deployment.ts --out build
 ```
 
-On a machine that impz doesn't run, install the forwarder:
+If you run a machine outside impz, install the forwarder on that machine.
 
 ```sh
 bun add --global --exact @pepys/source-telemetry@<version>
@@ -48,20 +48,24 @@ pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.e
   --ingest-url https://ingest.tailnet.example > study-pc.json
 ```
 
+1. On the ingest server, put `study-pc.json` in the directory you set with
+   `PEPYS_TELEMETRY_FORWARDER_ISSUERS`. Set `PEPYS_TELEMETRY_FORWARDER_AUDIENCE` to
+   `forwarder.pepys.example` and restart ingest.
+2. On the forwarder machine, run `systemctl --user daemon-reload` and then
+   `systemctl --user start pepys-telemetry-forwarder.service`.
+3. Point your OTLP/HTTP JSON log exporter at `http://127.0.0.1:4318/v1/logs`.
+
 ## Features
 
-- **[Two consumers](../../docs/architecture/plug-ins/telemetry.md):**
-  `telemetryModelRequestConsumer` and `telemetryTurnCostConsumer` build the model request and turn
-  cost tables.
-- **[A session query](../../docs/architecture/plug-ins/telemetry.md#the-query):**
-  `sessionModelRequestsQuery` returns the model requests of one session that a named sender, by
-  `issuer` and `subject`, stored.
-- **[A forwarder](../../docs/architecture/plug-ins/telemetry-forwarder.md#set-up-a-machine):**
-  `pepys-telemetry-forwarder` spools each export on your machine, and sends it to ingest signed with
-  the machine's own key.
+- **Consumers:** `telemetryModelRequestConsumer` and `telemetryTurnCostConsumer` build the model
+  request and turn cost tables.
+- **[A session query](../cli/e2e/journey-three-plugins.test.ts):** Use `sessionModelRequestsQuery`
+  to read the model requests that a sender identified by `issuer` and `subject` stored for one
+  session.
+- **[A forwarder](../../docs/architecture/reads/access.md#sender-proof-at-ingest):**
+  `pepys-telemetry-forwarder` queues exports locally and sends them to ingest with an identity token
+  signed by the machine's key.
 
 ## Documentation
 
-Read [the telemetry plug-in](../../docs/architecture/plug-ins/telemetry.md) for the routes, the
-facts and the consumers, and
-[the forwarder](../../docs/architecture/plug-ins/telemetry-forwarder.md) to set up a machine.
+[pepys docs](../../docs/README.md)

@@ -1,36 +1,31 @@
 # 0025: The API runs its own OAuth server, and the owner signs in with a passkey
 
 - Date: 2026-11-12
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-The API runs its own OAuth 2.1 authorization server, which gives the owner's MCP clients, such as
-Claude Code, their access tokens. The server runs on better-auth, a TypeScript auth library, and
-copies its code from the OAuth server of atc, the owner's agent control tower, which runs on
-better-auth too.
+The API runs its own OAuth 2.1 authorization server and issues access tokens to the owner's MCP
+clients. The owner must explicitly register each client before it can start browser authorization.
+The owner is the sole user and signs in only with a passkey. For each browser authorization, the
+owner must sign in again with a passkey. If the owner loses every passkey, they can use
+administrative access to reset enrollment and register a new one.
 
-- The owner is the one user, and a passkey is the one credential that signs the owner in.
-- The owner adds each client with the API's `clients add` admin command. A client that the owner
-  never added can't start an authorization.
-- Each authorization needs a fresh passkey sign-in.
-
-## Rejected alternatives
-
-| Option                                                       | Why not                                                                                                   |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| an outside identity provider                                 | the owner then trusts and keeps up a second system for one user                                           |
-| a sign-in code that the owner approves with an API token     | the owner's agent runner, impz, signs in this way, but pepys gives the owner no API token to approve with |
-| dynamic client registration, or client ID metadata documents | any client could then start an authorization and put a consent page in front of the owner                 |
-| an auth package shared with atc before pepys's server        | the API needs auth before it holds any personal data, so the server can't wait for that package           |
+See [MCP read access](../architecture/reads/access.md#mcp-read-access) for how authorization works.
 
 ## Why
 
-pepys serves one person, so it needs no user accounts and no outside provider. A passkey works from
-each of the owner's devices, and nobody can guess or phish it. atc's server already meets the MCP
-authorization spec on better-auth, so a copy starts from code that works.
+- As the only pepys user, the owner needs no separate user accounts.
+- The owner can use a passkey on each of their devices. Passkeys resist guessing and phishing.
+- In November 2026, the owner had a working example in their agent control tower, atc. The example
+  server met the MCP authorization specification.
 
-## Consequences
+## Rejected alternatives
 
-- When the owner loses every passkey, the owner runs `passkeys enroll --reset` in the API's
-  container, and enrols a new passkey.
+| Option                                                          | Why not                                                                                                                                           |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An outside identity provider                                    | The owner would have to trust and maintain a second system for one user.                                                                          |
+| A sign-in code the owner approves with an API token             | The owner gets no API token from pepys to approve a code.                                                                                         |
+| Dynamic client registration or client ID metadata documents     | Any client could start authorization and show the owner a consent page.                                                                           |
+| A shared auth package with atc before pepys runs its own server | The owner needed authentication in place before the API held personal data. They chose to proceed without waiting for a shared package (2026-11). |

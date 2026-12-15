@@ -1,38 +1,33 @@
-# 0005: Consumers compile to WebAssembly with scriptc
+# 0005: Compile consumers to WebAssembly with scriptc
 
 - Date: 2026-10-22
 - Updated: 2026-10-24
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-Consumers are written in TypeScript and compiled by scriptc to WebAssembly modules, which the host
-runs in wasmtime with no network or random imports and with the clock bound to a constant. Every
-consumer builds with scriptc's `determinism.fences` on every ambient API, and its build fails unless
-scriptc attests the module deterministic. scriptc is the only compiler. A consumer that uses
-something outside scriptc's subset changes to fit it.
+Compile TypeScript consumers to WebAssembly with scriptc alone. Adapt any consumer that uses
+TypeScript outside the subset scriptc supports. Enable `determinism.fences` for every ambient API
+and fail the build unless scriptc attests that the module is deterministic.
 
-## Rejected alternatives
-
-| Option                            | Why not                                                                      |
-| --------------------------------- | ---------------------------------------------------------------------------- |
-| plain TypeScript in a Bun process | purity rests on discipline, and nothing stops a consumer calling the network |
-| jco or ComponentizeJS             | the owner chose scriptc and accepts its experimental status                  |
-| consumers written in Rust         | slower to write and change for logic that changes often                      |
-| a module with no clock import     | scriptc's runtime imports the clock and reads it at startup                  |
+Run consumers in Wasmtime without network or random imports. Give consumers a constant clock. Supply
+only facts, rows and content-addressed blobs as additional inputs, all through the host. The host
+[enforces ownership on every write](../architecture/store/projections.md#batch-commit).
 
 ## Why
 
-Denying the network and random imports keeps those sources of nondeterminism out of every consumer.
-The `determinism.fences` entries refuse the clock, random and process APIs in the consumer's own
-code at compile time, and the constant clock covers the read in scriptc's runtime. A consumer's only
-other inputs are the facts, rows and content-addressed blobs the host gives it. The sandbox also
-lets the host enforce ownership on every write. WebAssembly is the boundary, so a later compiler or
-language can replace scriptc per consumer without changing the host.
+- Deny network access and randomness to keep consumers deterministic. At compile time, scriptc
+  rejects consumer calls to ambient APIs, including clock, random and process APIs. With a constant
+  clock, scriptc's runtime reads the same time at every startup.
+- Enforce write ownership in the host through the WebAssembly sandbox. The host's WebAssembly
+  boundary is independent of the consumer's source language and compiler.
 
-## Changes
+## Rejected alternatives
 
-- 2026-10-24: the host binds the clock to a constant instead of denying it, and every consumer
-  builds with `determinism.fences` and attests deterministic, because the
-  [scriptc spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/scriptc-wasm/README.md)
-  found that scriptc's runtime reads the clock at startup.
+| Option                             | Why not                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| Run TypeScript directly in Bun     | Authors have to keep consumers pure themselves, and consumers can access the network. |
+| Compile with jco or ComponentizeJS | In October 2026, the owner chose scriptc and accepted its experimental status.        |
+| Write consumers in Rust            | Authors take longer to write and revise Rust logic that changes often.                |
+| Omit the clock import              | scriptc's runtime reads the clock at startup (observed 2026-10-24).                   |
