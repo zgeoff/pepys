@@ -4,11 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { StreamName } from '@pepys/kit';
 import { toTagged } from '@zgeoff/std';
-import {
-  createConsumerVersion,
-  writeCurrentVersion,
-} from '../test-utils/create-consumer-version.ts';
 import { harbourVesselConsumer } from '../test-utils/harbour/harbour-plugin.ts';
+import { seedConsumerVersion, writeCurrentVersion } from '../test-utils/seed-consumer-version.ts';
 import { createStoreReader } from './create-store-reader.ts';
 import { readOffsets } from './read-offsets.ts';
 
@@ -31,7 +28,7 @@ async function setupTest() {
 test('it reads the last sequence number of each stream the consumer reads', async () => {
   const ctx = await setupTest();
 
-  await createConsumerVersion({
+  await seedConsumerVersion({
     storeDirectory: ctx.storeDirectory,
     consumer: harbourVesselConsumer,
     version: 'v1',

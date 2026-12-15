@@ -30,8 +30,6 @@ async function setupTest() {
     url: '/rpc',
     origin: 'http://pepys.test',
 
-    // RPCLink fixes this option name
-    // oxlint-disable-next-line zgeoff/function-verb
     fetch: (url, init) => app.handle(new Request(url, init)),
   });
 

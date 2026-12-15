@@ -53,8 +53,6 @@ export function buildScriptcProfile(parameters: ScriptcProfileParameters): objec
       abi_version_symbol: `${prefix}abi_version`,
       model: `${pascalName}Model`,
 
-      // scriptc names the sidecar's message type field msg
-      // oxlint-disable-next-line zgeoff/no-abbreviated-names
       msg: `${pascalName}Message`,
     },
     determinism: { fences: consumerFences },

@@ -52,8 +52,6 @@ export const startMachine = setup({
     },
     stopping: {
       invoke: {
-        // xstate names this key
-        // oxlint-disable-next-line zgeoff/no-abbreviated-names
         src: 'stopParts',
         input: (args) => ({ stopParts: args.context.stopParts }),
         onDone: {

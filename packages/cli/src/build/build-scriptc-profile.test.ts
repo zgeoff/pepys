@@ -55,7 +55,6 @@ test('it builds a library profile whose callbacks match the generated read impor
       build_id_symbol: 'ticket_tracker_build_id',
       abi_version_symbol: 'ticket_tracker_abi_version',
       model: 'TicketTrackerModel',
-      // oxlint-disable-next-line zgeoff/no-abbreviated-names
       msg: 'TicketTrackerMessage',
     },
     determinism: { fences: consumerFences },
@@ -108,7 +107,6 @@ test('it builds a scope profile that exports applyScope and imports the scope re
       build_id_symbol: 'berth_plan_build_id',
       abi_version_symbol: 'berth_plan_abi_version',
       model: 'BerthPlanModel',
-      // oxlint-disable-next-line zgeoff/no-abbreviated-names
       msg: 'BerthPlanMessage',
     },
     determinism: { fences: consumerFences },
@@ -157,7 +155,6 @@ test('it leaves out the callback register symbol for a consumer that reads nothi
       build_id_symbol: 'tide_level_build_id',
       abi_version_symbol: 'tide_level_abi_version',
       model: 'TideLevelModel',
-      // oxlint-disable-next-line zgeoff/no-abbreviated-names
       msg: 'TideLevelMessage',
     },
     determinism: { fences: consumerFences },
