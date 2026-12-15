@@ -22,7 +22,7 @@ bun add zod@"$(npm view @pepys/kit dependencies.zod)"
 bun add -d @types/bun typescript
 ```
 
-Install the zod that the kit pins: another zod fails the type check of a `define*` call.
+Install the zod that the kit pins: another zod fails a `define*` call's type check.
 
 ## Usage
 
@@ -147,14 +147,16 @@ Log, and send facts from your own code:
 import { createFactBatchSender } from '@pepys/kit/send';
 
 const log = createLogger(process.stderr); // one JSON line per log.warn() or log.error()
-
 const send = createFactBatchSender({ source: shelfSource, url, secret, fetch });
 const sent = await send([{ type: 'shelf.book.shelved', event: 'e-1', entity, at, payload }]);
 // { ok: true, value: { stored: 1 } }, or a failure of kind 'refused' or 'retry'
 ```
 
-`createFactBatchSender` takes `source`, `url`, `secret` and `fetch`. Pass the global `fetch` from
-your entry point; the kit never reads it itself.
+`createFactBatchSender` needs all four options. It signs each batch with the
+[proof its route checks](../../docs/architecture/reads/access.md#sender-proof-at-ingest). Pass the
+global `fetch` from your entry point: the kit never reads it. On `retry` (a 502, 503 or 504, a
+timeout or no connection), send the same batch again, unchanged. On `refused`, any other failure,
+500 included, never resend that batch as it is.
 
 `pepys build` writes each consumer's glue with `@pepys/kit/generators`, so a plug-in never imports
 `generateBoundaryGlue`, `generateSqliteSchema` or `toPascalCase` itself.
@@ -164,16 +166,12 @@ See the [example plug-in](../cli/e2e/fixtures/logbook-plugin/src/logbook-plugin.
 
 ## Features
 
-- **Plug-ins:** declare what a plug-in brings, and `pepys build` writes the glue.
-- **[An append-only fact log](../../docs/architecture/facts/fact-log.md):** a source sends facts,
-  records of what happened that pepys never changes.
-- **[Signed deliveries](../../docs/architecture/reads/access.md#sender-proof-at-ingest):**
-  `createFactBatchSender` sends each batch with the proof its route checks: an HMAC signature or the
-  bearer secret.
+- **[Append-only fact log](../../docs/architecture/facts/fact-log.md):** a source sends facts that
+  pepys never changes.
 - **Typed IDs:** entity, fact and stream IDs are branded types, built and checked by the kit. Use
-  `entityIDSchema` for each ID field of a query's input and output; an MCP client sees it as a plain
-  string. In a consumer, build IDs with the functions of its own boundary file: `pepys build`
-  compiles a consumer from its package's `src/` alone.
+  `entityIDSchema` for each ID field of a query's input and output; an MCP client sees a plain
+  string. In a consumer, build IDs with the functions of its own boundary file, because
+  `pepys build` compiles a consumer from its package's `src/` alone.
 
 ## Configuration
 
