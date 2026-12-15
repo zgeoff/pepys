@@ -2,6 +2,10 @@ import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { collectPublicPackages, readPublicPackages } from './read-public-packages.ts';
 
+function setupTest() {
+  return { repoRoot: join(import.meta.dir, '..', '..') };
+}
+
 test('#collectPublicPackages leaves out a private package', () => {
   const manifests = [
     {
@@ -98,12 +102,15 @@ test('#readPublicPackages lists the telemetry forwarder as a public package', as
 });
 
 test('#readPublicPackages lists the Turso store package under its new name only', async () => {
-  const packages = await readPublicPackages(join(import.meta.dir, '..', '..'));
+  const ctx = setupTest();
 
-  const names = packages.map((pkg) => pkg.name);
+  const packages = await readPublicPackages(ctx.repoRoot);
 
-  expect(names).toContain('@pepys/store-turso');
-  expect(names).not.toContain('@pepys/kysely-turso');
+  const tursoNames = packages
+    .map((pkg) => pkg.name)
+    .filter((name) => name === '@pepys/store-turso' || name === '@pepys/kysely-turso');
+
+  expect(tursoNames).toStrictEqual(['@pepys/store-turso']);
 });
 
 test('#readPublicPackages leaves the forwarder bin out of the telemetry plug-in', async () => {
