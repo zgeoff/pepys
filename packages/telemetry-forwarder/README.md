@@ -44,15 +44,28 @@ pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.e
 
 ## Features
 
-- **Disk queue:** each log export is written to a spool on disk before it is sent, so a restart or
-  an ingest outage loses nothing.
-- **Signed sender:** each send carries an identity token signed by the machine's key.
+- **Disk queue:** the forwarder writes each log export to a spool on disk before it sends it, so a
+  restart loses nothing. While ingest is down or refuses the token, the forwarder keeps the export
+  and retries. After four `500` answers in a row, or one `400`, `413`, `415` or `422`, it moves the
+  export to the spool's `failed` file and sends the next one.
+- **Signed sender:** each send carries an identity token signed by the machine's key, which ingest
+  checks as [Sender proof at ingest](../../docs/architecture/reads/access.md#sender-proof-at-ingest)
+  says.
 
 ## Configuration
 
-Set `PEPYS_FORWARDER_HOST`, `PEPYS_FORWARDER_PORT`, `PEPYS_FORWARDER_SPOOL_DIR` and
-`PEPYS_FORWARDER_IDENTITY_DIR` in the shell that runs `install`, and it copies them into the unit.
-The settings and their defaults are in [`read-settings.ts`](./src/settings/read-settings.ts).
+Set these in the shell that runs `install`, and it copies them into the unit. `install` sets the
+three send variables from its own options.
+
+| Variable                       | Default                                       |
+| ------------------------------ | --------------------------------------------- |
+| `PEPYS_FORWARDER_HOST`         | `127.0.0.1`                                   |
+| `PEPYS_FORWARDER_PORT`         | `4318`                                        |
+| `PEPYS_FORWARDER_SPOOL_DIR`    | `~/.local/state/pepys-telemetry-forwarder`    |
+| `PEPYS_FORWARDER_IDENTITY_DIR` | `~/.config/pepys-telemetry-forwarder`         |
+| `PEPYS_FORWARDER_INGEST_URL`   | unset: the forwarder only receives and queues |
+| `PEPYS_FORWARDER_ISSUER`       | required when the ingest URL is set           |
+| `PEPYS_FORWARDER_AUDIENCE`     | required when the ingest URL is set           |
 
 ## Upgrade from `@pepys/source-telemetry`
 
