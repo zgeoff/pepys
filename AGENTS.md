@@ -185,5 +185,8 @@ docs/
 - `bun scripts/dev/serve-github-ingest.ts` starts ingest for the GitHub plug-in alone, with the
   system clock and the global `fetch`. It reads the S2 variables in the
   [ingest README](packages/ingest/README.md), and `PEPYS_GITHUB_WEBHOOK_SECRET`,
-  `PEPYS_GITHUB_APP_ID` and `PEPYS_GITHUB_APP_PRIVATE_KEY`.
+  `PEPYS_GITHUB_APP_ID` and `PEPYS_GITHUB_APP_PRIVATE_KEY`. Both `serve-github-*.ts` files are dev
+  entries for the GitHub plug-in alone, not production entries. They sit in `scripts/dev/` because
+  they read `process`, which only an app's or a service's entry point may do, and the lint rules do
+  not judge `scripts/`.
 - lefthook runs the light checks before a commit and a push. Leave the larger checks to CI.
