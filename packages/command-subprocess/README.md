@@ -12,7 +12,7 @@
 </div>
 
 **command-subprocess** runs a command to its end, or starts a long-running child, on Bun. The pepys
-CLI uses it to run scriptc, wasm-tools and the host binary.
+CLI uses it to run scriptc, wasm-tools and the host binary, so it ships on npm with the CLI.
 
 ## Install
 
