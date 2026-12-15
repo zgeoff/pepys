@@ -51,4 +51,5 @@ const books = await db.selectFrom('book').selectAll().execute();
 
 ## Documentation
 
-Find the Query snapshots page in the [pepys documentation index](../../docs/README.md).
+Read [Query snapshots](../../docs/architecture/reads/query-snapshots.md) to see which snapshots
+queries read, or browse the [pepys documentation index](../../docs/README.md).
