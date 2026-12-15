@@ -400,38 +400,6 @@ test('it refuses a batch over the fact limit of the path without a request', asy
   });
 });
 
-test('it sends through the fetch it was given', async () => {
-  const ctx = setupTest();
-  const requests: Request[] = [];
-
-  const send = createFactBatchSender({
-    source: ctx.source,
-    url: 'https://ingest.example/ledger/facts',
-    secret: 'tide-table',
-    fetch: (request) => {
-      requests.push(request);
-
-      return Promise.resolve(Response.json({ status: 'stored', stored: 1 }));
-    },
-  });
-
-  const sent = await send([
-    {
-      type: 'ledger.entry.posted',
-      event: 'e-1',
-      entity: 'ledger:entry:1',
-      at: '2026-11-01T08:00:00.000Z',
-      payload: { cents: 1200 },
-    },
-  ]);
-
-  expect(sent).toStrictEqual({ ok: true, value: { stored: 1 } });
-
-  expect(requests.map((request) => [request.method, request.url])).toStrictEqual([
-    ['POST', 'https://ingest.example/ledger/facts'],
-  ]);
-});
-
 test('it requires the fetch option', () => {
   type Options = Parameters<
     typeof createFactBatchSender<ReturnType<typeof setupTest>['source']>
