@@ -1,9 +1,11 @@
 import { expect, test } from 'bun:test';
 import { appendLimits, toMeteredBytes } from './append-limits.ts';
 
-test('it meters a body as its UTF-8 bytes plus 8', () => {
-  expect(toMeteredBytes('')).toBe(8);
-  expect(toMeteredBytes('é')).toBe(10);
+test.each([
+  ['an empty body', '', 8],
+  ['a body of a two-byte character', 'é', 10],
+])('it meters %s as its UTF-8 bytes plus 8', (_title, body, bytes) => {
+  expect(toMeteredBytes(body)).toBe(bytes);
 });
 
 test('it holds the limits of one append', () => {

@@ -15,7 +15,7 @@ export function planAppends(
   let runBytes = 0;
 
   for (const [index, fact] of facts.entries()) {
-    // A fact that fails the envelope check meters as 0: the append refuses it by its own check.
+    // A fact that fails the envelope check meters as the 8 bytes of an empty body: the append refuses it by its own check.
     const bytes = toMeteredBytes(parseStoredBody(fact) ?? '');
 
     if (bytes > appendLimits.meteredBytes) {

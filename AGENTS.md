@@ -183,6 +183,7 @@ docs/
   `PEPYS_API_SERVICE_TOKENS_FILE`, and reads that file again on SIGHUP. Given `passkeys`, `clients`
   or `grants`, it runs that admin command on the OAuth server's database and exits.
 - `bun scripts/dev/serve-github-ingest.ts` starts ingest for the GitHub plug-in alone, with the
-  system clock and the global `fetch`. It reads the variables in the
-  [ingest README](packages/ingest/README.md).
+  system clock and the global `fetch`. It reads the S2 variables in the
+  [ingest README](packages/ingest/README.md), and `PEPYS_GITHUB_WEBHOOK_SECRET`,
+  `PEPYS_GITHUB_APP_ID` and `PEPYS_GITHUB_APP_PRIVATE_KEY`.
 - lefthook runs the light checks before a commit and a push. Leave the larger checks to CI.
