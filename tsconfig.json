@@ -16,6 +16,7 @@
     "libs/*/e2e/**/*.ts",
     "testing/*/src/**/*.ts",
     "testing/*/e2e/**/*.ts",
+    "testing/stack/*.ts",
     "scripts/**/*.ts",
     "rig.config.ts"
   ]
