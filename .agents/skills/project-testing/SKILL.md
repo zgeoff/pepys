@@ -49,15 +49,15 @@ metadata:
 
 ## Where each test goes
 
-| The test needs                                                             | Put it in                                                                                                   | Run it with                               |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| nothing outside the test process, a Turso database file, or a fake network | the file or module beside the code it tests                                                                 | `bun run test`, `cargo nextest run`       |
-| s2-lite or Garage, from Bun                                                | a `<prefix>-<name>.test.ts` file in the `e2e/` folder of the package that owns the code                     | `bun run test:e2e`                        |
-| s2-lite or Garage, from Rust                                               | a module named `e2e` in the crate, such as [`e2e.rs`](../../../services/host/src/e2e.rs)                    | `bun run test:e2e:rust`                   |
-| zig and wasm-tools, to run `pepys build --out` and compile consumers       | a `<prefix>-<name>.test.ts` file in the `e2e/` folder of the package that owns the code                     | `bun run test:e2e`                        |
-| the public packages installed outside the repo, with a running host        | a step of [`run-outside-deployment.ts`](../../../scripts/outside-install/run-outside-deployment.ts)         | `bun run test:e2e:outside`                |
-| hosted models                                                              | a module named `model_api` in the crate whose code calls the model                                          | `cargo nextest run --profile model-api`   |
-| the live GitHub or Gmail API                                               | a module named `github_api` or `gmail_api`, as in [Tests that call a live API](#tests-that-call-a-live-api) | its nextest profile, such as `github-api` |
+| The test needs                                                             | Put it in                                                                                                   | Run it with                                                          |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| nothing outside the test process, a Turso database file, or a fake network | the file or module beside the code it tests                                                                 | `bun run test:related` (CI runs `bun run test`), `cargo nextest run` |
+| s2-lite or Garage, from Bun                                                | a `<prefix>-<name>.test.ts` file in the `e2e/` folder of the package that owns the code                     | `bun run test:e2e`                                                   |
+| s2-lite or Garage, from Rust                                               | a module named `e2e` in the crate, such as [`e2e.rs`](../../../services/host/src/e2e.rs)                    | `bun run test:e2e:rust`                                              |
+| zig and wasm-tools, to run `pepys build --out` and compile consumers       | a `<prefix>-<name>.test.ts` file in the `e2e/` folder of the package that owns the code                     | `bun run test:e2e`                                                   |
+| the public packages installed outside the repo, with a running host        | a step of [`run-outside-deployment.ts`](../../../scripts/outside-install/run-outside-deployment.ts)         | `bun run test:e2e:outside`                                           |
+| hosted models                                                              | a module named `model_api` in the crate whose code calls the model                                          | `cargo nextest run --profile model-api`                              |
+| the live GitHub or Gmail API                                               | a module named `github_api` or `gmail_api`, as in [Tests that call a live API](#tests-that-call-a-live-api) | its nextest profile, such as `github-api`                            |
 
 - Give a test that needs a Turso database its own database in a temporary file.
 - Run a Rust test that needs a network fault on `turmoil`, a crate that simulates the network inside
