@@ -17,7 +17,7 @@
     "!src/**/test-utils"
   ],
   "type": "module",
-  "exports": "./src/start-forwarder.ts",
+  "exports": "./src/index.ts",
   "publishConfig": {
     "access": "public"
   },

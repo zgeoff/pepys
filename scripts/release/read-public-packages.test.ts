@@ -108,8 +108,13 @@ test('#readPublicPackages leaves the forwarder bin out of the telemetry plug-in'
     stderr: 'pipe',
   });
 
-  const [stdout] = await Promise.all([new Response(child.stdout).text(), child.exited]);
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
 
+  expect({ exitCode, stderr }).toStrictEqual({ exitCode: 0, stderr: expect.any(String) });
   expect(manifest).not.toHaveProperty('bin');
   expect(stdout).not.toContain('src/forwarder');
   expect(stdout).toContain('src/index.ts');
