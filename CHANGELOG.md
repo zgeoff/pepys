@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.5.3](https://github.com/zgeoff/pepys/compare/v0.5.2...v0.5.3) (2026-12-14)
+
+### Features
+
+- **host:** retire and purge unlisted consumers ([#461](https://github.com/zgeoff/pepys/issues/461))
+  ([ba84038](https://github.com/zgeoff/pepys/commit/ba840388c933f4c303fddff0bd28bf2ab6b946cd))
+
+## [0.5.2](https://github.com/zgeoff/pepys/compare/v0.5.1...v0.5.2) (2026-12-14)
+
+### Performance Improvements
+
+- **telemetry:** use time indexes for bounded reports
+  ([#459](https://github.com/zgeoff/pepys/issues/459))
+  ([49ba560](https://github.com/zgeoff/pepys/commit/49ba56062b7825367ebda41ac35f3156b5cd867b))
+
+## [0.5.1](https://github.com/zgeoff/pepys/compare/v0.5.0...v0.5.1) (2026-12-13)
+
+### Bug Fixes
+
+- **api:** avoid a quadratic join in mcp search ([#457](https://github.com/zgeoff/pepys/issues/457))
+  ([ff638fd](https://github.com/zgeoff/pepys/commit/ff638fd53cf7960e4d8830b244f84d36c31c4291))
+
+## [0.5.0](https://github.com/zgeoff/pepys/compare/v0.4.8...v0.5.0) (2026-12-13)
+
+### ⚠ BREAKING CHANGES
+
+- **api:** expose bounded exploration and specialist tools explicitly
+  ([#454](https://github.com/zgeoff/pepys/issues/454))
+
+### Features
+
+- **api:** expose bounded exploration and specialist tools explicitly
+  ([#454](https://github.com/zgeoff/pepys/issues/454))
+  ([6de7d45](https://github.com/zgeoff/pepys/commit/6de7d4553e9a3e1fe86fa5bf91f1f1696602feb2))
+
 ## [0.4.8](https://github.com/zgeoff/pepys/compare/v0.4.7...v0.4.8) (2026-12-09)
 
 ### Features

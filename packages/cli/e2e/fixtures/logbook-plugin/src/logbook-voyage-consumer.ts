@@ -6,6 +6,8 @@ const voyageCitesLinkType = defineLinkType({
   from: ['logbook:voyage'],
   to: ['github:pull_request'],
   hub: false,
+  forward: 'cites',
+  reverse: 'cited by',
 });
 
 export const logbookVoyageConsumer = defineConsumer({

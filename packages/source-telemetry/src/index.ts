@@ -1,3 +1,5 @@
+export { buildTelemetryTools } from './queries/build-telemetry-tools.ts';
+
 export {
   buildLogRecordTypes,
   logRecordFamily,

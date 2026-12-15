@@ -220,7 +220,6 @@ CREATE TABLE "tide_reading" (
                 build_id_symbol: 'tide_log_build_id',
                 abi_version_symbol: 'tide_log_abi_version',
                 model: 'TideLogModel',
-                // oxlint-disable-next-line zgeoff/no-abbreviated-names
                 msg: 'TideLogMessage',
               },
               determinism: { fences: consumerFences },

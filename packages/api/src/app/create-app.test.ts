@@ -5,7 +5,13 @@ import {
 } from '@modelcontextprotocol/server';
 import { createORPCClient } from '@orpc/client';
 import { RPCLink } from '@orpc/client/fetch';
-import { checkDeployment, defineDeployment, definePlugin, defineQuery } from '@pepys/kit';
+import {
+  checkDeployment,
+  defineDeployment,
+  definePlugin,
+  defineQuery,
+  defineTool,
+} from '@pepys/kit';
 import type { EntityID } from '@pepys/kit';
 import { createTestStore } from '@pepys/testing';
 import { toTagged } from '@zgeoff/std';
@@ -19,8 +25,37 @@ import { startAuthorizedMCP } from '../test-utils/start-authorized-mcp.ts';
 import { createApp } from './create-app.ts';
 import { createRouter } from './create-router.ts';
 
-async function setupTest() {
-  const deployment = defineDeployment({ name: 'harbour', plugins: [harbourPlugin] });
+async function setupTest(kinds: typeof harbourPlugin.entityKinds = harbourPlugin.entityKinds) {
+  const names = z.array(z.string()).max(20).describe('Vessel names such as Tern.');
+
+  const lookup = defineTool({
+    name: 'pepys_harbour_list',
+    description: 'Returns vessel names. Use for a list. Supply up to 20 names.',
+    narrow: 'Choose fewer vessels.',
+    reads: [],
+    input: z.object({ names }),
+    output: z.object({}),
+    handler: () => Promise.resolve({}),
+  });
+
+  const plugin = { ...harbourPlugin, tools: [lookup] };
+
+  const deployment = defineDeployment({
+    name: 'harbour',
+    plugins: [plugin],
+    mcp: {
+      tools: [
+        'pepys_search',
+        'pepys_get',
+        'pepys_connections',
+        'pepys_related',
+        'pepys_path',
+        lookup.name,
+      ],
+      kinds,
+      fields: {},
+    },
+  });
 
   const store = await createTestStore({ plugins: [harbourPlugin] });
 
@@ -46,8 +81,6 @@ async function setupTest() {
     url: '/rpc',
     origin: 'http://pepys.test',
 
-    // RPCLink fixes this option name
-    // oxlint-disable-next-line zgeoff/function-verb
     fetch: async (url, init) => {
       const response = await app.handle(new Request(url, init));
 
@@ -78,6 +111,54 @@ async function setupTest() {
     },
   };
 }
+
+test('it searches by alias and follows a link in either direction', async () => {
+  const ctx = await setupTest();
+
+  await ctx.store.apply(harbourSource, [
+    {
+      type: 'harbour.vessel.named',
+      event: 'evt-4',
+      entity: 'harbour:vessel:7',
+      at: '2026-10-08T07:00:00Z',
+      payload: { name: 'Plover' },
+    },
+    {
+      type: 'harbour.voyage.departed',
+      event: 'evt-6',
+      entity: 'harbour:voyage:14',
+      at: '2026-10-08T08:00:00Z',
+      payload: { vessel: 'harbour:vessel:7', port: 'harbour:port:north', confidence: 0.8 },
+    },
+  ]);
+
+  const search = await ctx.callMCP('tools/call', {
+    name: 'pepys_search',
+    arguments: { query: 'PLOV' },
+  });
+
+  const related = await ctx.callMCP('tools/call', {
+    name: 'pepys_related',
+    arguments: { entity: 'plover', relationship: 'voyage_of', direction: 'incoming' },
+  });
+
+  const path = await ctx.callMCP('tools/call', {
+    name: 'pepys_path',
+    arguments: { from: 'harbour:voyage:14', to: 'plover' },
+  });
+
+  expect(search).toMatchObject({
+    result: { structuredContent: { items: [{ id: 'harbour:vessel:7' }], total: 1 } },
+  });
+
+  expect(related).toMatchObject({
+    result: { structuredContent: { items: [{ id: 'harbour:voyage:14' }], total: 1 } },
+  });
+
+  expect(path).toMatchObject({
+    result: { structuredContent: { steps: [{ relationship: 'voyage_of', confidence: 0.8 }] } },
+  });
+});
 
 test('it serves get_entity at /rpc', async () => {
   const ctx = await setupTest();
@@ -151,7 +232,7 @@ test('it answers 400 for a get_entity with an empty ID', async () => {
   expect(ctx.statuses).toStrictEqual([400]);
 });
 
-test('it runs get_entity as an MCP tool by an alias', async () => {
+test('it looks up a summary by an alias', async () => {
   const ctx = await setupTest();
 
   await ctx.store.apply(harbourSource, [
@@ -164,7 +245,10 @@ test('it runs get_entity as an MCP tool by an alias', async () => {
     },
   ]);
 
-  const answer = await ctx.callMCP('tools/call', { name: 'get_entity', arguments: { id: 'tern' } });
+  const answer = await ctx.callMCP('tools/call', {
+    name: 'pepys_get',
+    arguments: { entity: 'tern' },
+  });
 
   const vessel = expect.objectContaining({ id: 'harbour:vessel:7' });
 
@@ -172,7 +256,7 @@ test('it runs get_entity as an MCP tool by an alias', async () => {
     jsonrpc: '2.0',
     id: 1,
     result: expect.objectContaining({
-      structuredContent: expect.objectContaining({ entity: vessel }),
+      structuredContent: vessel,
     }),
   });
 });
@@ -267,7 +351,7 @@ test('it logs nothing for a call on an entity no row holds', async () => {
 
 test('it logs nothing for an MCP tool call whose arguments fail the input schema', async () => {
   const ctx = await setupTest();
-  const answer = await ctx.callMCP('tools/call', { name: 'get_entity', arguments: {} });
+  const answer = await ctx.callMCP('tools/call', { name: 'pepys_get', arguments: {} });
 
   expect({ answer, logged: ctx.logged }).toStrictEqual({
     answer: { jsonrpc: '2.0', id: 1, result: expect.objectContaining({ isError: true }) },
@@ -285,35 +369,46 @@ test('it logs nothing for a plug-in query whose consumer has no current version'
   expect(ctx.logged).toStrictEqual([]);
 });
 
-test('it lists the core procedures and every plug-in query as MCP tools, each with its description', async () => {
-  const ctx = await setupTest();
-  const listed = await ctx.callMCP('tools/list', {});
+test('it leaves hidden neighbours and actor IDs out of a visible voyage', async () => {
+  const ctx = await setupTest(['harbour:voyage']);
 
-  expect(listed).toStrictEqual({
-    jsonrpc: '2.0',
-    id: 1,
-    result: {
-      tools: [
-        expect.objectContaining({
-          name: 'get_entity',
-          description: expect.stringContaining('one entity'),
-        }),
-        expect.objectContaining({
-          name: 'neighbourhood',
-          description: expect.stringContaining('linked'),
-        }),
-        expect.objectContaining({
-          name: 'harbour_voyage_count',
-          description: 'Counts the voyages of one vessel.',
-        }),
-        expect.objectContaining({
-          name: 'harbour_vessel_ports',
-          description:
-            'Lists the ports each named vessel left from, with the title of each voyage.',
-        }),
-      ],
+  await ctx.store.apply(harbourSource, [
+    {
+      type: 'harbour.voyage.departed',
+      event: 'evt-80',
+      entity: 'harbour:voyage:80',
+      at: '2026-08-01T10:00:00Z',
+      payload: { vessel: 'harbour:vessel:22', port: 'harbour:port:west', confidence: 1 },
     },
+  ]);
+
+  const args = { entity: 'harbour:voyage:80' };
+
+  const groups = await ctx.callMCP('tools/call', { name: 'pepys_connections', arguments: args });
+  const record = await ctx.callMCP('tools/call', { name: 'pepys_get', arguments: args });
+
+  expect(groups).toMatchObject({ result: { structuredContent: { items: [], total: 0 } } });
+  expect(record).toMatchObject({ result: { structuredContent: { id: args.entity } } });
+  expect(JSON.stringify(record)).not.toContain('harbour:vessel:22');
+});
+
+test('it bounds validation errors before a tool handler runs', async () => {
+  const ctx = await setupTest();
+
+  const answer = await ctx.callMCP('tools/call', {
+    name: 'pepys_harbour_list',
+    arguments: { names: Array.from({ length: 300 }, () => 0) },
   });
+
+  expect(answer).toMatchObject({ result: { isError: true } });
+  expect(Buffer.byteLength(JSON.stringify(answer))).toBeLessThan(12_000);
+});
+
+test('it refuses an RPC query that the deployment did not publish', async () => {
+  const ctx = await setupTest();
+  const answer = await ctx.callMCP('tools/call', { name: 'harbour_vessel_ports', arguments: {} });
+
+  expect(answer).toMatchObject({ error: expect.anything() });
 });
 
 test('it lists each MCP tool as a read-only query with an object output schema', async () => {
@@ -326,7 +421,14 @@ test('it lists each MCP tool as a read-only query with an object output schema',
     { 'mcp-protocol-version': '2026-07-28', 'mcp-method': 'tools/list' },
   );
 
-  const names = ['get_entity', 'neighbourhood', 'harbour_voyage_count', 'harbour_vessel_ports'];
+  const names = [
+    'pepys_search',
+    'pepys_get',
+    'pepys_connections',
+    'pepys_related',
+    'pepys_path',
+    'pepys_harbour_list',
+  ];
 
   const tools = names.map((name) =>
     expect.objectContaining({
@@ -344,7 +446,7 @@ test('it lists each MCP tool as a read-only query with an object output schema',
   expect(listed).toMatchObject({ jsonrpc: '2.0', id: 1, result: { tools } });
 });
 
-test('it runs neighbourhood as an MCP tool with only the start given', async () => {
+test('it returns an empty page when no links touch the start', async () => {
   const ctx = await setupTest();
 
   await ctx.store.apply(harbourSource, [
@@ -358,17 +460,15 @@ test('it runs neighbourhood as an MCP tool with only the start given', async () 
   ]);
 
   const answer = await ctx.callMCP('tools/call', {
-    name: 'neighbourhood',
-    arguments: { id: 'harbour:vessel:7' },
+    name: 'pepys_connections',
+    arguments: { entity: 'harbour:vessel:7' },
   });
-
-  const start = expect.objectContaining({ id: 'harbour:vessel:7', depth: 0 });
 
   expect(answer).toStrictEqual({
     jsonrpc: '2.0',
     id: 1,
     result: expect.objectContaining({
-      structuredContent: expect.objectContaining({ entities: [start], links: [] }),
+      structuredContent: expect.objectContaining({ items: [], total: 0 }),
     }),
   });
 });
@@ -377,8 +477,8 @@ test('it answers an MCP tool call that fails with an error result', async () => 
   const ctx = await setupTest();
 
   const answer = await ctx.callMCP('tools/call', {
-    name: 'get_entity',
-    arguments: { id: 'harbour:vessel:404' },
+    name: 'pepys_get',
+    arguments: { entity: 'harbour:vessel:404' },
   });
 
   expect(answer).toStrictEqual({
@@ -389,8 +489,9 @@ test('it answers an MCP tool call that fails with an error result', async () => 
 });
 
 test('it logs a plug-in query whose answer fails its own output schema', async () => {
-  const query = defineQuery({
-    name: 'harbour_tide',
+  const query = defineTool({
+    name: 'pepys_tide_height',
+    narrow: 'Specify a station.',
     description: 'Gives the tide in whole metres.',
     input: z.object({}),
     output: z.object({ metres: z.number().int() }),
@@ -398,8 +499,15 @@ test('it logs a plug-in query whose answer fails its own output schema', async (
     handler: () => Promise.resolve({ metres: 2.5 }),
   });
 
-  const plugin = definePlugin({ name: 'tide', queries: [query] });
-  const checked = checkDeployment(defineDeployment({ name: 'tide', plugins: [plugin] }));
+  const plugin = definePlugin({ name: 'tide', tools: [query] });
+
+  const checked = checkDeployment(
+    defineDeployment({
+      name: 'tide',
+      plugins: [plugin],
+      mcp: { tools: [query.name], kinds: [], fields: {} },
+    }),
+  );
 
   invariant(checked.ok, 'the tide deployment is valid');
 
@@ -417,13 +525,13 @@ test('it logs a plug-in query whose answer fails its own output schema', async (
   );
 
   await readMCPAnswer(mcp.sendRequest, 'tools/call', {
-    name: 'harbour_tide',
+    name: 'pepys_tide_height',
     arguments: {},
   });
 
   expect(logged).toStrictEqual([
     {
-      message: 'the /mcp call of harbour_tide failed',
+      message: 'the /mcp call of pepys_tide_height failed',
       error: expect.objectContaining({ message: 'Output validation failed' }),
     },
   ]);

@@ -204,6 +204,29 @@ impl HostState {
         Ok(())
     }
 
+    pub(crate) async fn recorded(
+        &self,
+        consumer: &str,
+    ) -> Result<Vec<(String, VersionState)>, HostError> {
+        let mut rows = self
+            .store
+            .connection
+            .query(
+                "SELECT hash, state FROM versions WHERE consumer = ?1 ORDER BY hash",
+                vec![Value::from(consumer)],
+            )
+            .await?;
+        let mut versions = Vec::new();
+        while let Some(row) = rows.next().await? {
+            let state: String = row.get(1)?;
+            let state = VersionState::parse(&state).ok_or_else(|| {
+                HostError::Config(format!("unknown version state for {consumer}"))
+            })?;
+            versions.push((row.get(0)?, state));
+        }
+        Ok(versions)
+    }
+
     /// The hash of the version in `state`, when there is one.
     ///
     /// # Errors

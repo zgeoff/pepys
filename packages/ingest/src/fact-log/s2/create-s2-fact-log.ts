@@ -71,7 +71,7 @@ async function ignoreExisting(creation: Promise<unknown>): Promise<boolean> {
   }
 }
 
-// log.md: pepys creates every stream with infinite retention, because the default is 7 days.
+// pepys creates every stream with infinite retention, because the default is 7 days.
 const infiniteRetention: StreamConfig = { retentionPolicy: { infinite: {} } };
 
 async function createInfiniteStream(basin: S2Basin, stream: StreamName): Promise<void> {
