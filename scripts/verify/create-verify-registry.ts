@@ -7,7 +7,7 @@ import { http } from '@wringer/http';
 import { mcp } from '@wringer/mcp';
 import { stream } from '@wringer/stream';
 import { z } from 'zod';
-import { writeGithubDelivery } from '../../packages/cli/e2e/fixtures/write-github-delivery.ts';
+import { writeGithubDelivery } from '../../apps/cli/e2e/fixtures/write-github-delivery.ts';
 import { buildMCPServers } from './build-mcp-servers.ts';
 import { buildWebhookDeliveries } from './build-webhook-deliveries.ts';
 import { localMCPClient, prodMCPClient, prodOrigin } from './constants.ts';

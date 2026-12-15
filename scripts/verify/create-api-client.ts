@@ -2,7 +2,7 @@ import { createORPCClient } from '@orpc/client';
 import { RPCLink } from '@orpc/client/fetch';
 import type { DeploymentClient } from '@pepys/api';
 import type { HttpClient } from '@wringer/http';
-import type { e2eDeployment } from '../../packages/cli/e2e/fixtures/e2e-deployment.ts';
+import type { e2eDeployment } from '../../apps/cli/e2e/fixtures/e2e-deployment.ts';
 
 // The e2e deployment's typed API client, which sends each call through the http driver, so the
 // driver keeps every request and answer as evidence. The driver joins each path to the API's

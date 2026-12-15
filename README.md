@@ -86,26 +86,26 @@ expect(await store.query(shelfTitleQuery, { id: 'shelf:book:atlas' })).toStrictE
   them in TypeScript, and the build refuses anything that isn't deterministic.
 - **[Upgrades with no downtime](./docs/architecture/store/consumer-versions.md):** `pepys up`
   replays a new version beside the live one, then swaps.
-- **[Plug-ins in your own repo](./packages/kit/README.md):** a plug-in needs only the published
+- **[Plug-ins in your own repo](./libs/kit/README.md):** a plug-in needs only the published
   packages, and `@pepys/testing` runs it with no host and no network.
 - **[Passkeys at the door](./docs/runbooks/serving-mcp.md):** `/mcp` sits behind pepys's own OAuth
   server, and you sign in with a passkey.
 
 ## Packages
 
-- [`@pepys/kit`](./packages/kit/README.md) declares a plug-in or a deployment.
-- [`@pepys/testing`](./packages/testing/README.md) tests a plug-in on an in-memory store.
-- [`@pepys/cli`](./packages/cli/README.md) builds the consumers and starts a deployment.
-- [`@pepys/api`](./packages/api/README.md) serves typed queries over the store.
-- [`@pepys/ingest`](./packages/ingest/README.md) receives facts and writes the log.
-- [`@pepys/source-github`](./packages/source-github/README.md) and
-  [`@pepys/source-telemetry`](./packages/source-telemetry/README.md) are the plug-ins.
-- [`@pepys/telemetry-forwarder`](./packages/telemetry-forwarder/README.md) sends your coding agents'
+- [`@pepys/kit`](./libs/kit/README.md) declares a plug-in or a deployment.
+- [`@pepys/testing`](./testing/testing/README.md) tests a plug-in on an in-memory store.
+- [`@pepys/cli`](./apps/cli/README.md) builds the consumers and starts a deployment.
+- [`@pepys/api`](./services/api/README.md) serves typed queries over the store.
+- [`@pepys/ingest`](./services/ingest/README.md) receives facts and writes the log.
+- [`@pepys/source-github`](./modules/source-github/README.md) and
+  [`@pepys/source-telemetry`](./modules/source-telemetry/README.md) are the plug-ins.
+- [`@pepys/telemetry-forwarder`](./apps/telemetry-forwarder/README.md) sends your coding agents'
   telemetry to ingest.
-- [`@pepys/contract`](./packages/contract/README.md) is the oRPC contract for calling the core
-  queries from a typed client.
-- [`@pepys/schema`](./packages/schema/README.md) defines the schema of `consumers.json`.
-- [`@pepys/store-turso`](./packages/store-turso/README.md) is the Kysely dialect for Turso
+- [`@pepys/contract`](./libs/contract/README.md) is the oRPC contract for calling the core queries
+  from a typed client.
+- [`@pepys/schema`](./libs/schema/README.md) defines the schema of `consumers.json`.
+- [`@pepys/store-turso`](./adapters/store-turso/README.md) is the Kysely dialect for Turso
   databases.
 
 ## Documentation

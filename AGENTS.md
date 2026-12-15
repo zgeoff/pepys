@@ -47,8 +47,12 @@ When you write or edit a skill:
 pepys is one Bun workspace and one Cargo workspace. The root package holds the repo tooling.
 
 ```text
-crates/     the Rust crates, one folder each
-packages/   the @pepys/* workspace packages, one folder each
+apps/       clients that a person or an agent runs: the CLI and the telemetry forwarder
+services/   deployed servers: the API, ingest, and the Rust host crate
+modules/    one domain area each, with no I/O: the source plug-ins and enrichment
+adapters/   one outside system each: the Turso store and the command subprocess
+libs/       code that belongs to no domain: kit, contract and schema
+testing/    packages that only tests import: the test kit, the mock network and the stack
 research/   spikes, one Bun package each
 scripts/    the repo tooling
 docs/
@@ -63,7 +67,7 @@ docs/
 - Every version lives once in the `workspaces.catalog` of the root `package.json`, as an exact pin.
   Depend on it from a package as `catalog:`.
 - Name each package `@pepys/<folder>`. The one exception is the e2e lane's private plug-in in
-  `packages/cli/e2e/fixtures/logbook-plugin/`, named `logbook-plugin` with no scope, as a plug-in
+  `apps/cli/e2e/fixtures/logbook-plugin/`, named `logbook-plugin` with no scope, as a plug-in
   outside the repo would be. Make a package public on npm when a plug-in, a deployment or another
   public package imports it, or a person installs it: `api`, `cli`, `command-subprocess`,
   `contract`, `ingest`, `kit`, `store-turso`, `schema`, `source-github`, `source-telemetry`,
@@ -81,8 +85,8 @@ docs/
   A public package ships its TypeScript source for Bun: scriptc compiles a consumer from source, and
   `pepys build` copies a dependency's `src`. A plug-in's compiler checks that source with the
   plug-in's own options, so shipped code type-checks with the options in the
-  [kit's README](packages/kit/README.md#configuration), and needs every type it uses from a
-  dependency, never a peer.
+  [kit's README](libs/kit/README.md#configuration), and needs every type it uses from a dependency,
+  never a peer.
 - Give every public package the same version. release-please keeps a release pull request open, and
   the `release` job merges it once its checks pass. The pull request sets that version in each
   public `package.json` and in `.release-please-manifest.json`, and the main run of the merge tags
@@ -133,19 +137,18 @@ docs/
 - `bun run consumers:build` runs `pepys build` on two deployments. It compiles each consumer of the
   repo's stub deployment, `scripts/stub-deployment.ts`, to `build/consumers/<name>/<hash>.wasm` and
   writes `build/consumers/consumers.json`. It writes the same for the e2e deployment,
-  `packages/cli/e2e/fixtures/e2e-deployment.ts`, under `build/e2e-consumers/`. It needs zig 0.16.0
-  and wasm-tools 1.262.0, the version CI pins, at `PEPYS_ZIG_BIN` and `PEPYS_WASM_TOOLS_BIN`.
+  `apps/cli/e2e/fixtures/e2e-deployment.ts`, under `build/e2e-consumers/`. It needs zig 0.16.0 and
+  wasm-tools 1.262.0, the version CI pins, at `PEPYS_ZIG_BIN` and `PEPYS_WASM_TOOLS_BIN`.
 - `pepys start <deployment-file>`, a command of the CLI in `@pepys/cli`, runs a whole deployment.
   Ingest and the API run inside the `pepys start` process. The host binary, at `PEPYS_HOST_BIN`,
   runs as a child process with `run --up`. Set the variables that each part reads when it runs
   alone: the host's are in the `target/debug/pepys` bullet, and the API's are in the
   `serve-github-api.ts` bullet. On SIGINT or SIGTERM, or when one part ends, `pepys start` stops the
   other parts. It exits 0 after a signal when every part stopped cleanly, and 1 otherwise.
-- `bun run test:e2e` runs the e2e tests of `packages/cli/e2e/` and `packages/ingest/e2e/` against
-  Garage and s2-lite in Docker. Its preload file,
-  [`start-stack.ts`](packages/cli/e2e/start-stack.ts), seeds s2-lite and starts the e2e deployment
-  with `pepys start` before the tests. The tests send facts in through ingest and read the rows
-  through the API. To run the lane:
+- `bun run test:e2e` runs the e2e tests of `apps/cli/e2e/` and `services/ingest/e2e/` against Garage
+  and s2-lite in Docker. Its preload file, [`start-stack.ts`](apps/cli/e2e/start-stack.ts), seeds
+  s2-lite and starts the e2e deployment with `pepys start` before the tests. The tests send facts in
+  through ingest and read the rows through the API. To run the lane:
   1. Start Docker.
   2. Set `PEPYS_ZIG_BIN` and `PEPYS_WASM_TOOLS_BIN`.
   3. Run `bun run test:e2e:prepare`. It builds the host binary at `target/debug/pepys` and the
@@ -184,7 +187,7 @@ docs/
   or `grants`, it runs that admin command on the OAuth server's database and exits.
 - `bun scripts/dev/serve-github-ingest.ts` starts ingest for the GitHub plug-in alone, with the
   system clock and the global `fetch`. It reads the S2 variables in the
-  [ingest README](packages/ingest/README.md), and `PEPYS_GITHUB_WEBHOOK_SECRET`,
+  [ingest README](services/ingest/README.md), and `PEPYS_GITHUB_WEBHOOK_SECRET`,
   `PEPYS_GITHUB_APP_ID` and `PEPYS_GITHUB_APP_PRIVATE_KEY`. Both `serve-github-*.ts` files are dev
   entries for the GitHub plug-in alone, not production entries. They sit in `scripts/dev/` because
   they read `process`, which only an app's or a service's entry point may do, and the lint rules do

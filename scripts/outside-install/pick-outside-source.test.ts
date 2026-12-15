@@ -34,8 +34,8 @@ test.each<[string, Omit<OutsideSourceInput, 'packages'>, OutsideSourceStep]>([
   const step = pickOutsideSource({
     ...variables,
     packages: [
-      { name: '@pepys/kit', version: '0.4.2', folder: '/repo/packages/kit', entries: [] },
-      { name: '@pepys/schema', version: '0.4.2', folder: '/repo/packages/schema', entries: [] },
+      { name: '@pepys/kit', version: '0.4.2', folder: '/repo/libs/kit', entries: [] },
+      { name: '@pepys/schema', version: '0.4.2', folder: '/repo/libs/schema', entries: [] },
     ],
   });
 

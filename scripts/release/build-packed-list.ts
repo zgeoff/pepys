@@ -2,7 +2,7 @@ import { basename, relative } from 'node:path';
 import type { PublicPackage } from './read-public-packages.ts';
 
 export interface PackedEntry {
-  // the package's folder, relative to the repo root, such as `packages/kit`
+  // the package's folder, relative to the repo root, such as `libs/kit`
   folder: string;
   name: string;
   version: string;

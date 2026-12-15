@@ -1,7 +1,7 @@
 import { createStoreReader } from '@pepys/api';
 import { WringerError } from '@wringer/core';
 import { waitFor } from '@zgeoff/testing';
-import { readLaggingConsumers } from '../../packages/cli/e2e/fixtures/read-lagging-consumers.ts';
+import { readLaggingConsumers } from '../../apps/cli/e2e/fixtures/read-lagging-consumers.ts';
 import { createControlClient } from './create-control-client.ts';
 import type { RunEndpoints } from './parse-run-endpoints.ts';
 import { verifyReadConsumers } from './verify-read-consumers.ts';

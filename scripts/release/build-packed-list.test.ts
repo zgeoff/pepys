@@ -3,8 +3,8 @@ import { buildPackedList } from './build-packed-list.ts';
 
 function setupTest() {
   return {
-    kit: { name: '@pepys/kit', version: '1.2.3', folder: '/repo/packages/kit', entries: [] },
-    cli: { name: '@pepys/cli', version: '1.2.3', folder: '/repo/packages/cli', entries: [] },
+    kit: { name: '@pepys/kit', version: '1.2.3', folder: '/repo/libs/kit', entries: [] },
+    cli: { name: '@pepys/cli', version: '1.2.3', folder: '/repo/apps/cli', entries: [] },
   };
 }
 
@@ -23,14 +23,14 @@ test('it lists each tarball with its folder, file and digest', () => {
 
   expect(list).toStrictEqual([
     {
-      folder: 'packages/kit',
+      folder: 'libs/kit',
       name: '@pepys/kit',
       version: '1.2.3',
       file: 'pepys-kit-1.2.3.tgz',
       sha256: 'aa11',
     },
     {
-      folder: 'packages/cli',
+      folder: 'apps/cli',
       name: '@pepys/cli',
       version: '1.2.3',
       file: 'pepys-cli-1.2.3.tgz',

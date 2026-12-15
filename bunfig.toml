@@ -42,8 +42,8 @@ minimumReleaseAgeExcludes = [
 preload = [
   "@zgeoff/bun-test-extended",
   "@zgeoff/testing/preload",
-  "./packages/mock-network/src/mock-network.ts",
-  "./packages/source-github/src/test-utils/use-github-api-handlers.ts",
+  "./testing/mock-network/src/mock-network.ts",
+  "./modules/source-github/src/test-utils/use-github-api-handlers.ts",
 ]
 # spikes test themselves, and the e2e tests need the stack that `test:e2e` starts; rig's unit run
 # passes ignore patterns of its own, which replace this list, so its config lists the spikes too

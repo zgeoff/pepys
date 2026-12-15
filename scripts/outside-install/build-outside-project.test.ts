@@ -7,7 +7,7 @@ test('it installs each package from its tarball and overrides the version that n
       {
         name: '@pepys/lantern',
         version: '2.1.0',
-        folder: '/repo/packages/lantern',
+        folder: '/repo/modules/lantern',
         entries: ['@pepys/lantern'],
       },
     ],
@@ -39,7 +39,7 @@ test('it installs each package from npm at one version with no override', () => 
       {
         name: '@pepys/lantern',
         version: '2.1.0',
-        folder: '/repo/packages/lantern',
+        folder: '/repo/modules/lantern',
         entries: ['@pepys/lantern'],
       },
     ],
@@ -66,7 +66,7 @@ test('it isolates the install and lets the public packages and each package the 
       {
         name: '@pepys/lantern',
         version: '2.1.0',
-        folder: '/repo/packages/lantern',
+        folder: '/repo/modules/lantern',
         entries: ['@pepys/lantern'],
       },
     ],
@@ -86,7 +86,7 @@ test('it imports every entry of every package in the entries test', () => {
       {
         name: '@pepys/lantern',
         version: '2.1.0',
-        folder: '/repo/packages/lantern',
+        folder: '/repo/modules/lantern',
         entries: ['@pepys/lantern', '@pepys/lantern/wick'],
       },
     ],
@@ -108,7 +108,7 @@ test('it throws when the catalog lacks a pin the project needs', () => {
         {
           name: '@pepys/lantern',
           version: '2.1.0',
-          folder: '/repo/packages/lantern',
+          folder: '/repo/modules/lantern',
           entries: ['@pepys/lantern'],
         },
       ],

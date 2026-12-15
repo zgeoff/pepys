@@ -3,9 +3,14 @@
   "private": true,
   "workspaces": {
     "packages": [
-      "packages/*",
+      "apps/*",
+      "services/*",
+      "modules/*",
+      "adapters/*",
+      "libs/*",
+      "testing/*",
       "research/*",
-      "packages/cli/e2e/fixtures/logbook-plugin"
+      "apps/cli/e2e/fixtures/logbook-plugin"
     ],
     "catalog": {
       "@commitlint/cli": "21.3.0",
@@ -69,7 +74,7 @@
   "scripts": {
     "audit": "bun audit",
     "check:outside-install": "bun scripts/outside-install/run-outside-install.ts",
-    "consumers:build": "pepys build scripts/stub-deployment.ts --out build/consumers && pepys build packages/cli/e2e/fixtures/e2e-deployment.ts --out build/e2e-consumers",
+    "consumers:build": "pepys build scripts/stub-deployment.ts --out build/consumers && pepys build apps/cli/e2e/fixtures/e2e-deployment.ts --out build/e2e-consumers",
     "deadcode": "bash scripts/run-knip.sh",
     "format": "oxfmt . && format-codemod --quiet . && tombi format",
     "format:check": "oxfmt --check . && format-codemod --check --quiet . && tombi format --check",
@@ -81,7 +86,7 @@
     "schema:check": "bun scripts/generate-schema.ts --check",
     "schema:generate": "bun scripts/generate-schema.ts",
     "test": "rig unit",
-    "test:e2e": "bun test --timeout=15000 --path-ignore-patterns='research/**' --preload ./packages/cli/e2e/start-stack.ts ./packages/cli/e2e ./packages/ingest/e2e",
+    "test:e2e": "bun test --timeout=15000 --path-ignore-patterns='research/**' --preload ./apps/cli/e2e/start-stack.ts ./apps/cli/e2e ./services/ingest/e2e",
     "test:e2e:rust": "bun scripts/e2e/run-with-stack.ts cargo nextest run --profile e2e --locked --no-tests=fail && bun run test:e2e:outside",
     "test:e2e:outside": "bun scripts/outside-install/run-outside-deployment.ts",
     "test:e2e:prepare": "cargo build --bin pepys --locked && bun run consumers:build",
@@ -107,6 +112,7 @@
     "@pepys/kit": "workspace:*",
     "@pepys/schema": "workspace:*",
     "@pepys/source-github": "workspace:*",
+    "@pepys/stack": "workspace:*",
     "@s2-dev/streamstore": "catalog:",
     "@stylistic/eslint-plugin": "catalog:",
     "@tsconfig/strictest": "catalog:",

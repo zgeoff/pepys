@@ -1,0 +1,36 @@
+{
+  "name": "@pepys/testing",
+  "version": "0.5.3",
+  "description": "Test a pepys plug-in on Bun: an in-memory store that runs its consumers and queries",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zgeoff/pepys.git",
+    "directory": "testing/testing"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/test-utils",
+    "!src/ledger",
+    "!src/dock"
+  ],
+  "type": "module",
+  "exports": "./src/index.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pepys/ingest": "workspace:*",
+    "@pepys/kit": "workspace:*",
+    "@pepys/store-turso": "workspace:*",
+    "@tursodatabase/database": "catalog:",
+    "kysely": "catalog:",
+    "tiny-invariant": "catalog:",
+    "ts-pattern": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@zgeoff/std": "catalog:"
+  }
+}

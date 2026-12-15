@@ -1,5 +1,5 @@
 import { WringerError } from '@wringer/core';
-import { e2eSecrets } from '../../packages/cli/e2e/fixtures/e2e-secrets.ts';
+import { e2eSecrets } from '../../apps/cli/e2e/fixtures/e2e-secrets.ts';
 import { buildTelemetryExport } from './build-telemetry-export.ts';
 import type { ModelRequest } from './build-telemetry-export.ts';
 import { createControlClient } from './create-control-client.ts';

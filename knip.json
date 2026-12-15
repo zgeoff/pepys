@@ -2,58 +2,82 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["scripts/**/*.ts", "stack/**/*.test.ts", "rig.config.ts"],
-      "project": ["scripts/**/*.ts", "stack/**/*.ts"]
+      "entry": ["scripts/**/*.ts", "rig.config.ts"],
+      "project": ["scripts/**/*.ts"]
     },
-    "packages/cli/e2e/fixtures/logbook-plugin": {
+    "apps/cli/e2e/fixtures/logbook-plugin": {
       "entry": ["src/consumers/*.consumer.ts", "src/generated/**/*.ts"],
       "bun": false
     },
-    "packages/*": {
+    "apps/*": {
       "entry": ["src/**/*.test.ts", "src/generated/**/*.ts!"],
       "bun": false
     },
-    "packages/schema": {
+    "services/*": {
+      "entry": ["src/**/*.test.ts", "src/generated/**/*.ts!"],
+      "bun": false
+    },
+    "modules/*": {
+      "entry": ["src/**/*.test.ts", "src/generated/**/*.ts!"],
+      "bun": false
+    },
+    "libs/*": {
+      "entry": ["src/**/*.test.ts", "src/generated/**/*.ts!"],
+      "bun": false
+    },
+    "testing/*": {
+      "entry": ["src/**/*.test.ts", "src/generated/**/*.ts!"],
+      "bun": false
+    },
+    "libs/schema": {
       "entry": ["src/**/*.test.ts", "src/**/*.test-d.ts", "src/generated/**/*.ts!"],
       "bun": false
     },
-    "packages/source-github": {
+    "modules/source-github": {
       "entry": ["src/**/*.test.ts", "src/generated/**/*.ts!", "src/consumers/*.consumer.ts!"],
       "bun": false
     },
-    "packages/api": {
+    "services/api": {
       "entry": ["src/**/*.test.ts", "src/test-utils/*/consumers/*.consumer.ts"],
       "bun": false
     },
-    "packages/kit": {
+    "libs/kit": {
       "entry": ["src/**/*.test.ts"],
       "bun": false
     },
-    "packages/cli": {
+    "apps/cli": {
       "entry": ["src/**/*.test.ts", "e2e/**/*.test.ts", "e2e/fixtures/e2e-deployment.ts"],
       "bun": false
     },
-    "packages/contract": {
+    "libs/contract": {
       "entry": ["src/**/*.test.ts"],
       "bun": false
     },
-    "packages/enrichment": {
+    "modules/enrichment": {
       "entry": ["src/**/*.test.ts"],
       "bun": false
     },
-    "packages/ingest": {
+    "services/ingest": {
       "entry": ["src/**/*.test.ts", "e2e/**/*.test.ts", "e2e/fixtures/serve-stub-ingest.ts"],
       "bun": false
     },
-    "packages/mock-network": {
+    "testing/stack": {
+      "entry": ["*.test.ts"],
+      "project": ["*.ts"],
+      "bun": false
+    },
+    "testing/mock-network": {
       "entry": ["src/**/*.test.ts"],
       "bun": false
     },
-    "packages/store-turso": {
+    "adapters/command-subprocess": {
+      "bun": false
+    },
+    "adapters/store-turso": {
       "entry": ["src/**/*.test.ts"],
       "bun": false
     },
-    "packages/testing": {
+    "testing/testing": {
       "entry": [
         "src/**/*.test.ts",
         "src/test-utils/*/consumers/*.consumer.ts",
@@ -62,11 +86,11 @@
       ],
       "bun": false
     },
-    "packages/telemetry-forwarder": {
+    "apps/telemetry-forwarder": {
       "entry": ["src/**/*.test.ts"],
       "bun": false
     },
-    "packages/source-telemetry": {
+    "modules/source-telemetry": {
       "entry": ["src/**/*.test.ts", "src/generated/**/*.ts!", "src/consumers/*.consumer.ts!"],
       "bun": false
     }
@@ -79,6 +103,6 @@
     "@scriptc/runtime-wasm32-wasi"
   ],
   "ignoreIssues": {
-    "packages/cli/e2e/**": ["unlisted"]
+    "apps/cli/e2e/**": ["unlisted"]
   }
 }

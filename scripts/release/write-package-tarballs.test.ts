@@ -1,7 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { stopProcessGroup } from '../utils/stop-process-group.ts';
 import { readPublicPackages } from './read-public-packages.ts';
 
@@ -81,7 +81,7 @@ test('it writes the packed list that npm-publish.yml reads to GITHUB_OUTPUT', as
 
   expect(packed).toStrictEqual(
     packages.map((pkg) => ({
-      folder: `packages/${pkg.folder.split('/').at(-1)}`,
+      folder: relative(join(import.meta.dir, '..', '..'), pkg.folder),
       name: pkg.name,
       version: pkg.version,
       file: `${pkg.name.slice(1).replace('/', '-')}-${pkg.version}.tgz`,
