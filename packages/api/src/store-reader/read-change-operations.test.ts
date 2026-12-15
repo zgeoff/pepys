@@ -2,11 +2,8 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import {
-  createConsumerVersion,
-  writeCurrentVersion,
-} from '../test-utils/create-consumer-version.ts';
 import { harbourVesselConsumer } from '../test-utils/harbour/harbour-plugin.ts';
+import { seedConsumerVersion, writeCurrentVersion } from '../test-utils/seed-consumer-version.ts';
 import { createStoreReader } from './create-store-reader.ts';
 import { readChangeOperations } from './read-change-operations.ts';
 
@@ -29,7 +26,7 @@ async function setupTest() {
 test('it reads the key and operation of each change, batch by batch', async () => {
   const ctx = await setupTest();
 
-  await createConsumerVersion({
+  await seedConsumerVersion({
     storeDirectory: ctx.storeDirectory,
     consumer: harbourVesselConsumer,
     version: 'v1',

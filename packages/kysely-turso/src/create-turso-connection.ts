@@ -3,8 +3,6 @@ import type { CompiledQuery, DatabaseConnection, QueryResult } from 'kysely';
 
 export function createTursoConnection(database: Database): DatabaseConnection {
   return {
-    // Kysely's DatabaseConnection fixes this name
-    // oxlint-disable-next-line zgeoff/function-verb
     executeQuery: (compiledQuery) => runQuery(database, compiledQuery),
     streamQuery: (compiledQuery) => streamRows(database, compiledQuery),
   };

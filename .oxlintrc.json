@@ -77,6 +77,23 @@
       }
     },
     {
+      // Kysely's DatabaseConnection fixes the name of its `executeQuery` method
+      "files": ["packages/kysely-turso/src/create-turso-connection.ts"],
+      "rules": {
+        "zgeoff/function-verb": ["error", { "exemptNames": ["executeQuery"] }]
+      }
+    },
+    {
+      // scriptc fixes the `msg` field of the sidecar's type names in its build profile
+      "files": ["packages/cli/src/build/**"],
+      "rules": {
+        "zgeoff/no-abbreviated-names": [
+          "error",
+          { "allowedKeys": [{ "key": "msg", "files": ["packages/cli/src/build/**"] }] }
+        ]
+      }
+    },
+    {
       // the e2e tests of the CLI run a deployment of the source plug-ins, and ship in no package
       "files": ["packages/cli/e2e/**"],
       "rules": {

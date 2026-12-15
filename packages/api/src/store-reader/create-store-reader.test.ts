@@ -6,13 +6,12 @@ import type { EntityID } from '@pepys/kit';
 import { toTagged } from '@zgeoff/std';
 import { sql } from 'kysely';
 import {
-  createConsumerVersion,
-  writeCurrentVersion,
-} from '../test-utils/create-consumer-version.ts';
-import {
   harbourVesselConsumer,
   harbourVoyageConsumer,
 } from '../test-utils/harbour/harbour-plugin.ts';
+import { seedVesselDeletion } from '../test-utils/harbour/seed-vessel-deletion.ts';
+import { seedVesselName } from '../test-utils/harbour/seed-vessel-name.ts';
+import { seedConsumerVersion, writeCurrentVersion } from '../test-utils/seed-consumer-version.ts';
 import { startLiveWriter } from '../test-utils/start-live-writer.ts';
 import { createStoreReader } from './create-store-reader.ts';
 
@@ -35,7 +34,7 @@ async function setupTest() {
 test('it joins the tables of two attached files and shows the entities and links of both', async () => {
   const ctx = await setupTest();
 
-  await createConsumerVersion({
+  await seedConsumerVersion({
     storeDirectory: ctx.storeDirectory,
     consumer: harbourVesselConsumer,
     version: 'v1',
@@ -46,7 +45,7 @@ test('it joins the tables of two attached files and shows the entities and links
     },
   });
 
-  await createConsumerVersion({
+  await seedConsumerVersion({
     storeDirectory: ctx.storeDirectory,
     consumer: harbourVoyageConsumer,
     version: 'v3',
@@ -134,7 +133,7 @@ test('it names every required consumer with no current version and runs no work'
 test('it attaches each optional consumer with a current version and names the rest as skipped', async () => {
   const ctx = await setupTest();
 
-  await createConsumerVersion({
+  await seedConsumerVersion({
     storeDirectory: ctx.storeDirectory,
     consumer: harbourVesselConsumer,
     version: 'v1',
@@ -174,7 +173,7 @@ test('it finishes a call on the version it resolved when the current link swings
     ['v1', 'Tern'],
     ['v2', 'Tern of the North'],
   ] as const) {
-    await createConsumerVersion({
+    await seedConsumerVersion({
       storeDirectory: ctx.storeDirectory,
       consumer: harbourVesselConsumer,
       version,
@@ -213,13 +212,13 @@ test('it finishes a call on the version it resolved when the current link swings
 test('it closes the file of a version the host swapped away from between calls', async () => {
   const ctx = await setupTest();
 
-  const directory = await createConsumerVersion({
+  const directory = await seedConsumerVersion({
     storeDirectory: ctx.storeDirectory,
     consumer: harbourVesselConsumer,
     version: 'v1',
   });
 
-  await createConsumerVersion({
+  await seedConsumerVersion({
     storeDirectory: ctx.storeDirectory,
     consumer: harbourVesselConsumer,
     version: 'v2',
@@ -266,7 +265,7 @@ test('it opens a file again once the host replaces a file it failed to open', as
 
   await rm(join(directory, 'consumer.db'));
 
-  await createConsumerVersion({
+  await seedConsumerVersion({
     storeDirectory: ctx.storeDirectory,
     consumer: harbourVesselConsumer,
     version: 'v1',
@@ -305,7 +304,7 @@ test('it closes after a call that failed to open a file', async () => {
 test('it keeps one snapshot of a file that the host holds open and commits to during the call', async () => {
   const ctx = await setupTest();
 
-  const directory = await createConsumerVersion({
+  const directory = await seedConsumerVersion({
     storeDirectory: ctx.storeDirectory,
     consumer: harbourVesselConsumer,
     version: 'v1',
@@ -320,14 +319,12 @@ test('it keeps one snapshot of a file that the host holds open and commits to du
 
   const writer = await startLiveWriter(join(directory, 'consumer.db'), ctx.stack);
 
-  // oxlint-disable-next-line zgeoff/seed-only -- the host's own write, which the reader must see
-  await writer.run("update harbour_vessel set name = 'Tern II'");
+  await seedVesselName(writer, 'Tern II');
 
   const during = await ctx.store.withConsumers([harbourVesselConsumer], async (db) => {
     const first = await db.selectFrom('harbour_vessel').select('name').executeTakeFirstOrThrow();
 
-    // oxlint-disable-next-line zgeoff/seed-only -- the host's write during the call
-    await writer.run("update harbour_vessel set name = 'Tern III'");
+    await seedVesselName(writer, 'Tern III');
 
     const rest = await db.selectFrom('entity').select('title').executeTakeFirstOrThrow();
 
@@ -347,7 +344,7 @@ test('it keeps one snapshot of a file that the host holds open and commits to du
 test('it refuses a write to an attached file', async () => {
   const ctx = await setupTest();
 
-  await createConsumerVersion({
+  await seedConsumerVersion({
     storeDirectory: ctx.storeDirectory,
     consumer: harbourVesselConsumer,
     version: 'v1',
@@ -356,10 +353,7 @@ test('it refuses a write to an attached file', async () => {
   await writeCurrentVersion(ctx.storeDirectory, harbourVesselConsumer, 'v1');
 
   expect(
-    ctx.store.withConsumers([harbourVesselConsumer], (db) =>
-      // oxlint-disable-next-line zgeoff/seed-only -- the write the reader must refuse
-      db.deleteFrom('harbour_vessel').execute(),
-    ),
+    ctx.store.withConsumers([harbourVesselConsumer], (db) => seedVesselDeletion(db)),
   ).rejects.toThrow(/readonly/u);
 });
 
@@ -370,7 +364,7 @@ test('it attaches a file whose folder name holds a space, a percent sign, a hash
 
   await mkdir(storeDirectory);
 
-  await createConsumerVersion({
+  await seedConsumerVersion({
     storeDirectory,
     consumer: harbourVesselConsumer,
     version: 'v1',
@@ -399,7 +393,7 @@ test.each(['entity', 'link_effective', 'ENTITY', 'Link_Effective'])(
   async (view) => {
     const ctx = await setupTest();
 
-    await createConsumerVersion({
+    await seedConsumerVersion({
       storeDirectory: ctx.storeDirectory,
       consumer: harbourVesselConsumer,
       version: 'v1',
@@ -425,7 +419,7 @@ test.each([
 ])('it runs a raw query that qualifies the view as %s', async (table) => {
   const ctx = await setupTest();
 
-  await createConsumerVersion({
+  await seedConsumerVersion({
     storeDirectory: ctx.storeDirectory,
     consumer: harbourVesselConsumer,
     version: 'v1',
@@ -444,7 +438,7 @@ test.each([
 test('it runs a raw query that names the entity view of one file and a string that says entity', async () => {
   const ctx = await setupTest();
 
-  await createConsumerVersion({
+  await seedConsumerVersion({
     storeDirectory: ctx.storeDirectory,
     consumer: harbourVesselConsumer,
     version: 'v1',

@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import type { EntityID } from '@pepys/kit';
 import { connect } from '@tursodatabase/database';
 import { toTagged } from '@zgeoff/std';
-import { createConsumerVersion, writeCurrentVersion } from './create-consumer-version.ts';
 import { harbourVesselConsumer, harbourVoyageConsumer } from './harbour/harbour-plugin.ts';
 import hostTables from './host-tables.json';
+import { seedConsumerVersion, writeCurrentVersion } from './seed-consumer-version.ts';
 
 async function setupTest() {
   const stack = new AsyncDisposableStack();
@@ -35,7 +35,7 @@ async function setupTest() {
 test('it writes the rows, links, offsets and change log of a version in the host file layout', async () => {
   const ctx = await setupTest();
 
-  const directory = await createConsumerVersion({
+  const directory = await seedConsumerVersion({
     storeDirectory: ctx.storeDirectory,
     consumer: harbourVoyageConsumer,
     version: 'v2',
@@ -90,7 +90,7 @@ test('it writes the rows, links, offsets and change log of a version in the host
 test('it makes the tables the host makes, link included, for a consumer without link types', async () => {
   const ctx = await setupTest();
 
-  const directory = await createConsumerVersion({
+  const directory = await seedConsumerVersion({
     storeDirectory: ctx.storeDirectory,
     consumer: harbourVesselConsumer,
     version: 'v1',
@@ -120,7 +120,7 @@ test('#writeCurrentVersion points the current link at the version, and again at 
   const ctx = await setupTest();
 
   for (const version of ['v1', 'v2']) {
-    await createConsumerVersion({
+    await seedConsumerVersion({
       storeDirectory: ctx.storeDirectory,
       consumer: harbourVesselConsumer,
       version,

@@ -9,6 +9,7 @@ import {
 } from '@pepys/kit';
 import type { EntityID } from '@pepys/kit';
 import { toTagged } from '@zgeoff/std';
+import type { Kysely } from 'kysely';
 import { z } from 'zod';
 
 const originSchema = z.object({ issuer: z.string(), subject: z.string() });
@@ -88,8 +89,7 @@ export const notebookPurgeQuery = defineQuery({
   output: z.object({}),
   reads: [notebookNoteConsumer],
   handler: async (call) => {
-    // oxlint-disable-next-line zgeoff/seed-only -- the write a query handler must not keep
-    await call.db.deleteFrom('notebook_note').execute();
+    await seedNotePurge(call.db);
 
     return {};
   },
@@ -101,3 +101,9 @@ export const notebookPlugin = definePlugin({
   consumers: [notebookNoteConsumer],
   queries: [notebookCountQuery, notebookPurgeQuery],
 });
+
+// The write that a query handler must not keep, in a seed function because it is the one write
+// `zgeoff/seed-only` lets a test-utils module make.
+async function seedNotePurge(db: Kysely<{ notebook_note: { id: string } }>): Promise<void> {
+  await db.deleteFrom('notebook_note').execute();
+}

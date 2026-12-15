@@ -117,8 +117,10 @@ docs/
 
 ## Commands
 
-- `bun run typecheck`, `bun run lint`, and `bun run test` are the local checks. To run one test file
-  with `bun test <path>`, run it from the repo root: the root `bunfig.toml` holds the test preload.
+- `bun run typecheck`, `bun run lint`, and `bun run test:related` are the local checks.
+  `bun run test` runs the whole suite, which rig refuses outside CI unless `RIG_ALLOW_WIDE_RUN=1` is
+  set. To run one test file with `bun test <path>`, run it from the repo root: the root
+  `bunfig.toml` holds the test preload.
 - `bun run lint:full` adds the type-aware pass and the type check. It runs in CI only, so never run
   it locally.
 - `cargo clippy --workspace --all-targets -- -D warnings` and `cargo nextest run` are the local Rust
