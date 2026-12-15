@@ -11,17 +11,15 @@
   </p>
 </div>
 
-The oRPC contract of the pepys core queries, for Bun.
-
-The pepys API serves this contract. Use the contract to type a client's calls of the core queries.
+**contract** is the oRPC contract you use to call the pepys core queries from a typed client.
 
 ## Install
 
 ```sh
-bun add @pepys/contract
+bun add @pepys/contract @orpc/client@2.0.0-beta.52 @orpc/contract@2.0.0-beta.52
 ```
 
-Type a client of the core queries with the contract:
+## Usage
 
 ```ts
 import { createORPCClient } from '@orpc/client';
@@ -38,10 +36,9 @@ const around = await api.neighbourhood({ id: 'github:pull_request:9001' });
 
 ## Features
 
-- `coreContract`: the routes of the core queries, with their input and output schemas.
-- `CoreContract`: the type of `coreContract`, to type a client.
+- **[The core queries](../../docs/architecture/reads/entities-and-links.md):** Use `CoreContract` to
+  type your client and `coreContract` to find the query routes and their input and output schemas.
 
 ## Documentation
 
-For the core queries and how the API serves them, read
-[the API](../../docs/architecture/queries/api.md).
+[pepys docs](../../docs/README.md)

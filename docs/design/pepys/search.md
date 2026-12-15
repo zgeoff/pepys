@@ -15,10 +15,10 @@ the CPU, so pepys embeds text locally. The embedding job in [enrichment](./enric
 each extracted email text and each pull request and issue text, and writes each vector as a fact. A
 consumer projects the vectors into a Turso table.
 
-The API asks enrichment's embed route for a question's vector ([runtime](./runtime.md#network)), so
-every question is embedded with the champion embedding version, the version of the stored vectors.
-The nearest vectors are the candidates. Turso's exact vector search is fast enough at the volume one
-person produces, so pepys needs no approximate index.
+The API asks enrichment's embed route to embed each question with the
+[champion embedding version](./enrichment.md#job-versions) used for the stored vectors the API
+searches. The nearest vectors are the candidates. Turso's exact vector search is fast enough at the
+volume one person produces, so pepys needs no approximate index.
 
 ## Full-text search
 

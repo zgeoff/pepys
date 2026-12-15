@@ -4,6 +4,17 @@ pepys is a personal data hub: it ingests the owner's own data from pluggable sou
 facts, builds entities and cross-source links from them, and serves them through typed queries and
 MCP. The docs index is `docs/README.md`.
 
+## Vision
+
+Aim every design, build and review decision at these goals:
+
+- pepys holds all your data, so you can make interesting observations across data sets that rarely
+  meet.
+- Any source can join, and its facts link up with every other source's.
+- You can try a new way to read your data at any time, because pepys keeps every fact and rebuilds
+  every table from them.
+- An agent can ask pepys anything you can, and finds links you didn't think to look for.
+
 ## Required reading
 
 Load the skill for a task before you start it: this file doesn't repeat its rules. The shared skills
@@ -22,6 +33,7 @@ are in your agent's own install. This repo's own skills are in `.agents/skills/`
 | `cold-read`            | checking a skill you wrote or changed, before its PR                                              |
 | `deslop`               | editing the prose of a skill you wrote or changed, before its PR                                  |
 | `ci-design`            | adding or changing a CI workflow, a required check, a package script CI runs, or a dependency pin |
+| `project-ci-design`    | the same, beside `ci-design` — pepys's departures from it                                         |
 
 When you write or edit a skill:
 
@@ -70,14 +82,17 @@ docs/
   plug-in's own options, so shipped code type-checks with the options in the
   [kit's README](packages/kit/README.md#configuration), and needs every type it uses from a
   dependency, never a peer.
-- Give every public package the same version. To release, set that version in each public
-  `package.json` in one pull request, with `bun.lock` written by the pinned bun. Then push the tag
-  `v<version>` on `main`: [`release.yml`](.github/workflows/release.yml) checks the tag against each
-  version, packs each package once, installs the tarballs outside the repo, and publishes them to
-  npm with provenance. Its `release-host` job builds the host binary and makes the GitHub release of
-  the tag with the binary and its `SHA256SUMS`. For the rules a deploy of that binary relies on, see
-  [Fetch the host](docs/runbooks/deploying.md#3-fetch-the-host). For a run that fails, see
-  [Releasing](docs/runbooks/releasing.md).
+- Give every public package the same version. release-please keeps a release pull request open, and
+  the `release` job merges it once its checks pass. The pull request sets that version in each
+  public `package.json` and in `.release-please-manifest.json`, and the main run of the merge tags
+  `v<version>`. Add a new public package to
+  [`release-please-config.json`](release-please-config.json), which lists each public
+  `package.json`. [`main.yml`](.github/workflows/main.yml) packs each package once, installs the
+  tarballs outside the repo, and publishes them to npm with provenance. Its `host-release` job
+  attaches the host binary and its `SHA256SUMS` to the GitHub release whose tag points at the run's
+  commit, through the shared release-assets workflow from zgeoff/tools. For the rules a deploy of
+  that binary relies on, see [Fetch the host](docs/runbooks/deploying.md#3-fetch-the-host). For a
+  run that fails, see [Releasing](docs/runbooks/releasing.md).
 - `bun run check:outside-install` installs every public package into an empty folder outside the
   repo, type-checks a stub plug-in there, and runs a query test on the test store. It packs the
   packages first, or with `PEPYS_OUTSIDE_VERSION` set it installs that version from npm.
@@ -102,8 +117,10 @@ docs/
 
 ## Commands
 
-- `bun run typecheck`, `bun run lint`, and `bun run test` are the local checks. To run one test file
-  with `bun test <path>`, run it from the repo root: the root `bunfig.toml` holds the test preload.
+- `bun run typecheck`, `bun run lint`, and `bun run test:related` are the local checks.
+  `bun run test` runs the whole suite, which rig refuses outside CI unless `RIG_ALLOW_WIDE_RUN=1` is
+  set. To run one test file with `bun test <path>`, run it from the repo root: the root
+  `bunfig.toml` holds the test preload.
 - `bun run lint:full` adds the type-aware pass and the type check. It runs in CI only, so never run
   it locally.
 - `cargo clippy --workspace --all-targets -- -D warnings` and `cargo nextest run` are the local Rust
@@ -135,11 +152,16 @@ docs/
      consumers.
   4. Run `bun run test:e2e`.
 
-  The `e2e` job in `pr.yml` runs the lane on every pull request.
+  The `e2e` job in `main.yml` runs the lane on each merge to `main`. To run it on a branch before
+  merge, dispatch `main.yml`: `gh workflow run main.yml --ref <branch> -f tests=e2e`.
 
 - The host, `target/debug/pepys`, runs `up [<consumer>]`, `run [--up]` and `preview <consumer>` from
   the `consumers.json` at `PEPYS_CONSUMERS`, such as `build/consumers/consumers.json`, with the
   store at `PEPYS_STORE_DIR` and the S2 log at the `PEPYS_S2_` variables.
+- For an unlisted consumer, use the host's `retire <consumer>` to release its tables and
+  `purge <consumer>` to permanently delete its derived versions. Both need only `PEPYS_STORE_DIR`
+  and `PEPYS_CONSUMERS`. Follow
+  [Retire a consumer](docs/architecture/store/consumer-versions.md#retire-a-consumer).
 - `bun run test:e2e:rust` runs the Rust e2e lane, the fact log and blob store fixtures on s2-lite
   and Garage, in a stack of its own, and the compiled ledger scope consumer through `pepys up`. It
   needs Docker, `cargo-nextest` and the consumers built. After the Rust tests, the script runs
@@ -156,8 +178,8 @@ docs/
   It reads `PEPYS_STORE_DIR`, the store the host writes, `PEPYS_API_HOST`, which defaults to
   127.0.0.1, and `PEPYS_API_PORT`, which defaults to 8081. With `PEPYS_API_PUBLIC_URL` and
   `PEPYS_AUTH_DIR` set, it also serves MCP at `/mcp` behind the OAuth server in
-  [OAuth server](docs/architecture/queries/oauth-server.md). It reads its
-  [service clients](docs/architecture/queries/oauth-server.md#service-clients) from the file at
+  [OAuth server](docs/architecture/reads/access.md#mcp-read-access). It reads its
+  [service clients](docs/runbooks/serving-mcp.md#add-or-rotate-a-service-client) from the file at
   `PEPYS_API_SERVICE_TOKENS_FILE`, and reads that file again on SIGHUP. Given `passkeys`, `clients`
   or `grants`, it runs that admin command on the OAuth server's database and exits.
 - lefthook runs the light checks before a commit and a push. Leave the larger checks to CI.

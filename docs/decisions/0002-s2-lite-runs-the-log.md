@@ -1,27 +1,32 @@
 # 0002: s2-lite runs the log
 
 - Date: 2026-10-22
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-The log runs on s2-lite, which stores its streams in the facts bucket through SlateDB and
-acknowledges an append only once it is durable there. A k3s NetworkPolicy gates access, because
-s2-lite has no access control of its own. A daily Parquet copy of every fact in the lake limits the
-risk of a young project.
+Run the fact log on s2-lite and keep its streams in the facts bucket. Acknowledge each append only
+after the fact is durable in that bucket.
 
-## Rejected alternatives
-
-| Option                     | Why not                                               |
-| -------------------------- | ----------------------------------------------------- |
-| NATS JetStream             | keeps the log on local disk, outside the bucket       |
-| Fluvio                     | keeps the log on local disk, with a smaller community |
-| JSON lines files in Garage | pepys would then maintain its own log engine          |
-| a Postgres table           | the owner's stack for pepys excludes Postgres         |
+Restrict access to the log with a k3s NetworkPolicy. Copy all facts to the lake through
+[daily Parquet exports](./0019-plain-parquet-lake.md).
 
 ## Why
 
-s2-lite is the only option that keeps the log in the bucket, which
-[decision 0001](./0001-object-storage-holds-all-state.md) requires. The fact envelope belongs to
-pepys, not to S2, and the Parquet copy is complete, so replacing s2-lite costs an export and a
-replay, not data.
+- The maintainers can meet the
+  [requirement to keep durable state in object storage](./0001-object-storage-holds-all-state.md)
+  with s2-lite, an existing log engine.
+- s2-lite lacks built-in access control (2026-10).
+- Maintainers can replay the history in a replacement log engine without losing facts. They can use
+  the full export in the lake and the fact envelope that pepys owns. That option reduces the risk of
+  relying on s2-lite, a young project as of October 2026.
+
+## Rejected alternatives
+
+| Option               | Why not                                                               |
+| -------------------- | --------------------------------------------------------------------- |
+| NATS JetStream       | It keeps the log on local disk, outside the facts bucket (2026-10).   |
+| Fluvio               | It keeps the log on local disk and has a smaller community (2026-10). |
+| JSON Lines in Garage | The pepys team would have to maintain its own log engine.             |
+| A Postgres table     | The owner excludes Postgres from the pepys stack.                     |

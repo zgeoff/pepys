@@ -8,15 +8,12 @@
 
   <p>
     <a href="../../docs/README.md">Documentation</a> •
-    <a href="../../docs/architecture/plug-ins/github.md">The GitHub plug-in</a>
+    <a href="../../docs/architecture/facts/source-sync.md">Source sync</a>
   </p>
 </div>
 
-The pepys GitHub plug-in, for Bun.
-
-The plug-in receives GitHub's webhook deliveries as facts. Its consumers build tables of pull
-requests, releases, commits and deploys from them, and its delivery query returns when each pull
-request merged, released and deployed.
+**source-github** brings GitHub into pepys, so you can ask when each pull request merged, released
+and deployed.
 
 ## Install
 
@@ -25,8 +22,11 @@ bun add @pepys/source-github @pepys/kit
 bun add -d @pepys/cli
 ```
 
-Add the plug-in to a deployment, then build its consumers. Install zig and wasm-tools first: the
-build needs them to compile each consumer ([CLI README](../cli/README.md)).
+Install zig and wasm-tools too. The build compiles each consumer with them.
+
+## Usage
+
+Add the plug-in to a deployment, then build its consumers:
 
 ```ts
 // deployment.ts
@@ -42,13 +42,15 @@ bunx pepys build deployment.ts --out build
 
 ## Features
 
-- `githubPlugin`: the plug-in, to add to a deployment.
-- `githubPullRequestConsumer`: the consumer of pull request facts, with its SQL schema.
-- `githubDelivery`: the parts of the delivery query. To read when each pull request merged, released
-  and deployed from another plug-in's query, pass `consumers` as that query's `reads`, run
-  `select(input).execute(db)`, and give the result's `rows` to `parse`.
+- **[Webhook facts](../../docs/architecture/facts/source-sync.md):** `githubPlugin` receives
+  GitHub's webhook deliveries as facts.
+- **Tables:** its consumers, such as `githubPullRequestConsumer`, build tables of pull requests,
+  releases, commits and deploys.
+- **[The delivery query](../cli/e2e/journey-three-plugins.test.ts):** To read merge, release and
+  deploy times for each pull request in your own query, pass
+  [`githubDelivery.consumers`](./src/queries/github-delivery.test.ts) as its `reads`. Run
+  `select(input).execute(db)` and give the result's `rows` to `parse`.
 
 ## Documentation
 
-Read [the GitHub plug-in](../../docs/architecture/plug-ins/github.md) for the families, the
-consumers and the delivery query.
+[pepys docs](../../docs/README.md)

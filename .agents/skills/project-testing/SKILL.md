@@ -41,8 +41,8 @@ metadata:
   and keep the `pepys` program entry. pepys runs the e2e tests with `bun run test:e2e`. `rig e2e`
   refuses `packages/ingest/e2e/`, because ingest declares no program.
 - For an API test, seed a consumer's rows with
-  [`create-consumer-version.ts`](../../../packages/api/src/test-utils/create-consumer-version.ts),
-  in place of the shared "Seeding" rule of the `testing` skill. It writes
+  [`seed-consumer-version.ts`](../../../packages/api/src/test-utils/seed-consumer-version.ts), in
+  place of the shared "Seeding" rule of the `testing` skill. It writes
   `<store>/<consumer>/<version>/consumer.db` directly, as only the Rust host does, and the host runs
   only in the e2e lane. When you change a host table that the helper makes, such as `link`, change
   [`host-tables.json`](../../../packages/api/src/test-utils/host-tables.json) too: a host test
@@ -163,14 +163,10 @@ To run them:
 
 ## Tests that call hosted models
 
-[`model-api.yml`](../../../.github/workflows/model-api.yml) runs
-`cargo nextest run --profile model-api` nightly, on `workflow_dispatch`, and on a pull request that
-changes the version of `@anthropic-ai/claude-agent-sdk` in `bun.lock`. A new SDK version can change
-the requests that reach the models. On a pull request that leaves that version as it is, the
-workflow skips the tests.
-
-To run a new `model_api::` test before merge, dispatch the workflow on your branch:
-`gh workflow run model-api.yml --ref <your-branch>`.
+No CI job runs `cargo nextest run --profile model-api`, because the repo holds no `model_api` test.
+When you add the first one, add its job in the same pull request: a `daily` entry under `slow-tests`
+in [`.github/ci.yml`](../../../.github/ci.yml), and a job in
+[`main.yml`](../../../.github/workflows/main.yml) that runs the profile.
 
 ## Tests that call a live API
 
@@ -181,5 +177,5 @@ module `gmail_api`. They call no model, so keep them out of `model_api`. With th
    `github-api`. Give it the `slow-timeout` of the `model-api` profile.
 2. Add the module's test path to the paths that the `default-filter` of the default profile leaves
    out.
-3. Add a workflow that runs the profile nightly and on `workflow_dispatch`, in the shape of
-   `model-api.yml`.
+3. Add a `daily` entry for the profile's job under `slow-tests` in
+   [`.github/ci.yml`](../../../.github/ci.yml), and a job in `main.yml` that runs the profile.

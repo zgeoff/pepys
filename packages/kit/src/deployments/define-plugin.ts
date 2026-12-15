@@ -9,6 +9,8 @@ interface PluginDeclaration<Query extends AnyQueryDefinition> {
   readonly name: string;
   readonly sources?: readonly SourceDefinition[] | undefined;
   readonly consumers?: readonly ConsumerDeclaration[] | undefined;
+  readonly tools?: Plugin['tools'];
+  readonly presentations?: Plugin['presentations'];
   readonly queries?: readonly Query[] | undefined;
   readonly settings?: PluginSettings | undefined;
 }
@@ -25,6 +27,8 @@ export function definePlugin<const Query extends AnyQueryDefinition = never>(
     settings: plugin.settings,
     sources,
     consumers,
+    tools: plugin.tools ?? [],
+    presentations: plugin.presentations ?? [],
     queries: plugin.queries ?? [],
     linkTypes: collectLinkTypes(consumers),
     entityKinds: collectEntityKinds(sources, consumers),

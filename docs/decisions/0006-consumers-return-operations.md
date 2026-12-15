@@ -1,23 +1,27 @@
 # 0006: Consumers return operations, and the host applies them
 
 - Date: 2026-10-22
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-A consumer reads through typed host calls and returns its writes as a list of upsert and delete
-operations. The host applies the list, after checking every operation against the tables the
-consumer owns.
+A consumer reads through typed host calls and returns a list of write operations. The host checks
+the consumer's authority for every operation before applying any of them.
 
-## Rejected alternatives
-
-| Option                | Why not                                                                                       |
-| --------------------- | --------------------------------------------------------------------------------------------- |
-| host calls for writes | tests and version diffs would have to capture write calls instead of comparing returned lists |
-| SQL strings for reads | Kysely under scriptc is unknown, and SQL widens the module boundary                           |
+See [how the host applies operations](../architecture/store/projections.md).
 
 ## Why
 
-Returned operations keep consumers pure and make three things free: ownership is a check on a list,
-a diff between two versions is a comparison of two lists, and a test passes in facts and asserts the
-list.
+- Consumers stay pure because only the host performs writes.
+- The host can check ownership directly from the list.
+- Give two consumer versions the same inputs and results from host reads, then compare the lists
+  they return.
+- To test a consumer, pass in facts and assert directly on the list it returns.
+
+## Rejected alternatives
+
+| Option                | Why not                                                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Host calls for writes | Developers would have to capture write calls in tests and when comparing versions.                                         |
+| SQL strings for reads | SQL widens the module interface. As of 22 October 2026, we had yet to confirm that the consumer compiler supported Kysely. |

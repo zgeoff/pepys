@@ -530,6 +530,7 @@ pub(crate) async fn run_task(
     mut on_retry: impl FnMut(&HostError, Duration),
 ) -> Result<(), HostError> {
     let consumer_dir = config.consumer_dir(consumer);
+    let _active = crate::retirement::hold_active(&consumer_dir)?;
     let mut opened: Option<(String, Version)> = None;
     let mut failures = 0;
 
@@ -700,6 +701,7 @@ async fn up_kept(
     consumer: &str,
     kept: &str,
 ) -> Result<String, HostError> {
+    find_consumer(&config.read_build_manifest()?, consumer)?;
     let wrap = |error| HostError::Up {
         consumer: consumer.to_owned(),
         source: Box::new(error),
@@ -750,7 +752,7 @@ async fn up_version(
     let consumer_dir = config.consumer_dir(consumer);
     let directory = consumer_dir.join(name);
 
-    std::fs::create_dir_all(&consumer_dir)?;
+    let _active = crate::retirement::hold_active(&consumer_dir)?;
 
     // The host trusts the version as a name, so it refuses two manifests under one.
     if has_version_file(&directory) {
@@ -907,6 +909,7 @@ pub async fn preview(config: &HostConfig, consumer: &str) -> Result<serde_json::
     let listed = find_consumer(&file, consumer)?;
     let consumer_dir = config.consumer_dir(consumer);
     let scratch = consumer_dir.join(format!("preview-{}", std::process::id()));
+    let _active = crate::retirement::hold_active(&consumer_dir)?;
     let bytes = std::fs::read(config.module_path(listed))?;
 
     std::fs::create_dir_all(&scratch)?;
@@ -1143,6 +1146,8 @@ mod tests {
                 .is_none()
         );
     }
+
+    mod retirement;
 
     #[tokio::test]
     async fn it_swaps_in_the_listed_version_and_keeps_its_version_file() {

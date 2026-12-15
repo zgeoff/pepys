@@ -1,3 +1,4 @@
+import { expectTypeOf } from 'bun:test';
 import type { LinkTypeDeclaration } from '@pepys/kit';
 import type { KindedID, LinkEnds, LinkRegistryOf } from './link-registry.ts';
 
@@ -19,23 +20,23 @@ export const validLink: LinkEnds<Registry> = {
   to: { kind: 'entity', id: station },
 };
 
-// @ts-expect-error buoy_moored_at starts at a buoy, never at a station
-export const fromKindTheTypeRefuses: LinkEnds<Registry> = {
-  type: 'buoy_moored_at',
-  from: station,
-  to: { kind: 'entity', id: station },
-};
+// A link that matches the valid one except in one property.
+export function checkRefusedLinks(): void {
+  expectTypeOf<{
+    type: 'buoy_moored_at';
+    from: typeof station;
+    to: { kind: 'entity'; id: typeof station };
+  }>().not.toExtend<LinkEnds<Registry>>();
 
-// @ts-expect-error buoy_moored_at ends at a station, never at an office
-export const toKindTheTypeRefuses: LinkEnds<Registry> = {
-  type: 'buoy_moored_at',
-  from: buoy,
-  to: { kind: 'entity', id: office },
-};
+  expectTypeOf<{
+    type: 'buoy_moored_at';
+    from: typeof buoy;
+    to: { kind: 'entity'; id: typeof office };
+  }>().not.toExtend<LinkEnds<Registry>>();
 
-export const unknownLinkType: LinkEnds<Registry> = {
-  // @ts-expect-error the registry declares no buoy_sank link type
-  type: 'buoy_sank',
-  from: buoy,
-  to: { kind: 'entity', id: station },
-};
+  expectTypeOf<{
+    type: 'buoy_sank';
+    from: typeof buoy;
+    to: { kind: 'entity'; id: typeof station };
+  }>().not.toExtend<LinkEnds<Registry>>();
+}

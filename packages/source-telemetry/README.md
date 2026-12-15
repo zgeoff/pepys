@@ -8,14 +8,12 @@
 
   <p>
     <a href="../../docs/README.md">Documentation</a> •
-    <a href="../../docs/architecture/plug-ins/telemetry.md">The telemetry plug-in</a>
+    <a href="../../docs/architecture/reads/access.md#sender-proof-at-ingest">Sender proof at ingest</a>
   </p>
 </div>
 
-The pepys telemetry plug-in, for Bun.
-
-The plug-in receives the OTLP log exports of coding agents as facts. Its two consumers build one row
-per model request and one per reported turn cost.
+**source-telemetry** imports your coding agents' OpenTelemetry logs into pepys and stores one row
+per model request and one per turn cost.
 
 ## Install
 
@@ -24,8 +22,11 @@ bun add @pepys/source-telemetry @pepys/kit
 bun add -d @pepys/cli
 ```
 
-Install zig and wasm-tools, which the build needs ([CLI README](../cli/README.md)). Then add the
-plug-in to a deployment and build its consumers.
+Install zig and wasm-tools because you need both to compile each consumer.
+
+## Usage
+
+Add the plug-in to a deployment, then build its consumers.
 
 ```ts
 // deployment.ts
@@ -39,62 +40,41 @@ export const deployment = defineDeployment({ name: 'home', plugins: [telemetryPl
 bunx pepys build deployment.ts --out build
 ```
 
+If you run a machine outside impz, install the forwarder on that machine.
+
+```sh
+bun add --global --exact @pepys/source-telemetry@<version>
+pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.example \
+  --ingest-url https://ingest.tailnet.example > study-pc.json
+```
+
+1. On the ingest server, put `study-pc.json` in the directory you set with
+   `PEPYS_TELEMETRY_FORWARDER_ISSUERS`. Set `PEPYS_TELEMETRY_FORWARDER_AUDIENCE` to
+   `forwarder.pepys.example` and restart ingest.
+2. On the forwarder machine, run `systemctl --user daemon-reload` and then
+   `systemctl --user start pepys-telemetry-forwarder.service`.
+3. Point your OTLP/HTTP JSON log exporter at `http://127.0.0.1:4318/v1/logs`.
+
 ## Features
 
-- `telemetryPlugin`: the plug-in, to add to a deployment.
-- `telemetryModelRequestConsumer` and `telemetryTurnCostConsumer`: the consumers of the log record
-  facts, with their SQL schemas.
-- `sessionModelRequestsQuery`: the query `telemetry_session_model_requests`, which returns the model
-  requests of one session that the named sender stored.
+- **Consumers:** `telemetryModelRequestConsumer` and `telemetryTurnCostConsumer` build the model
+  request and turn cost tables.
+- **[A session query](../cli/e2e/journey-three-plugins.test.ts):** Use `sessionModelRequestsQuery`
+  to read the model requests that a sender identified by `issuer` and `subject` stored for one
+  session.
+- **[A forwarder](../../docs/architecture/reads/access.md#sender-proof-at-ingest):**
+  `pepys-telemetry-forwarder` queues exports locally and sends them to ingest with an identity token
+  signed by the machine's key.
+- **[Reports for agents](../../docs/architecture/reads/access.md#choose-what-agents-can-read):**
+  Build `pepys_telemetry_usage` and `pepys_telemetry_requests` with `buildTelemetryTools`, which
+  maps each sender name to an issuer and subject. Add both to the plug-in's tools, and list them in
+  the deployment's `mcp.tools`:
 
-## The forwarder
-
-On a machine that impz does not run, such as the owner's PC, run `pepys-telemetry-forwarder`,
-[the forwarder](../../docs/architecture/plug-ins/telemetry-forwarder.md) that this package ships. It
-spools each OTLP log export of a coding agent, and sends it to ingest's
-[sender route](../../docs/architecture/plug-ins/telemetry.md#the-sender-route) with an identity
-token that the machine signs with its own key.
-
-1. Install the package for the machine's user, and run `install`. It makes the machine's key and ID,
-   writes a systemd user unit that it never starts, and prints the machine's trust document, which
-   holds its issuer name and public key.
-
-   ```sh
-   bun add --global --exact @pepys/source-telemetry@<version>
-   pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.example \
-     --ingest-url https://ingest.tailnet.example > study-pc.json
-   ```
-
-2. Copy `study-pc.json` into ingest's folder at `PEPYS_TELEMETRY_FORWARDER_ISSUERS`.
-3. Run `systemctl --user enable --now pepys-telemetry-forwarder.service` to start the unit.
-4. Point the agent's OTLP exporter at `http://127.0.0.1:4318`.
-
-The unit runs `run`, which takes no flags and reads the variables below. `install` writes the last
-three into the unit from its flags, and copies each of the first four that is set in its own
-environment. A second `run` on the same spool folder exits 1.
-
-| Variable                       | Holds                                                                            | Default                                    |
-| ------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------ |
-| `PEPYS_FORWARDER_HOST`         | the address the receiver listens on                                              | `127.0.0.1`                                |
-| `PEPYS_FORWARDER_PORT`         | the port the receiver listens on                                                 | `4318`                                     |
-| `PEPYS_FORWARDER_SPOOL_DIR`    | the spool folder                                                                 | `~/.local/state/pepys-telemetry-forwarder` |
-| `PEPYS_FORWARDER_IDENTITY_DIR` | the folder of the private key and the machine's ID, mode 0700                    | `~/.config/pepys-telemetry-forwarder`      |
-| `PEPYS_FORWARDER_INGEST_URL`   | the URL of ingest, `https://<host>`; unset, the forwarder only receives          | none                                       |
-| `PEPYS_FORWARDER_ISSUER`       | the `issuer` of the trust document; needed with an ingest URL                    | none                                       |
-| `PEPYS_FORWARDER_AUDIENCE`     | the deployment's `PEPYS_TELEMETRY_FORWARDER_AUDIENCE`; needed with an ingest URL | none                                       |
-
-The receiver answers `GET /health` on the same port with `{"send":"sending","failed":0}`: the state
-of the send loop, and the count of lines that ingest refused for good. It answers 503 when `send` is
-`stopped`, and 200 otherwise.
-
-| `send`    | Means                                                                            |
-| --------- | -------------------------------------------------------------------------------- |
-| `off`     | no ingest URL is set; the spool keeps each export for a later `run` with one     |
-| `sending` | ingest took the last export                                                      |
-| `waiting` | ingest gave no answer, or a 503; the send loop tries again after a short wait    |
-| `stopped` | ingest answered 401, 403, 404 or 500; the send loop tries again every 15 minutes |
+  ```ts
+  const reports = buildTelemetryTools({ quay: { issuer: 'harbour', subject: 'pier' } });
+  const telemetry = { ...telemetryPlugin, tools: [reports.usage, reports.requests] };
+  ```
 
 ## Documentation
 
-Read [the telemetry plug-in](../../docs/architecture/plug-ins/telemetry.md) for the routes, the
-facts and the consumers.
+[pepys docs](../../docs/README.md)

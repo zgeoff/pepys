@@ -12,6 +12,8 @@ import type { Plugin, PluginClient } from './types.ts';
 test('it fills the parts a plug-in leaves out', () => {
   expect(definePlugin({ name: 'ledger' })).toStrictEqual({
     kit: 1,
+    tools: [],
+    presentations: [],
     name: 'ledger',
     settings: undefined,
     sources: [],

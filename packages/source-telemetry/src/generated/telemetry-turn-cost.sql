@@ -15,6 +15,8 @@ CREATE TABLE "telemetry_turn_cost" (
 
 CREATE INDEX "telemetry_turn_cost_session_id_idx" ON "telemetry_turn_cost" ("session_id");
 
+CREATE INDEX "telemetry_turn_cost_at_idx" ON "telemetry_turn_cost" ("at");
+
 CREATE VIEW "entity" AS
 SELECT
   "id" AS "id",

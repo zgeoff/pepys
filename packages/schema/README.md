@@ -11,10 +11,8 @@
   </p>
 </div>
 
-The pepys consumer manifest, for Bun: the types and the strict schema of `consumers.json`.
-
-`pepys build` writes `consumers.json`, and the pepys services read it. To write a plug-in, you need
-only [`@pepys/kit`](../kit/README.md).
+**schema** defines the types and strict schema for `consumers.json`. When you run `pepys build`, the
+command writes that manifest for the host to read.
 
 ## Install
 
@@ -22,21 +20,25 @@ only [`@pepys/kit`](../kit/README.md).
 bun add @pepys/schema
 ```
 
-Check a `consumers.json` that `pepys build` wrote:
+To write a plug-in, you need only [`@pepys/kit`](../kit/README.md).
+
+## Usage
 
 ```ts
 import { consumerBuildManifestSchema } from '@pepys/schema';
 
-const manifest = consumerBuildManifestSchema.parse(await Bun.file('build/consumers.json').json());
+const json = await Bun.file('build/consumers/consumers.json').json();
+const manifest = consumerBuildManifestSchema.parse(json);
 ```
 
 ## Features
 
-- `consumerBuildManifestSchema`: the strict schema of `consumers.json`, with its types.
-- The types of a consumer's execution and of the link registry.
-- The Kysely type generator for the store schema.
+- **[A strict manifest](../../docs/architecture/store/consumer-versions.md#version-identity):** Use
+  `consumerBuildManifestSchema` to reject unknown manifest fields.
+- **Shared types:** Use these types for consumer execution and the link registry.
+- **[Store types](../../docs/decisions/0010-kysely-for-api-queries.md):**
+  [Generate Kysely types](./src/generators/generate-kysely-types.test.ts) from the store schema.
 
 ## Documentation
 
-For `consumers.json` and the build that writes it, read
-[Plug-ins and the build](../../docs/architecture/consumers/plug-ins-and-build.md).
+[pepys docs](../../docs/README.md)

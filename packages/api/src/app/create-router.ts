@@ -11,8 +11,6 @@ import { walkNeighbourhood } from '../queries/neighbourhood/walk-neighbourhood.t
 import type { QueryContext } from '../queries/types.ts';
 import { runPluginQuery } from './run-plugin-query.ts';
 
-// One flat router: the two core procedures and each plug-in query, by its snake case name, which
-// is also its MCP tool name. The deployment check refuses a query named as a core procedure.
 export function createRouter(queries: readonly AnyQueryDefinition[]): Router<QueryContext> {
   const core = implement(coreContract).$context<QueryContext>();
 

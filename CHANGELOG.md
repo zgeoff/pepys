@@ -1,0 +1,69 @@
+# Changelog
+
+## [0.5.3](https://github.com/zgeoff/pepys/compare/v0.5.2...v0.5.3) (2026-12-14)
+
+### Features
+
+- **host:** retire and purge unlisted consumers ([#461](https://github.com/zgeoff/pepys/issues/461))
+  ([ba84038](https://github.com/zgeoff/pepys/commit/ba840388c933f4c303fddff0bd28bf2ab6b946cd))
+
+## [0.5.2](https://github.com/zgeoff/pepys/compare/v0.5.1...v0.5.2) (2026-12-14)
+
+### Performance Improvements
+
+- **telemetry:** use time indexes for bounded reports
+  ([#459](https://github.com/zgeoff/pepys/issues/459))
+  ([49ba560](https://github.com/zgeoff/pepys/commit/49ba56062b7825367ebda41ac35f3156b5cd867b))
+
+## [0.5.1](https://github.com/zgeoff/pepys/compare/v0.5.0...v0.5.1) (2026-12-13)
+
+### Bug Fixes
+
+- **api:** avoid a quadratic join in mcp search ([#457](https://github.com/zgeoff/pepys/issues/457))
+  ([ff638fd](https://github.com/zgeoff/pepys/commit/ff638fd53cf7960e4d8830b244f84d36c31c4291))
+
+## [0.5.0](https://github.com/zgeoff/pepys/compare/v0.4.8...v0.5.0) (2026-12-13)
+
+### ⚠ BREAKING CHANGES
+
+- **api:** expose bounded exploration and specialist tools explicitly
+  ([#454](https://github.com/zgeoff/pepys/issues/454))
+
+### Features
+
+- **api:** expose bounded exploration and specialist tools explicitly
+  ([#454](https://github.com/zgeoff/pepys/issues/454))
+  ([6de7d45](https://github.com/zgeoff/pepys/commit/6de7d4553e9a3e1fe86fa5bf91f1f1696602feb2))
+
+## [0.4.8](https://github.com/zgeoff/pepys/compare/v0.4.7...v0.4.8) (2026-12-09)
+
+### Features
+
+- **verify:** describe each feature as a map, on the new wringer
+  ([#445](https://github.com/zgeoff/pepys/issues/445))
+  ([cf391b2](https://github.com/zgeoff/pepys/commit/cf391b210f34cb78fbd22182c159339cd190bf0b))
+
+## [0.4.7](https://github.com/zgeoff/pepys/compare/v0.4.6...v0.4.7) (2026-12-09)
+
+### Bug Fixes
+
+- **deps:** update cross-spawn to clear the audit
+  ([#412](https://github.com/zgeoff/pepys/issues/412))
+  ([c656fe4](https://github.com/zgeoff/pepys/commit/c656fe4f94c9a557e3d1ab66b325503aeff940eb))
+- **deps:** update cross-spawn to fix advisories
+  ([#411](https://github.com/zgeoff/pepys/issues/411))
+  ([9f000d2](https://github.com/zgeoff/pepys/commit/9f000d27d9bd6dcbaecd80ce654518d8c6dd908e))
+- **deps:** update wasmtime to v51 to clear rustsec advisories
+  ([#413](https://github.com/zgeoff/pepys/issues/413))
+  ([418cbbc](https://github.com/zgeoff/pepys/commit/418cbbc56a742d30926f9162f22bb3defc4eb8cd))
+- drop stale folders from the verify ignore list
+  ([#422](https://github.com/zgeoff/pepys/issues/422))
+  ([a881289](https://github.com/zgeoff/pepys/commit/a88128929b73a1873831d7645b24c88c98b4df16))
+- **review:** drop the duplicate project-testing rule
+  ([#426](https://github.com/zgeoff/pepys/issues/426))
+  ([c890092](https://github.com/zgeoff/pepys/commit/c890092c5d0eb6e0020aa6c39d6b2e4376fd9c1a))
+
+## 0.4.6 and earlier
+
+Read the notes of each version up to 0.4.6 on the
+[GitHub releases](https://github.com/zgeoff/pepys/releases) page.

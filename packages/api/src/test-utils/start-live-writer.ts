@@ -1,6 +1,6 @@
 import { start } from '@zgeoff/testing/process';
 
-interface LiveWriter {
+export interface LiveWriter {
   // the writer's process ID, which also names the process group it leads
   pid: number;
 

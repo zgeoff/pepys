@@ -1,9 +1,9 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isRecord } from '@zgeoff/std';
 import { readPublicPackages } from '../release/read-public-packages.ts';
 import type { PublicPackage } from '../release/read-public-packages.ts';
 import { runPackPackages } from '../release/run-pack-packages.ts';
-import { isRecord } from '../utils/is-record.ts';
 import type { OutsideProjectInput, OutsideSource } from './build-outside-project.ts';
 import { pickOutsideSource } from './pick-outside-source.ts';
 

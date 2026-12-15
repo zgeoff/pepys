@@ -324,7 +324,7 @@ fn check_consumer_version(version: &ConsumerVersion) -> Result<(), HostError> {
     check_manifest(&version.manifest)
 }
 
-fn check_hash(at: &str, hash: &str) -> Result<(), HostError> {
+pub(crate) fn check_hash(at: &str, hash: &str) -> Result<(), HostError> {
     let is_hash = hash.len() == 64
         && hash
             .bytes()

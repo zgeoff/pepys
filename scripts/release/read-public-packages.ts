@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { isRecord } from '../utils/is-record.ts';
+import { isRecord } from '@zgeoff/std';
 
 export interface PublicPackage {
   name: string;

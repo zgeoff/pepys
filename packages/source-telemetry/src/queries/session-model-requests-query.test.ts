@@ -115,6 +115,52 @@ test('it returns the model requests of a session from its sender, oldest first',
   });
 });
 
+test('it returns a request that reports no cost with a null cost', async () => {
+  const ctx = await setupTest();
+
+  const facts = ctx.readFacts([
+    buildLogsExport('claude_code', { 'atc.session.id': 's-6' }, [
+      {
+        'event.name': 'api_request',
+        'session.id': 'c-3',
+        'event.timestamp': '2026-11-11T02:30:00.000Z',
+        request_id: 'req_04',
+        model: 'model-small',
+        input_tokens: 40,
+        cache_read_tokens: 0,
+        cache_creation_tokens: 0,
+        output_tokens: 15,
+      },
+    ]),
+  ]);
+
+  await ctx.store.apply(telemetrySource, facts, {
+    sender: { issuer: 'harbour-host', subject: 'imp-0193' },
+  });
+
+  const answer = await ctx.query({
+    session: 'telemetry:session:s-6',
+    issuer: 'harbour-host',
+    subject: 'imp-0193',
+  });
+
+  expect(answer).toStrictEqual({
+    requests: [
+      {
+        id: toTagged<EntityID>('telemetry:model_request:claude_code.api_request:req_04'),
+        product: 'claude_code',
+        model: 'model-small',
+        input_tokens: 40,
+        cache_read_tokens: 0,
+        cache_creation_tokens: 0,
+        output_tokens: 15,
+        cost_usd: null,
+        at: '2026-11-11T02:30:00.000Z',
+      },
+    ],
+  });
+});
+
 test('it leaves out a row of the session that another sender stored', async () => {
   const ctx = await setupTest();
 

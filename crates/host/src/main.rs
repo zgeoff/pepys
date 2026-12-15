@@ -5,6 +5,7 @@ use clap::{Args, Parser, Subcommand};
 use pepys_host::commands::{self, HostConfig};
 use pepys_host::error::HostError;
 use pepys_host::fact_log::s2::S2Settings;
+use pepys_host::retirement::{self, Action};
 
 #[derive(Debug, Parser)]
 #[command(name = "pepys", about = "Runs pepys consumers")]
@@ -57,6 +58,10 @@ enum Command {
     },
     /// Print the row diff the listed version would make against the current version.
     Preview { consumer: String },
+    /// Release an unlisted consumer's tables and keep its versions for rollback.
+    Retire { consumer: String },
+    /// Permanently remove a retired consumer's derived versions, keeping the fact log.
+    Purge { consumer: String },
 }
 
 fn required<T>(value: Option<T>, flag: &str) -> Result<T, HostError> {
@@ -76,11 +81,12 @@ fn config(connection: Connection) -> Result<HostConfig, HostError> {
 }
 
 async fn execute(cli: Cli) -> Result<(), HostError> {
-    let config = config(cli.connection)?;
-
     match cli.command {
-        Command::Run { up } => commands::run(&config, up).await,
+        Command::Retire { consumer } => maintain(cli.connection, &consumer, Action::Retire).await,
+        Command::Purge { consumer } => maintain(cli.connection, &consumer, Action::Purge).await,
+        Command::Run { up } => commands::run(&config(cli.connection)?, up).await,
         Command::Up { consumer, version } => {
+            let config = config(cli.connection)?;
             print!(
                 "{}",
                 commands::up(&config, consumer.as_deref(), version.as_deref()).await?
@@ -89,11 +95,22 @@ async fn execute(cli: Cli) -> Result<(), HostError> {
             Ok(())
         }
         Command::Preview { consumer } => {
+            let config = config(cli.connection)?;
             println!("{}", commands::preview(&config, &consumer).await?);
 
             Ok(())
         }
     }
+}
+
+async fn maintain(connection: Connection, consumer: &str, action: Action) -> Result<(), HostError> {
+    let store = required(connection.store_dir, "--store-dir")?;
+    let manifest = required(connection.consumers, "--consumers")?;
+    println!(
+        "{}",
+        retirement::apply(&store, &manifest, consumer, action).await?
+    );
+    Ok(())
 }
 
 #[tokio::main]

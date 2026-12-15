@@ -1,6 +1,6 @@
 # Enrichment
 
-- **Status:** not built.
+- **Status:** The service is unbuilt. `@pepys/enrichment` has a runner for sampled label evaluation.
 
 Enrichment is the part of pepys that calls outside the process: git, a MIME parser, a model API, an
 embedding model. It runs as a TypeScript service on Bun, because its time goes to waiting on git,
@@ -49,10 +49,11 @@ each push fact. It runs the `git` CLI through Bun's shell. A local mirror gives 
 no rate limit, and blame, which the GitHub API does not offer.
 
 Blame runs on every merged pull request: on the files it changed, at the parent commit, and on the
-lines it removed or changed, since new lines have no earlier author. The result maps commits to pull
-requests through each pull request's merge commit SHA, which the pull request consumer records as an
-alias. That mapping holds for squash merges. A repository that merges with merge commits or rebases
-needs each pull request's commit list, which joins when a mirrored repository merges that way.
+lines it removed or changed, since new lines have no earlier author. Extend the pull request
+consumer to publish each row's merge commit SHA as an alias so enrichment can map commits to pull
+requests. That mapping holds for squash merges. A repository that merges with merge commits or
+rebases needs each pull request's commit list, which joins when a mirrored repository merges that
+way.
 
 ### Mail text
 
@@ -106,7 +107,8 @@ Consumers read only the facts of the job's champion version, and the facts of ot
 for comparison.
 
 `pepys preview enrich <job>` runs a new version as a challenger on the scopes in its buckets and
-shows the labels that change. `pepys up enrich <job>` promotes it and runs it on every item. The
-label corrections, which the API writes as facts, form the test set, so a preview reports how often
-a new version agrees with them. The [architecture design](./architecture.md#champion-and-challenger)
-covers challengers and buckets.
+shows the labels that change. If the deployment's promotion gate accepts the challenger,
+`pepys up enrich <job>` runs it on the remaining scopes before promoting it. The label corrections,
+which the API writes as facts, form the test set, so a preview reports how often a new version
+agrees with them. For challengers and sampling buckets, see the
+[champion and challenger decision](../../decisions/0023-ports-strategies-champion-challenger.md).

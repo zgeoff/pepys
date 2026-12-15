@@ -39,10 +39,9 @@ export interface QueryDefinition<
   OutputSchema extends z.ZodType = z.ZodType,
   Consumers extends readonly ConsumerDeclaration[] = readonly ConsumerDeclaration[],
 > {
-  // snake case: the procedure key and the MCP tool name
+  // The procedure key in its registered transport.
   readonly name: Name;
 
-  // the text an MCP agent reads
   readonly description: string;
 
   // plain zod objects with no transform, because the MCP schemas come from them
