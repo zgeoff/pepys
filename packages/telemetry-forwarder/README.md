@@ -45,9 +45,10 @@ pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.e
 ## Features
 
 - **Disk queue:** the forwarder writes each log export to a spool on disk before it sends it, so a
-  restart loses nothing. While ingest is down or refuses the token, the forwarder keeps the export
-  and retries. After four `500` answers in a row, or one `400`, `413`, `415` or `422`, it moves the
-  export to the spool's `failed` file and sends the next one.
+  restart loses nothing. When the forwarder can't reach ingest, or ingest answers `401`, `403` or
+  `404`, it keeps the export and retries. When ingest answers `500` four times in a row, or answers
+  `400`, `413`, `415` or `422` once, it moves the export to the spool's `failed` file and sends the
+  next one.
 - **Signed sender:** each send carries an identity token signed by the machine's key, which ingest
   checks as [Sender proof at ingest](../../docs/architecture/reads/access.md#sender-proof-at-ingest)
   says.
