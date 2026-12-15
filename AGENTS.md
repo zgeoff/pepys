@@ -159,7 +159,7 @@ docs/
 - For an unlisted consumer, use the host's `retire <consumer>` to release its tables and
   `purge <consumer>` to permanently delete its derived versions. Both need only `PEPYS_STORE_DIR`
   and `PEPYS_CONSUMERS`. Follow
-  [Retire a consumer](docs/architecture/consumers/versions.md#retire-a-consumer).
+  [Retire a consumer](docs/architecture/store/consumer-versions.md#retire-a-consumer).
 - `bun run test:e2e:rust` runs the Rust e2e lane, the fact log and blob store fixtures on s2-lite
   and Garage, in a stack of its own, and the compiled ledger scope consumer through `pepys up`. It
   needs Docker, `cargo-nextest` and the consumers built. After the Rust tests, the script runs
@@ -176,8 +176,8 @@ docs/
   It reads `PEPYS_STORE_DIR`, the store the host writes, `PEPYS_API_HOST`, which defaults to
   127.0.0.1, and `PEPYS_API_PORT`, which defaults to 8081. With `PEPYS_API_PUBLIC_URL` and
   `PEPYS_AUTH_DIR` set, it also serves MCP at `/mcp` behind the OAuth server in
-  [OAuth server](docs/architecture/queries/oauth-server.md). It reads its
-  [service clients](docs/architecture/queries/oauth-server.md#service-clients) from the file at
+  [OAuth server](docs/architecture/reads/access.md#mcp-read-access). It reads its
+  [service clients](docs/runbooks/serving-mcp.md#add-or-rotate-a-service-client) from the file at
   `PEPYS_API_SERVICE_TOKENS_FILE`, and reads that file again on SIGHUP. Given `passkeys`, `clients`
   or `grants`, it runs that admin command on the OAuth server's database and exits.
 - lefthook runs the light checks before a commit and a push. Leave the larger checks to CI.

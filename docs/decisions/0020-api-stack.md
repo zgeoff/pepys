@@ -2,28 +2,29 @@
 
 - Date: 2026-10-22
 - Updated: 2026-12-13
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-The API is one Bun process running Elysia v2, oRPC v2 for typed routes, and an MCP server over the
-MCP spec's streamable HTTP transport. MCP and sign-in are public, and the oRPC routes stay on the
-owner's Tailscale network, the tailnet, as [0027](./0027-rpc-stays-off-the-public-route.md) sets
-out. Plug-in authors choose which typed procedures to publish as MCP tools.
-[0025](./0025-own-oauth-server-with-passkey.md) and [0026](./0026-credentials-bound-to-listeners.md)
-set how the API checks its callers.
-
-## Rejected alternatives
-
-| Option                        | Why not                                                                             |
-| ----------------------------- | ----------------------------------------------------------------------------------- |
-| hand-written REST routes      | the owner wants a typed API layer in every project                                  |
-| Elysia v1                     | the owner adopts new major versions early                                           |
-| the API on the tailnet only   | the owner's agents reach MCP from devices and places off the tailnet                |
-| publish every query as a tool | an application can process a whole session, while an agent may need only the totals |
+Run the API in one Bun process with Elysia v2 and oRPC v2. Let plug-in authors choose which
+procedures to publish as MCP tools, and generate each tool from its typed procedure. Serve MCP over
+Streamable HTTP. Let callers reach MCP and sign-in from the public internet. Keep
+[RPC private](./0027-rpc-stays-off-the-public-route.md). See
+[OAuth sign-in](./0025-own-oauth-server-with-passkey.md) and
+[listener credentials](./0026-credentials-bound-to-listeners.md).
 
 ## Why
 
-Plug-in authors can share the calculation behind an application query and an agent's summary. They
-can publish one unpaged procedure on both transports when the answer suits both callers. The API
-generates tools from the procedures the author selects.
+- Plug-in authors can share calculations across RPC and MCP. They can publish an unpaged procedure
+  on both transports when its answer suits both callers.
+- In October 2026, developers could use oRPC's own MCP integration only with v2.
+
+## Rejected alternatives
+
+| Option                        | Why not                                                                           |
+| ----------------------------- | --------------------------------------------------------------------------------- |
+| Hand-written REST routes      | The owner wants a typed API layer in every project.                               |
+| Elysia v1                     | The owner adopts new major versions early.                                        |
+| A tailnet-only API            | The owner's agents need to reach MCP from devices and places outside the tailnet. |
+| Publish every query as a tool | An application can process a whole session. An agent may need only the totals.    |
