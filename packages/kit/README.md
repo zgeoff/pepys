@@ -148,10 +148,13 @@ import { createFactBatchSender } from '@pepys/kit/send';
 
 const log = createLogger(process.stderr); // one JSON line per log.warn() or log.error()
 
-const send = createFactBatchSender({ source: shelfSource, url, secret });
+const send = createFactBatchSender({ source: shelfSource, url, secret, fetch });
 const sent = await send([{ type: 'shelf.book.shelved', event: 'e-1', entity, at, payload }]);
 // { ok: true, value: { stored: 1 } }, or a failure of kind 'refused' or 'retry'
 ```
+
+`createFactBatchSender` takes `source`, `url`, `secret` and `fetch`. Pass the global `fetch` from
+your entry point; the kit never reads it itself.
 
 `pepys build` writes each consumer's glue with `@pepys/kit/generators`, so a plug-in never imports
 `generateBoundaryGlue`, `generateSqliteSchema` or `toPascalCase` itself.
