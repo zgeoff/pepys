@@ -7,7 +7,8 @@ import { createIngest, createMemoryFactLog, readImpIdentitySenderProof } from '@
 import type { FactLog } from '@pepys/ingest';
 import { checkDeployment, createLogger } from '@pepys/kit';
 import type { StreamName, StreamOffset } from '@pepys/kit';
-import { toTagged } from '@zgeoff/std';
+import { systemClock, toTagged } from '@zgeoff/std';
+import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { z } from 'zod';
 import { telemetryPlugin } from '../../telemetry-plugin.ts';
@@ -53,7 +54,7 @@ async function setupTest() {
     JSON.stringify(buildTrustDocument(created.value)),
   );
 
-  const clock = { nowMs: startMs };
+  const clock = createFakeClock({ startMs });
   const logLines: string[] = [];
   const logger = createLogger({ write: (line) => logLines.push(line) });
 
@@ -65,7 +66,7 @@ async function setupTest() {
   invariant(checked.ok, 'the telemetry deployment passes its check');
 
   const stream = toTagged<StreamName>('facts.telemetry.log_record');
-  const memoryLog = createMemoryFactLog([stream]);
+  const memoryLog = createMemoryFactLog({ streams: [stream], clock: systemClock });
   const fault: { mode: 'none' | 'unavailable' | 'refuse' } = { mode: 'none' };
 
   // a 503 comes from a log that cannot be read, and a 500 from a log that refuses the batch
@@ -90,7 +91,7 @@ async function setupTest() {
       PEPYS_TELEMETRY_FORWARDER_AUDIENCE: audience,
       PEPYS_TELEMETRY_FORWARDER_ISSUERS: trustDir,
     },
-    now: () => clock.nowMs,
+    clock,
     logger,
   });
 
@@ -102,7 +103,8 @@ async function setupTest() {
     log,
     senderProof: senderProof.value,
     appendRetry: { maxAttempts: 1, retryDelayMs: 0 },
-    now: () => clock.nowMs,
+    clock,
+    fetch,
     logger,
   });
 
@@ -131,7 +133,7 @@ async function setupTest() {
     signIdentityToken({
       identity,
       audience,
-      nowMs: clock.nowMs,
+      nowMs: clock.now(),
       jti: randomUUID(),
     });
 
@@ -152,7 +154,7 @@ async function setupTest() {
 
         return ingest.handleRequest(request);
       },
-      now: () => clock.nowMs,
+      now: () => clock.now(),
       sleep: (waitMs, signal) => {
         waits.push(waitMs);
         sleeper.entered.resolve();
@@ -259,7 +261,7 @@ async function setupTest() {
       const answer = await createReceiver({
         append: () => Promise.resolve(),
         readState: loop.readState,
-        now: () => clock.nowMs,
+        now: () => clock.now(),
         logger,
         onStored: () => {
           unusedStores.count += 1;
@@ -293,8 +295,8 @@ test('it leaves one copy of each fact when an export is sent twice inside the ho
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
   await loop.step();
   await loop.step();
 
@@ -308,11 +310,11 @@ test('it leaves two copies of each fact, with no new fact ID, when an export is 
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
   await loop.step();
 
-  ctx.clock.nowMs += ctx.hourMs + 1;
+  ctx.clock.advance(ctx.hourMs + 1);
 
   await loop.step();
 
@@ -329,7 +331,7 @@ test('it moves the position past an export once after two 503 answers and a 200'
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  const text = await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  const text = await ctx.writeExport(ctx.clock.now(), 'turn-1');
 
   ctx.fault.mode = 'unavailable';
 
@@ -361,7 +363,7 @@ test('it stops on a 401 from a key that is not in the trust document, and GET /h
 
   const loop = ctx.createLoop(ctx.signWith(stranger));
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
 
   const wait = await loop.step();
 
@@ -391,7 +393,7 @@ test('it moves the position on and answers GET /health 200 when a stopped loop g
   const signers = { current: ctx.signWith(stranger) };
   const loop = ctx.createLoop(() => signers.current());
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
   await loop.step();
 
   signers.current = ctx.signWith(ctx.identity);
@@ -412,9 +414,9 @@ test('it keeps a line through three 500 answers, then moves it to failed on the 
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  const first = await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  const first = await ctx.writeExport(ctx.clock.now(), 'turn-1');
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-2');
+  await ctx.writeExport(ctx.clock.now(), 'turn-2');
 
   ctx.fault.mode = 'refuse';
 
@@ -480,7 +482,7 @@ test('it answers GET /health 200 right after the last pending line moves to fail
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
 
   ctx.fault.mode = 'refuse';
 
@@ -504,9 +506,9 @@ test('it sends from the saved position after a restart, and sends no earlier lin
   const before = ctx.createLoop(ctx.signWith(ctx.identity));
 
   const lines = [
-    await ctx.writeExport(ctx.clock.nowMs, 'turn-1'),
-    await ctx.writeExport(ctx.clock.nowMs, 'turn-2'),
-    await ctx.writeExport(ctx.clock.nowMs, 'turn-3'),
+    await ctx.writeExport(ctx.clock.now(), 'turn-1'),
+    await ctx.writeExport(ctx.clock.now(), 'turn-2'),
+    await ctx.writeExport(ctx.clock.now(), 'turn-3'),
   ];
 
   await before.step();
@@ -531,11 +533,11 @@ test('it moves a line that gets a 400 to failed, sends the next line, and counts
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
   await ctx.writeRawLine(
-    ctx.clock.nowMs,
+    ctx.clock.now(),
     `${JSON.stringify({ received: '2026-03-02T10:00:00.000Z', path: '/v1/logs', ua: null, body: { resourceLogs: 'none' } })}\n`,
   );
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
   await loop.step();
   await loop.step();
 
@@ -570,12 +572,12 @@ test('it sends a line of the current day before the next line of an older file',
   const ctx = await setupTest();
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
-  const yesterday = ctx.clock.nowMs - 24 * ctx.hourMs;
+  const yesterday = ctx.clock.now() - 24 * ctx.hourMs;
 
   await ctx.writeExport(yesterday, 'old-1');
   await ctx.writeExport(yesterday, 'old-2');
   await loop.step();
-  await ctx.writeExport(ctx.clock.nowMs, 'new-1');
+  await ctx.writeExport(ctx.clock.now(), 'new-1');
   await loop.step();
   await loop.step();
 
@@ -593,11 +595,11 @@ test('it deletes a file sent 7 days ago, and keeps a file sent 6 days ago', asyn
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
   const dayMs = 24 * ctx.hourMs;
-  const sevenDays = ctx.clock.nowMs - 7 * dayMs;
-  const sixDays = ctx.clock.nowMs - 6 * dayMs;
+  const sevenDays = ctx.clock.now() - 7 * dayMs;
+  const sixDays = ctx.clock.now() - 6 * dayMs;
 
-  await ctx.writeExport(ctx.clock.nowMs - 20 * dayMs, 'a');
-  await ctx.writeExport(ctx.clock.nowMs - 19 * dayMs, 'b');
+  await ctx.writeExport(ctx.clock.now() - 20 * dayMs, 'a');
+  await ctx.writeExport(ctx.clock.now() - 19 * dayMs, 'b');
 
   await writePositions(ctx.spoolDir, {
     '2026-02-10-logs.jsonl': {
@@ -623,7 +625,7 @@ test('it sets sentAt the first time it finds an earlier file with no unsent line
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  await ctx.writeExport(ctx.clock.nowMs - 24 * ctx.hourMs, 'old-1');
+  await ctx.writeExport(ctx.clock.now() - 24 * ctx.hourMs, 'old-1');
   await loop.step();
   await loop.step();
 
@@ -646,7 +648,7 @@ test('it keeps the position of a line that gets a 400 when the failed line canno
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
   await ctx.writeRawLine(
-    ctx.clock.nowMs,
+    ctx.clock.now(),
     `${JSON.stringify({ received: '2026-03-02T10:00:00.000Z', path: '/v1/logs', ua: null, body: { resourceLogs: 'none' } })}\n`,
   );
 
@@ -672,7 +674,7 @@ test('it sends nothing and stops when positions.json does not parse', async () =
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
   await Bun.write(join(ctx.spoolDir, 'positions.json'), '{not json');
 
   const wait = await loop.step();
@@ -698,7 +700,7 @@ test('it sends nothing and stops when a position is past the end of its file', a
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
 
   await writePositions(ctx.spoolDir, { [ctx.today]: { offset: 1_000_000 } });
 
@@ -725,8 +727,8 @@ test('it moves each line that it does not send to failed with a null status, and
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  await ctx.writeRawLine(ctx.clock.nowMs, 'not json at all\n');
-  await ctx.writeRawLine(ctx.clock.nowMs, '{"path":"/v1/metrics","body":{}}\n');
+  await ctx.writeRawLine(ctx.clock.now(), 'not json at all\n');
+  await ctx.writeRawLine(ctx.clock.now(), '{"path":"/v1/metrics","body":{}}\n');
   await loop.step();
   await loop.step();
 
@@ -763,7 +765,7 @@ test('it holds a last line with no line break in the newest file', async () => {
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  const text = await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  const text = await ctx.writeExport(ctx.clock.now(), 'turn-1');
 
   await Bun.write(join(ctx.spoolDir, ctx.today), text.trimEnd());
 
@@ -780,10 +782,10 @@ test('it sends a last line with no line break in an older file', async () => {
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  const text = await ctx.writeExport(ctx.clock.nowMs - 24 * ctx.hourMs, 'old-1');
+  const text = await ctx.writeExport(ctx.clock.now() - 24 * ctx.hourMs, 'old-1');
 
   await Bun.write(join(ctx.spoolDir, '2026-03-01-logs.jsonl'), text.trimEnd());
-  await ctx.writeExport(ctx.clock.nowMs, 'new-1');
+  await ctx.writeExport(ctx.clock.now(), 'new-1');
   await loop.step();
   await loop.step();
 
@@ -816,7 +818,7 @@ test('it requests /forwarded/v1/logs with an identity token that carries the cla
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
   await loop.step();
 
   const token = ctx.requests[0]?.token ?? '';
@@ -845,7 +847,7 @@ test('it holds neither the key nor a token in any log line', async () => {
 
   const loop = ctx.createLoop(ctx.signWith(stranger));
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
   await loop.step();
 
   const scalars = await ctx.readKeyScalars();
@@ -865,7 +867,7 @@ test('it logs one error line when it enters the stopped state, and none for a la
 
   const loop = ctx.createLoop(ctx.signWith(stranger));
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
   await loop.step();
   await loop.step();
 
@@ -879,7 +881,7 @@ test('it sleeps the retry wait between runs of a 503 and makes no request during
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
 
   ctx.fault.mode = 'unavailable';
   ctx.sleeper.limit = 4;
@@ -898,7 +900,7 @@ test('it sleeps 15 minutes after a 401, and sends one request per sleep', async 
 
   const loop = ctx.createLoop(ctx.signWith(stranger));
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
 
   ctx.sleeper.limit = 2;
 
@@ -921,7 +923,7 @@ test('it wakes an idle loop when a line arrives, and sends it', async () => {
 
   await ctx.sleeper.entered.promise;
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
 
   loop.wake();
 
@@ -942,8 +944,8 @@ test('it sends nothing when an older file holds a position past its end, whateve
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  await ctx.writeExport(ctx.clock.nowMs - 24 * ctx.hourMs, 'old-1');
-  await ctx.writeExport(ctx.clock.nowMs, 'new-1');
+  await ctx.writeExport(ctx.clock.now() - 24 * ctx.hourMs, 'old-1');
+  await ctx.writeExport(ctx.clock.now(), 'new-1');
 
   await writePositions(ctx.spoolDir, {
     '2026-03-01-logs.jsonl': { offset: 1_000_000 },
@@ -967,7 +969,7 @@ test('it sends each request with redirect handling set to manual, so a 3xx is an
 
   const loop = ctx.createLoop(ctx.signWith(ctx.identity));
 
-  await ctx.writeExport(ctx.clock.nowMs, 'turn-1');
+  await ctx.writeExport(ctx.clock.now(), 'turn-1');
   await loop.step();
 
   expect(ctx.requests.map((request) => request.redirect)).toStrictEqual(['manual']);

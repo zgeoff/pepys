@@ -1,12 +1,13 @@
 import type { verifyImpIdentity } from '@impz/client/identity';
 import { createLogger } from '@pepys/kit';
 import type { Logger, SenderProof } from '@pepys/kit';
+import type { Clock } from '@zgeoff/std';
 import type { ImpIdentityTrust } from './types.ts';
 
 interface ImpIdentityOptions {
   verify: typeof verifyImpIdentity;
   trust: ImpIdentityTrust;
-  now: () => number;
+  clock: Clock;
 
   // defaults to a logger that writes to stderr
   logger?: Logger | undefined;
@@ -32,7 +33,7 @@ export function createImpIdentitySenderProof(options: ImpIdentityOptions): Sende
         const verified = await options.verify(headers.get('imp-identity'), {
           issuers: documents,
           audience,
-          nowSeconds: Math.floor(options.now() / 1000),
+          nowSeconds: Math.floor(options.clock.now() / 1000),
         });
 
         return verified === null

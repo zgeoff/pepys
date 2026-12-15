@@ -3,7 +3,8 @@ import { gzipSync } from 'node:zlib';
 import { createFakeSenderProof, createIngest, createMemoryFactLog } from '@pepys/ingest';
 import { checkDeployment, createLogger } from '@pepys/kit';
 import type { SenderProof, StreamName, StreamOffset } from '@pepys/kit';
-import { toTagged } from '@zgeoff/std';
+import { systemClock, toTagged } from '@zgeoff/std';
+import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { telemetryPlugin } from '../telemetry-plugin.ts';
 import { buildLogsExport } from '../test-utils/build-logs-export.ts';
@@ -14,7 +15,7 @@ function setupTest() {
   invariant(checked.ok, 'the telemetry deployment passes its check');
 
   const stream = toTagged<StreamName>('facts.telemetry.log_record');
-  const log = createMemoryFactLog([stream]);
+  const log = createMemoryFactLog({ streams: [stream], clock: systemClock });
   const lines: string[] = [];
   const logger = createLogger({ write: (line) => lines.push(line) });
 
@@ -25,7 +26,8 @@ function setupTest() {
       log,
       senderProof,
       appendRetry: { maxAttempts: 1, retryDelayMs: 0 },
-      now: () => 0,
+      clock: createFakeClock(),
+      fetch,
       logger,
     });
 

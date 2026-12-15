@@ -1,6 +1,7 @@
 import { serveAPI } from '@pepys/api';
 import { serveIngest } from '@pepys/ingest';
 import type { Deployment } from '@pepys/kit';
+import { systemClock } from '@zgeoff/std';
 import { createActor, toPromise } from 'xstate';
 import type { Actor } from 'xstate';
 import { loadBuildFile } from '../utils/load-build-file.ts';
@@ -183,6 +184,10 @@ async function startIngest(context: PartContext): Promise<StartedPart> {
   const stop = await serveIngest({
     deployment: context.deployment,
     environment: context.environment,
+    clock: systemClock,
+
+    // layer 4 of the architecture cleanup moves this read of the global `fetch` into the CLI's `src/main.ts`
+    fetch,
     exitOnSignal: false,
     signal: context.stopSignal,
   });

@@ -1,7 +1,9 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { createLogger, toStreamName } from '@pepys/kit';
 import type { PullPath } from '@pepys/kit';
+import { systemClock } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
+import { createFakeClock } from '@zgeoff/testing/clock';
 import { createMemoryFactLog } from '../fact-log/memory/create-memory-fact-log.ts';
 import { collectTimedPulls } from '../pull/collect-timed-pulls.ts';
 import { cursorStream } from '../pull/cursors/cursor-stream.ts';
@@ -17,7 +19,7 @@ function setupTest() {
   const lines: string[] = [];
   const logger = createLogger({ write: (line) => lines.push(line) });
   const tide = toStreamName('facts.almanac.tide');
-  const log = createMemoryFactLog([tide, cursorStream]);
+  const log = createMemoryFactLog({ streams: [tide, cursorStream], clock: systemClock });
 
   // one ingest over the test's log, as a start of the process makes one
   const startTimersOver = async (pullsBySource: Readonly<Record<string, StubPulls>>) => {
@@ -29,7 +31,8 @@ function setupTest() {
       log,
       senderProof: noSenderProof,
       appendRetry: { maxAttempts: 1, retryDelayMs: 0 },
-      now: () => 0,
+      clock: createFakeClock(),
+      fetch,
       logger,
     });
 

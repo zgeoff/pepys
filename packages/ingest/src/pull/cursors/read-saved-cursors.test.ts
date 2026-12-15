@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { StreamOffset } from '@pepys/kit';
-import { toTagged } from '@zgeoff/std';
+import { systemClock, toTagged } from '@zgeoff/std';
 import { createMemoryFactLog } from '../../fact-log/memory/create-memory-fact-log.ts';
 import type { TimedPull } from '../collect-timed-pulls.ts';
 import { buildCursorRecord } from './build-cursor-record.ts';
@@ -8,7 +8,7 @@ import { cursorStream } from './cursor-stream.ts';
 import { readSavedCursors } from './read-saved-cursors.ts';
 
 function setupTest() {
-  const log = createMemoryFactLog([cursorStream]);
+  const log = createMemoryFactLog({ streams: [cursorStream], clock: systemClock });
 
   return {
     log,

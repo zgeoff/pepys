@@ -30,6 +30,7 @@
   },
   "devDependencies": {
     "@impz/testing": "catalog:",
+    "@zgeoff/testing": "catalog:",
     "zod": "catalog:"
   }
 }

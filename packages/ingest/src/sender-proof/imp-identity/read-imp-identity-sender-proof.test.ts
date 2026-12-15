@@ -6,7 +6,8 @@ import { createTestIdentityIssuer } from '@impz/testing/identity';
 import type { TestIdentityIssuer } from '@impz/testing/identity';
 import { createLogger } from '@pepys/kit';
 import type { SourceDefinition, StreamOffset } from '@pepys/kit';
-import { toTagged } from '@zgeoff/std';
+import { systemClock, toTagged } from '@zgeoff/std';
+import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { createMemoryFactLog } from '../../fact-log/memory/create-memory-fact-log.ts';
 import { createIngest } from '../../receive/create-ingest.ts';
@@ -29,7 +30,7 @@ async function setupTest() {
   });
 
   const stub = buildStubReceiveDeployment();
-  const log = createMemoryFactLog([stub.streams.lamp]);
+  const log = createMemoryFactLog({ streams: [stub.streams.lamp], clock: systemClock });
   const lines: string[] = [];
   const logger = createLogger({ write: (line) => lines.push(line) });
 
@@ -41,7 +42,7 @@ async function setupTest() {
     readSenderProof: (
       sources: readonly SourceDefinition[],
       environment: Readonly<Record<string, string | undefined>>,
-    ) => readImpIdentitySenderProof({ sources, environment, now: () => 0, logger }),
+    ) => readImpIdentitySenderProof({ sources, environment, clock: createFakeClock(), logger }),
     deliver: async (
       environment: Readonly<Record<string, string | undefined>>,
       nowMs: number,
@@ -50,7 +51,7 @@ async function setupTest() {
       const senderProof = await readImpIdentitySenderProof({
         sources: stub.deployment.sources,
         environment,
-        now: () => nowMs,
+        clock: createFakeClock({ startMs: nowMs }),
         logger,
       });
 
@@ -62,7 +63,8 @@ async function setupTest() {
         log,
         senderProof: senderProof.value,
         appendRetry: { maxAttempts: 1, retryDelayMs: 0 },
-        now: () => 0,
+        clock: createFakeClock(),
+        fetch,
         logger,
       });
 

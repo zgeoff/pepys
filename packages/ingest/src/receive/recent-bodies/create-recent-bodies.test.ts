@@ -1,14 +1,15 @@
 import { expect, test } from 'bun:test';
 import type { EntityID } from '@pepys/kit';
 import { toTagged } from '@zgeoff/std';
+import { createFakeClock } from '@zgeoff/testing/clock';
 import { createRecentBodies } from './create-recent-bodies.ts';
 
 function setupTest() {
-  const clock = { nowMs: 0 };
+  const clock = createFakeClock();
 
   return {
     clock,
-    bodies: createRecentBodies({ capacity: 2, maxAgeMs: 3_600_000, now: () => clock.nowMs }),
+    bodies: createRecentBodies({ capacity: 2, maxAgeMs: 3_600_000, clock }),
   };
 }
 
@@ -25,8 +26,7 @@ test('it forgets a body an hour after it remembered it', () => {
   const ctx = setupTest();
 
   ctx.bodies.remember('digest-a', { stored: 2, entities: [] });
-
-  ctx.clock.nowMs = 3_600_000;
+  ctx.clock.advance(3_600_000);
 
   expect(ctx.bodies.find('digest-a')).toBeUndefined();
 });
@@ -35,8 +35,7 @@ test('it still finds a body one millisecond before the hour ends', () => {
   const ctx = setupTest();
 
   ctx.bodies.remember('digest-a', { stored: 2, entities: [] });
-
-  ctx.clock.nowMs = 3_599_999;
+  ctx.clock.advance(3_599_999);
 
   expect(ctx.bodies.find('digest-a')).toStrictEqual({ stored: 2, entities: [] });
 });

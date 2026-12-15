@@ -3,6 +3,7 @@
 // holds the stop until its first run.
 
 import { defineFactFamily, definePlugin, defineSource } from '@pepys/kit';
+import { systemClock } from '@zgeoff/std';
 import { z } from 'zod';
 import { serveIngest } from '../../src/serve/serve-ingest.ts';
 import { buildStubReceiveDeployment } from '../../src/test-utils/build-stub-receive-deployment.ts';
@@ -56,6 +57,8 @@ const stop = await serveIngest({
       choice === 'twice' || choice === 'timed-pull' ? pluginsByChoice[choice] : definition.plugins,
   },
   environment: process.env,
+  clock: systemClock,
+  fetch,
   exitOnSignal: false,
 });
 

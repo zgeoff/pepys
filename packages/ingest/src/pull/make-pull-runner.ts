@@ -1,4 +1,5 @@
 import type { CheckedDeployment, Logger, PullPath, Pulled, SourceDefinition } from '@pepys/kit';
+import type { Clock } from '@zgeoff/std';
 import type { BatchAppender } from '../fact-log/make-batch-appender.ts';
 import type { ResyncMarks } from '../receive/resync-marks/create-resync-marks.ts';
 import { writeBatch } from '../receive/write-batch.ts';
@@ -35,7 +36,10 @@ interface PullRunnerDependencies {
   append: BatchAppender;
   turns: StreamTurns;
   resyncMarks: ResyncMarks;
-  now: () => number;
+  clock: Clock;
+
+  // the `fetch` that a pull sends every call to an outside API through
+  fetch: (request: Request) => Promise<Response>;
   logger: Logger;
 }
 
@@ -98,7 +102,8 @@ async function runPull(
   const pulled = await request.path.pull(request.cursor, {
     env,
     marks,
-    now: dependencies.now,
+    now: dependencies.clock.now,
+    fetch: dependencies.fetch,
     log: dependencies.logger,
     signal: request.signal,
   });
@@ -127,7 +132,7 @@ async function runPull(
       source: source.name,
       path: request.pathName,
       cursor: pulled.cursor,
-      nowMs: dependencies.now(),
+      nowMs: dependencies.clock.now(),
     });
 
     const saved = await writeBatch(new Map([[cursorStream, [[record]]]]), dependencies);
