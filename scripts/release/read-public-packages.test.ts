@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { collectPublicPackages } from './read-public-packages.ts';
+import { join } from 'node:path';
+import { collectPublicPackages, readPublicPackages } from './read-public-packages.ts';
 
 test('#collectPublicPackages leaves out a private package', () => {
   const manifests = [
@@ -86,4 +87,30 @@ test('#collectPublicPackages throws on a public package with no version', () => 
     Error,
     /lacks a name or a version/u,
   );
+});
+
+test('#readPublicPackages lists the telemetry forwarder as a public package', async () => {
+  const packages = await readPublicPackages(join(import.meta.dir, '..', '..'));
+
+  const names = packages.map((pkg) => pkg.name);
+
+  expect(names).toContain('@pepys/telemetry-forwarder');
+});
+
+test('#readPublicPackages leaves the forwarder bin out of the telemetry plug-in', async () => {
+  const folder = join(import.meta.dir, '..', '..', 'packages', 'source-telemetry');
+
+  const manifest: unknown = await Bun.file(join(folder, 'package.json')).json();
+
+  const child = Bun.spawn([process.execPath, 'pm', 'pack', '--dry-run'], {
+    cwd: folder,
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+
+  const [stdout] = await Promise.all([new Response(child.stdout).text(), child.exited]);
+
+  expect(manifest).not.toHaveProperty('bin');
+  expect(stdout).not.toContain('src/forwarder');
+  expect(stdout).toContain('src/index.ts');
 });

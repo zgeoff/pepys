@@ -1,0 +1,35 @@
+{
+  "name": "@pepys/telemetry-forwarder",
+  "version": "0.5.3",
+  "description": "The pepys telemetry forwarder: queues the OTLP log exports of coding agents on disk and sends them to ingest",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zgeoff/pepys.git",
+    "directory": "packages/telemetry-forwarder"
+  },
+  "bin": {
+    "pepys-telemetry-forwarder": "./src/main.ts"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/test-utils"
+  ],
+  "type": "module",
+  "exports": "./src/start-forwarder.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pepys/kit": "workspace:*",
+    "@zgeoff/std": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@pepys/ingest": "workspace:*",
+    "@pepys/source-telemetry": "workspace:*",
+    "@zgeoff/testing": "catalog:",
+    "tiny-invariant": "catalog:"
+  }
+}

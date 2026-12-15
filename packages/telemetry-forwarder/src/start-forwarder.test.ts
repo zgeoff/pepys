@@ -7,7 +7,7 @@ import { waitFor } from '@zgeoff/testing';
 import { claimFreePorts } from '@zgeoff/testing/process';
 import { z } from 'zod';
 import { createIdentity } from './identity/create-identity.ts';
-import { runForwarder } from './run-forwarder.ts';
+import { startForwarder } from './start-forwarder.ts';
 
 async function setupTest() {
   const folder = await mkdtemp(join(tmpdir(), 'pepys-run-'));
@@ -39,7 +39,7 @@ async function setupTest() {
     stop,
     url: `http://127.0.0.1:${port}`,
     run: (extra: Record<string, string>) =>
-      runForwarder({
+      startForwarder({
         environment: { ...environment, ...extra },
         logger: createLogger({ write: (line) => lines.push(line) }),
         signal: stop.signal,
@@ -158,7 +158,7 @@ test('it starts again on the spool folder of a forwarder that stopped', async ()
 
   const again = new AbortController();
 
-  const second = runForwarder({
+  const second = startForwarder({
     environment: ctx.environment,
     logger: createLogger({ write: (line) => ctx.lines.push(line) }),
     signal: again.signal,

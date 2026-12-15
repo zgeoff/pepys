@@ -7,12 +7,12 @@ import { createIngest, createMemoryFactLog, readImpIdentitySenderProof } from '@
 import type { FactLog } from '@pepys/ingest';
 import { checkDeployment, createLogger } from '@pepys/kit';
 import type { StreamName, StreamOffset } from '@pepys/kit';
+import { telemetryPlugin } from '@pepys/source-telemetry';
+import { buildLogsExport } from '@pepys/source-telemetry/test-utils/build-logs-export';
 import { systemClock, toTagged } from '@zgeoff/std';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { z } from 'zod';
-import { telemetryPlugin } from '../../telemetry-plugin.ts';
-import { buildLogsExport } from '../../test-utils/build-logs-export.ts';
 import { buildTrustDocument } from '../identity/build-trust-document.ts';
 import { createIdentity } from '../identity/create-identity.ts';
 import { signIdentityToken } from '../identity/sign-identity-token.ts';

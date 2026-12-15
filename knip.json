@@ -62,6 +62,10 @@
       ],
       "bun": false
     },
+    "packages/telemetry-forwarder": {
+      "entry": ["src/**/*.test.ts"],
+      "bun": false
+    },
     "packages/source-telemetry": {
       "entry": ["src/**/*.test.ts", "src/generated/**/*.ts!", "src/consumers/*.consumer.ts!"],
       "bun": false
