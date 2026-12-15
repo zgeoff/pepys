@@ -49,14 +49,15 @@ pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.e
   `404`, it keeps the export and retries. When ingest answers `500` four times in a row, or answers
   `400`, `413`, `415` or `422` once, it moves the export to the spool's `failed` file and sends the
   next one.
-- **Signed sender:** each send carries an identity token signed by the machine's key, which ingest
-  checks as [Sender proof at ingest](../../docs/architecture/reads/access.md#sender-proof-at-ingest)
-  says.
+- **Signed sender:** each send carries an identity token signed by the machine's key. Ingest checks
+  the token; see
+  [Sender proof at ingest](../../docs/architecture/reads/access.md#sender-proof-at-ingest).
 
 ## Configuration
 
-Set these in the shell that runs `install`, and it copies them into the unit. `install` sets the
-three send variables from its own options.
+Set these variables in the shell where you run `install`, which copies them into the unit. `install`
+sets `PEPYS_FORWARDER_INGEST_URL`, `PEPYS_FORWARDER_ISSUER` and `PEPYS_FORWARDER_AUDIENCE` from its
+`--ingest-url`, `--issuer` and `--audience` options.
 
 | Variable                       | Default                                       |
 | ------------------------------ | --------------------------------------------- |
@@ -80,8 +81,7 @@ the `pepys-telemetry-forwarder` command.
    unit's `ExecStart` is the real path of the command file, which now sits in the new package.
 3. Run `systemctl --user daemon-reload`, then restart the unit.
 
-A machine that upgrades only `@pepys/source-telemetry` keeps a unit that points at the old global
-install.
+If you upgrade only `@pepys/source-telemetry`, the unit keeps pointing at the old global install.
 
 ## Documentation
 
