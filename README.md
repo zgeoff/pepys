@@ -81,7 +81,8 @@ expect(await store.query(shelfTitleQuery, { id: 'shelf:book:atlas' })).toStrictE
 - **[One graph](./docs/architecture/reads/entities-and-links.md):** a pull request, its release and
   its deploy link up, and `neighbourhood` walks the links.
 - **[Typed and MCP, from one declaration](./docs/architecture/overview.md#query-answers-and-access):**
-  each query is an oRPC route at `/rpc`, and each one the plug-in picks is an MCP tool at `/mcp`.
+  each query is an oRPC route at `/rpc`, and each tool the deployment enables is an MCP tool at
+  `/mcp`.
 - **[Consumers in WebAssembly](./docs/decisions/0005-consumers-compile-to-webassembly.md):** write
   them in TypeScript, and the build refuses anything that isn't deterministic.
 - **[Upgrades with no downtime](./docs/architecture/store/consumer-versions.md):** `pepys up`

@@ -65,6 +65,15 @@ pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.e
 - **[A forwarder](../../docs/architecture/reads/access.md#sender-proof-at-ingest):**
   `pepys-telemetry-forwarder` queues exports locally and sends them to ingest with an identity token
   signed by the machine's key.
+- **[Reports for agents](../../docs/architecture/reads/access.md#choose-what-agents-can-read):**
+  Build `pepys_telemetry_usage` and `pepys_telemetry_requests` with `buildTelemetryTools`, which
+  maps each sender name to an issuer and subject. Add both to the plug-in's tools, and list them in
+  the deployment's `mcp.tools`:
+
+  ```ts
+  const reports = buildTelemetryTools({ quay: { issuer: 'harbour', subject: 'pier' } });
+  const telemetry = { ...telemetryPlugin, tools: [reports.usage, reports.requests] };
+  ```
 
 ## Documentation
 

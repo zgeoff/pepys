@@ -76,9 +76,9 @@ Find literal text in titles, aliases or declared search columns with `pepys_sear
 source, kind or UTC update time. Pass an ID or alias to `pepys_get` for a summary and available
 source fields. Read a listed field as text with `pepys_inspect`.
 
-Group direct links by relationship, direction and kind with `pepys_connections`. Pass the
-relationship and direction to `pepys_related` to list neighbours, with an optional kind filter. An
-`unresolved` neighbour has a link but no visible row.
+Pass a starting ID or alias to `pepys_connections` to group its direct links by relationship,
+direction and kind. Pass the same entity, a relationship and a direction to `pepys_related` to list
+neighbours, with an optional kind filter. An `unresolved` neighbour has a link but no visible row.
 
 Find the shortest path between two IDs or aliases with `pepys_path`. The result includes each link's
 origin and confidence. Set `includeHubs` to follow high-volume relationships. If the search reaches

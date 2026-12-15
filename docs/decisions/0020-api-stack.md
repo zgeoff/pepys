@@ -8,8 +8,9 @@
 ## Decision
 
 Run the API in one Bun process with Elysia v2 and oRPC v2. Let plug-in authors choose which
-procedures to publish as MCP tools. Serve MCP over Streamable HTTP. Let callers reach MCP and
-sign-in from the public internet. Keep [RPC private](./0027-rpc-stays-off-the-public-route.md). See
+procedures to publish as MCP tools, and generate each tool from its typed procedure. Serve MCP over
+Streamable HTTP. Let callers reach MCP and sign-in from the public internet. Keep
+[RPC private](./0027-rpc-stays-off-the-public-route.md). See
 [OAuth sign-in](./0025-own-oauth-server-with-passkey.md) and
 [listener credentials](./0026-credentials-bound-to-listeners.md).
 
