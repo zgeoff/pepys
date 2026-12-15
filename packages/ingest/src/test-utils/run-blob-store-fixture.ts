@@ -4,7 +4,7 @@ import type { BlobHash } from '@pepys/kit';
 import { toTagged } from '@zgeoff/std';
 import { P, match } from 'ts-pattern';
 import { z } from 'zod';
-import type { BlobStore } from './blob-store.ts';
+import type { BlobStore } from '../blob-store/blob-store.ts';
 
 const hashSchema = z.string().transform((text) => toTagged<BlobHash>(text));
 const writeSchema = z.strictObject({ text: z.string() });
@@ -19,7 +19,7 @@ const fixtureSchema = z.strictObject({ title: z.string(), calls: z.array(callSch
 
 export type BlobStoreFixture = z.infer<typeof fixtureSchema>;
 
-const fixturesDirectory = join(import.meta.dir, 'fixtures');
+const fixturesDirectory = join(import.meta.dir, '../blob-store/fixtures');
 
 export function readBlobStoreFixtures(): BlobStoreFixture[] {
   return readdirSync(fixturesDirectory)

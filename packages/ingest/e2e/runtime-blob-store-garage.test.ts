@@ -4,7 +4,7 @@ import invariant from 'tiny-invariant';
 import {
   readBlobStoreFixtures,
   runBlobStoreFixture,
-} from '../src/blob-store/run-blob-store-fixture.ts';
+} from '../src/test-utils/run-blob-store-fixture.ts';
 
 function setupTest() {
   const endpoint = process.env['PEPYS_GARAGE_ENDPOINT'];

@@ -12,7 +12,6 @@
     "src",
     "!src/**/*.test.ts",
     "!src/**/test-utils",
-    "!src/**/run-*-fixture.ts",
     "!src/**/fixtures"
   ],
   "type": "module",
