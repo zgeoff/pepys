@@ -30,6 +30,7 @@ const consumerTSConfig = {
     verbatimModuleSyntax: true,
     noEmit: true,
     strict: true,
+    exactOptionalPropertyTypes: true,
     skipLibCheck: true,
     types: ['bun'],
   },
