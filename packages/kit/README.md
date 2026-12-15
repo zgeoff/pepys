@@ -187,6 +187,7 @@ Your compiler checks the kit's source with your `tsconfig.json`, so set at least
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "strict": true,
+    "exactOptionalPropertyTypes": true,
     "skipLibCheck": true,
     "types": ["bun"]
   }

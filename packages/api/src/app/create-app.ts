@@ -1,6 +1,6 @@
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
 import { McpRegistrar } from '@orpc/mcp';
-import { COMMON_ERROR_STATUS_MAP, ORPCError, onError } from '@orpc/server';
+import { COMMON_ERROR_STATUSES, ORPCError, onError } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/fetch';
 import type { Access } from '@zgeoff/mcp-auth';
 import { createMCPHTTPApp } from '@zgeoff/mcp-auth/elysia';
@@ -26,7 +26,7 @@ export function createApp(context: QueryContext, dependencies: AppDependencies) 
   // A contract's own status has no effect in oRPC v2: the handler's map gives each code its HTTP
   // status, and a code the map lacks gets 400. The map sets 503 itself, so it rests on no default.
   const rpc = new RPCHandler(router, {
-    errorStatusMap: { ...COMMON_ERROR_STATUS_MAP, SERVICE_UNAVAILABLE: 503 },
+    errorStatuses: { ...COMMON_ERROR_STATUSES, SERVICE_UNAVAILABLE: 503 },
     clientInterceptors: [onError(makeErrorLog('/rpc', dependencies.logError))],
   });
 
