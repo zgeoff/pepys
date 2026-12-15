@@ -300,7 +300,7 @@
     "@wringer/stream": "0.1.18",
     "@zgeoff/agent-hooks": "0.3.19",
     "@zgeoff/bun-test-extended": "0.2.4",
-    "@zgeoff/chex": "0.10.0",
+    "@zgeoff/chex": "0.10.4",
     "@zgeoff/commitlint-config": "0.1.2",
     "@zgeoff/diet": "0.3.12",
     "@zgeoff/format-codemod": "0.4.0",
@@ -917,7 +917,7 @@
 
     "@zgeoff/bun-test-extended": ["@zgeoff/bun-test-extended@0.2.4", "", { "dependencies": { "jest-extended": "7.0.0", "jest-matcher-utils": "30.5.2" } }, "sha512-pjHhfUFSQVOG97CPobmUJ3v1xbigRe5DOD+7VDoe5IIYvAOMkctmkHznj4EKKnZSpQp0b3/jqvYuzIFrpeaZMw=="],
 
-    "@zgeoff/chex": ["@zgeoff/chex@0.10.0", "", { "dependencies": { "@zgeoff/std": "0.8.2", "oxc-parser": "0.160.0", "ts-pattern": "5.9.2", "yaml": "2.9.1" }, "bin": { "chex": "src/cli.ts" } }, "sha512-o9O72w21w5uTyMcEURNLf4bH5yTnObDgtDy7vMPrFKPdKcmuRtWm9vfwbERzTUorxdkWQhvhXGXuZKXtKmkejw=="],
+    "@zgeoff/chex": ["@zgeoff/chex@0.10.4", "", { "dependencies": { "@zgeoff/std": "0.8.2", "oxc-parser": "0.160.0", "ts-pattern": "5.9.2", "yaml": "2.9.1" }, "bin": { "chex": "src/cli.ts" } }, "sha512-ZKMZH5E+DtX4PIRQ9DfqxGfWWAbSrteHn9ZlXBxwN5DnfyyE5ZQltPbzyOjBfWMc+j09iun55iFqtkq+9c4rpw=="],
 
     "@zgeoff/commitlint-config": ["@zgeoff/commitlint-config@0.1.2", "", { "peerDependencies": { "@commitlint/cli": ">=21.0.0" } }, "sha512-D5OJIMD4wBDJ4ad1z8LubHoRQNYDRtwu3LCGZj9m2TLmnpLuuN82/myTx6U7pBSteUGpqH19EJhTIthLCi1Vvg=="],
 
@@ -1422,8 +1422,6 @@
     "@zgeoff/kysely-bun-sqlite/@zgeoff/std": ["@zgeoff/std@0.8.1", "", {}, "sha512-jYoyelGYoiI1CbAwNFRd1mnq3gljYa2vHXlsFXVw60v+hSzEjeeXQUWxQnawKdUgKMVOYwDRuvXHn+stZr3lXQ=="],
 
     "@zgeoff/mcp-auth/@zgeoff/kysely-bun-sqlite": ["@zgeoff/kysely-bun-sqlite@0.5.4", "", { "dependencies": { "@zgeoff/std": "0.8.2" }, "peerDependencies": { "kysely": ">=0.29.5 <0.30.0" } }, "sha512-1kpbARoT7Jj6HK/zY7WRs1XSHFcJtsYWidzsgHVnwppeN5o5qjk4OjAG+Etmn4hdVRa9pXKkRtykioWMWV4BvQ=="],
-
-    "@zgeoff/rig/@zgeoff/diet": ["@zgeoff/diet@0.3.12", "", { "bin": { "diet": "diet.sh" } }, "sha512-kgCF+MNLIq1+ock47KCoMy+Kh1Qu5aes/xzK3gb1FV1CUwG+4IA6ugG24d361HYPtTF5PxXQutQe1i9L/xRH1g=="],
 
     "@zgeoff/rig/gunshi": ["gunshi@1.0.0-rc.13", "", {}, "sha512-lwf4PoTV9eCEYOnZuL4YTG3gbmdA109u26TKNWOyRv5s/Db3vODZ7pfuxRPfRakHAzpm/eNYR7K1rUo9LCTCCw=="],
 
