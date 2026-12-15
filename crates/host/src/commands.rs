@@ -275,8 +275,7 @@ fn current_version_dir(consumer_dir: &Path) -> Result<PathBuf, HostError> {
 fn name_of(directory: &Path) -> String {
     directory
         .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default()
+        .map_or_default(|name| name.to_string_lossy().into_owned())
 }
 
 /// Repoints `current` at `version` by making a temporary link and renaming it over the old one.
