@@ -17,6 +17,7 @@ export interface StartDependencies {
   environment: CommandEnvironment;
   fetch: (request: Request) => Promise<Response>;
   clock: Clock;
+  stderr: { write: (text: string) => unknown };
 }
 
 export interface StartOptions {
@@ -107,7 +108,7 @@ async function runParts(
   const host = pickHostBinary(dependencies.environment);
 
   if (!host.ok) {
-    process.stderr.write(`${host.failure}\n`);
+    dependencies.stderr.write(`${host.failure}\n`);
 
     return 1;
   }
@@ -122,7 +123,7 @@ async function runParts(
   const deployment = pickStartDeployment(loaded);
 
   if (!deployment.ok) {
-    process.stderr.write(`${deployment.failure}\n`);
+    dependencies.stderr.write(`${deployment.failure}\n`);
 
     return 1;
   }
@@ -154,7 +155,7 @@ async function runParts(
       started.push(result.value);
     }
   } catch (error) {
-    process.stderr.write(`pepys start: a part failed to start: ${String(error)}\n`);
+    dependencies.stderr.write(`pepys start: a part failed to start: ${String(error)}\n`);
 
     await stopParts(started);
 
@@ -167,7 +168,7 @@ async function runParts(
     return isClean ? 0 : 1;
   }
 
-  return superviseParts(started, stopRequest);
+  return superviseParts(started, stopRequest, dependencies.stderr);
 }
 
 type StopRace<T> = { isStopped: true } | { isStopped: false; value: T };
@@ -245,11 +246,15 @@ async function stopParts(parts: readonly StartedPart[]): Promise<boolean> {
   return results.every((result) => result.status === 'fulfilled' && result.value);
 }
 
-function superviseParts(parts: readonly StartedPart[], stopRequest: StopRequest): Promise<number> {
+function superviseParts(
+  parts: readonly StartedPart[],
+  stopRequest: StopRequest,
+  stderr: StartDependencies['stderr'],
+): Promise<number> {
   const actor = createActor(startMachine, { input: { stopParts: () => stopParts(parts) } });
 
   for (const part of parts) {
-    void watchPart(actor, part);
+    void watchPart(actor, part, stderr);
   }
 
   actor.start();
@@ -261,7 +266,11 @@ function superviseParts(parts: readonly StartedPart[], stopRequest: StopRequest)
   return toPromise(actor);
 }
 
-async function watchPart(actor: Actor<typeof startMachine>, part: StartedPart): Promise<void> {
+async function watchPart(
+  actor: Actor<typeof startMachine>,
+  part: StartedPart,
+  stderr: StartDependencies['stderr'],
+): Promise<void> {
   if (part.ended === undefined) {
     return;
   }
@@ -270,7 +279,7 @@ async function watchPart(actor: Actor<typeof startMachine>, part: StartedPart): 
 
   // a part that ends because this process stopped it is no news
   if (actor.getSnapshot().matches('running')) {
-    process.stderr.write(`pepys start: ${part.name} ${line}\n`);
+    stderr.write(`pepys start: ${part.name} ${line}\n`);
     actor.send({ type: 'part-ended' });
   }
 }

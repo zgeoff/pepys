@@ -49,10 +49,6 @@
       "entry": ["src/**/*.test.ts"],
       "bun": false
     },
-    "packages/command-subprocess": {
-      "entry": ["src/**/*.test.ts"],
-      "bun": false
-    },
     "packages/kysely-turso": {
       "entry": ["src/**/*.test.ts"],
       "bun": false

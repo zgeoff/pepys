@@ -79,7 +79,10 @@ export async function compileConsumer(
   });
 
   if (printed.exitCode !== 0) {
-    return { ok: false, failure: `wasm-tools could not print ${name}:\n${printed.stderr}` };
+    return {
+      ok: false,
+      failure: `wasm-tools could not print ${name}:\n${printed.stdout}${printed.stderr}`,
+    };
   }
 
   const forbidden = collectForbiddenImports(printed.stdout);

@@ -62,6 +62,33 @@ test('it refuses a consumer that scriptc exits 1 on, with the output of scriptc'
   });
 });
 
+test('it refuses a consumer that wasm-tools cannot print, with what wasm-tools wrote to stdout and stderr', async () => {
+  const ctx = await setupTest([
+    {
+      matches: (command) => command[0] === '/tools/scriptc',
+      exitCode: 0,
+      effect: async (command) => {
+        const modulePath = command[command.indexOf('-o') + 1] ?? '';
+
+        await Bun.write(`${modulePath}.contract.json`, '{ "deterministic": true }');
+      },
+    },
+    {
+      matches: (command) => command[0] === '/tools/wasm-tools',
+      exitCode: 3,
+      stdout: 'reason',
+      stderr: ' and detail',
+    },
+  ]);
+
+  const outcome = await ctx.compile();
+
+  expect(outcome).toStrictEqual({
+    ok: false,
+    failure: 'wasm-tools could not print tide_log:\nreason and detail',
+  });
+});
+
 test('it runs scriptc through the runner with the environment it was given', async () => {
   const ctx = await setupTest([
     { matches: (command) => command[0] === '/tools/scriptc', exitCode: 1 },

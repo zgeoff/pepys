@@ -13,6 +13,9 @@ export interface FakeAnswer {
   stdout?: string;
   stderr?: string;
 
+  // runs when a `run` command matches, to leave the files the real command would write
+  effect?: (command: readonly string[]) => Promise<void>;
+
   // a started command that keeps running until it is killed, and then exits with `exitCode`
   runsUntilKilled?: boolean;
 }
@@ -44,10 +47,12 @@ export function createFakeCommandRunner(answers: readonly FakeAnswer[]): FakeCom
 
   return {
     recorded,
-    run: (command, options) => {
+    run: async (command, options) => {
       const answer = pickAnswer(command);
 
       recorded.push({ kind: 'run', command, options, signals: [] });
+
+      await answer.effect?.(command);
 
       const result: CommandResult = {
         exitCode: answer.exitCode,
@@ -55,7 +60,7 @@ export function createFakeCommandRunner(answers: readonly FakeAnswer[]): FakeCom
         stderr: answer.stderr ?? '',
       };
 
-      return Promise.resolve(result);
+      return result;
     },
     start: (command, options) => {
       const answer = pickAnswer(command);

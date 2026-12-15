@@ -36,6 +36,7 @@ export async function runCLI(
         environment: dependencies.environment,
         fetch: dependencies.fetch,
         clock: dependencies.clock,
+        stderr: dependencies.stderr,
       },
       { file: parsed.value.arguments.file },
     );
