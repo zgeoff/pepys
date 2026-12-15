@@ -2,6 +2,7 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { createLogger, toStreamName } from '@pepys/kit';
 import type { StreamName, StreamOffset } from '@pepys/kit';
 import { systemClock, toTagged } from '@zgeoff/std';
+import type { Clock } from '@zgeoff/std';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import type { FactLog } from '../fact-log/fact-log.ts';
@@ -13,6 +14,10 @@ import type { StubPulls } from '../test-utils/build-stub-pull-deployment.ts';
 import { buildTestFact } from '../test-utils/build-test-fact.ts';
 import { cursorStream } from './cursors/cursor-stream.ts';
 
+interface TimeHolder {
+  timeMs: number;
+}
+
 function setupTest() {
   const logger = createLogger({ write: () => {} });
 
@@ -23,6 +28,7 @@ function setupTest() {
       log: FactLog,
       pullsBySource: Readonly<Record<string, StubPulls>>,
       pullFetch: (request: Request) => Promise<Response> = fetch,
+      clock: Clock = createFakeClock({ startMs: Date.parse('2026-10-01T08:00:00Z') }),
     ) =>
       createIngest({
         deployment: buildStubPullDeployment(pullsBySource),
@@ -30,7 +36,7 @@ function setupTest() {
         log,
         senderProof: noSenderProof,
         appendRetry: { maxAttempts: 1, retryDelayMs: 0 },
-        clock: createFakeClock({ startMs: Date.parse('2026-10-01T08:00:00Z') }),
+        clock,
         fetch: pullFetch,
         logger,
       }),
@@ -500,4 +506,45 @@ test('it gives a pull the fetch that ingest runs on', async () => {
   await ingest.runPull('almanac', 'recovery', null, new AbortController().signal);
 
   expect(requested).toStrictEqual(['https://almanac.example/tides']);
+});
+
+test('it gives a pull the time of a clock whose now reads its own state', async () => {
+  const tideClock = {
+    ...createFakeClock({ startMs: 0 }),
+    timeMs: 1_700_000_000_000,
+    now(this: TimeHolder) {
+      return this.timeMs;
+    },
+  };
+
+  const ctx = setupTest();
+  const log = createMemoryFactLog({ streams: [ctx.tide, cursorStream], clock: systemClock });
+  const seen: number[] = [];
+
+  const ingest = ctx.createIngest(
+    log,
+    {
+      almanac: {
+        recovery: {
+          intervalMs: null,
+          pull: (_cursor, context) => {
+            seen.push(context.now());
+
+            return Promise.resolve({
+              kind: 'batch',
+              batch: { facts: [] },
+              cursor: 'tide-1',
+              isDone: true,
+            });
+          },
+        },
+      },
+    },
+    fetch,
+    tideClock,
+  );
+
+  await ingest.runPull('almanac', 'recovery', null, new AbortController().signal);
+
+  expect(seen).toStrictEqual([1_700_000_000_000]);
 });

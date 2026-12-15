@@ -16,7 +16,7 @@
 ## Install
 
 ```sh
-bun add @pepys/ingest
+bun add @pepys/ingest @zgeoff/std
 ```
 
 ## Usage

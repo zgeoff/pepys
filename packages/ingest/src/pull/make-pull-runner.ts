@@ -102,7 +102,7 @@ async function runPull(
   const pulled = await request.path.pull(request.cursor, {
     env,
     marks,
-    now: dependencies.clock.now,
+    now: () => dependencies.clock.now(),
     fetch: dependencies.fetch,
     log: dependencies.logger,
     signal: request.signal,
