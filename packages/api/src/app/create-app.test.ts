@@ -81,8 +81,6 @@ async function setupTest(kinds: typeof harbourPlugin.entityKinds = harbourPlugin
     url: '/rpc',
     origin: 'http://pepys.test',
 
-    // RPCLink fixes this option name
-    // oxlint-disable-next-line zgeoff/function-verb
     fetch: async (url, init) => {
       const response = await app.handle(new Request(url, init));
 

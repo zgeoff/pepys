@@ -13,10 +13,10 @@ import { createApp } from '../app/create-app.ts';
 import type { DeploymentClient } from '../client/deployment-client.ts';
 import { buildQueryContext } from '../queries/build-query-context.ts';
 import { createStoreReader } from '../store-reader/create-store-reader.ts';
-import { writeCurrentVersion } from '../test-utils/create-consumer-version.ts';
 import { harbourPlugin, harbourVesselConsumer } from '../test-utils/harbour/harbour-plugin.ts';
 import { seedHarbourFiles } from '../test-utils/harbour/seed-harbour-files.ts';
 import { readMCPAnswer } from '../test-utils/read-mcp-answer.ts';
+import { writeCurrentVersion } from '../test-utils/seed-consumer-version.ts';
 import { startAuthorizedMCP } from '../test-utils/start-authorized-mcp.ts';
 
 async function setupTest() {
@@ -59,8 +59,6 @@ async function setupTest() {
     url: '/rpc',
     origin: 'http://pepys.test',
 
-    // RPCLink fixes this option name
-    // oxlint-disable-next-line zgeoff/function-verb
     fetch: (url, init) => app.handle(new Request(url, init)),
   });
 

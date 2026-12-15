@@ -1,4 +1,3 @@
-// oxlint-disable zgeoff/seed-only -- stands in for the Rust host, which writes the file the store reader reads
 import { mkdir, rm, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ConsumerDeclaration, LinkRow } from '@pepys/kit';
@@ -30,7 +29,7 @@ CREATE INDEX link_to_id_idx ON link (to_id);
 `;
 
 // Writes `<store>/<consumer>/<version>/consumer.db` as the host would, and returns its folder.
-export async function createConsumerVersion(options: ConsumerVersion): Promise<string> {
+export async function seedConsumerVersion(options: ConsumerVersion): Promise<string> {
   const directory = join(options.storeDirectory, options.consumer.name, options.version);
 
   await mkdir(directory, { recursive: true });

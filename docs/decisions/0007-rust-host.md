@@ -1,21 +1,24 @@
-# 0007: The host is written in Rust, everything else in TypeScript
+# 0007: Use Rust for the host and TypeScript for ingest, enrichment, and the API
 
 - Date: 2026-10-22
+- Decided by: the owner
 - Status: decided
 
 ## Decision
 
-The host, which runs every consumer on every fact, is written in Rust and embeds wasmtime, the Turso
-engine and the S2 Rust SDK. Ingest, enrichment and the API are TypeScript on Bun.
+Use Rust for the consumer host. Use TypeScript on Bun for ingest, enrichment, and the API.
 
-## Rejected alternatives
-
-| Option             | Why not                                                                           |
-| ------------------ | --------------------------------------------------------------------------------- |
-| a TypeScript host  | runs on every fact, where Rust's speed and wasmtime's native API matter           |
-| enrichment in Rust | its time goes to git, disks and networks, and its prompts and rules change weekly |
+Follow [facts from ingest to queries](../architecture/overview.md).
 
 ## Why
 
-Rust goes where work runs on every fact. TypeScript goes where code mostly waits on networks and
-changes often, and where the owner's lint rules, tests and tooling apply.
+- Use Rust to run consumers quickly as the host processes facts.
+- Ingest, enrichment, and the API spend much of their time waiting on the network. The owner can
+  change them often in TypeScript and reuse the same lint rules, tests, and tooling.
+
+## Rejected alternatives
+
+| Option             | Why not                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| A TypeScript host  | The host runs consumers faster in Rust and calls Wasmtime's native API directly.                        |
+| Enrichment in Rust | Enrichment spends most of its time waiting on Git, disks, and networks. Prompts and rules change often. |

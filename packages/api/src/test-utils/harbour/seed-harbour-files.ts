@@ -1,10 +1,10 @@
 import type { EntityID } from '@pepys/kit';
 import { toTagged } from '@zgeoff/std';
-import { createConsumerVersion, writeCurrentVersion } from '../create-consumer-version.ts';
+import { seedConsumerVersion, writeCurrentVersion } from '../seed-consumer-version.ts';
 import { harbourVesselConsumer, harbourVoyageConsumer } from './harbour-plugin.ts';
 
 export async function seedHarbourFiles(storeDirectory: string): Promise<void> {
-  await createConsumerVersion({
+  await seedConsumerVersion({
     storeDirectory,
     consumer: harbourVesselConsumer,
     version: 'v1',
@@ -19,7 +19,7 @@ export async function seedHarbourFiles(storeDirectory: string): Promise<void> {
     },
   });
 
-  await createConsumerVersion({
+  await seedConsumerVersion({
     storeDirectory,
     consumer: harbourVoyageConsumer,
     version: 'v1',

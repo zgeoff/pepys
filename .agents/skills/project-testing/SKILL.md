@@ -41,8 +41,8 @@ metadata:
   and keep the `pepys` program entry. pepys runs the e2e tests with `bun run test:e2e`. `rig e2e`
   refuses `packages/ingest/e2e/`, because ingest declares no program.
 - For an API test, seed a consumer's rows with
-  [`create-consumer-version.ts`](../../../packages/api/src/test-utils/create-consumer-version.ts),
-  in place of the shared "Seeding" rule of the `testing` skill. It writes
+  [`seed-consumer-version.ts`](../../../packages/api/src/test-utils/seed-consumer-version.ts), in
+  place of the shared "Seeding" rule of the `testing` skill. It writes
   `<store>/<consumer>/<version>/consumer.db` directly, as only the Rust host does, and the host runs
   only in the e2e lane. When you change a host table that the helper makes, such as `link`, change
   [`host-tables.json`](../../../packages/api/src/test-utils/host-tables.json) too: a host test

@@ -123,7 +123,9 @@ async function runWithSpool(
     hostname: listen.host,
     port: listen.port,
 
-    // the design gives the receiver no size limit: ingest refuses an export that is too large
+    // the design gives the receiver no size limit: ingest refuses an export that is too large. Bun
+    // refuses a body over 128 MiB by default with a 413, and an export of 129 MiB reaches the spool
+    // only with this option set. No test covers it, because that input takes over 500 MiB to send.
     maxRequestBodySize: Number.MAX_SAFE_INTEGER,
     fetch: createReceiver({
       append: createSpoolAppender({ folder: listen.spoolDir, now: () => Date.now() }),
