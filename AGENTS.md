@@ -138,9 +138,9 @@ docs/
 - `pepys start <deployment-file>`, a command of the CLI in `@pepys/cli`, runs a whole deployment.
   Ingest and the API run inside the `pepys start` process. The host binary, at `PEPYS_HOST_BIN`,
   runs as a child process with `run --up`. Set the variables that each part reads when it runs
-  alone: the host's are in the `target/debug/pepys` bullet, and the API's are in the `serve-api.ts`
-  bullet. On SIGINT or SIGTERM, or when one part ends, `pepys start` stops the other parts. It exits
-  0 after a signal when every part stopped cleanly, and 1 otherwise.
+  alone: the host's are in the `target/debug/pepys` bullet, and the API's are in the
+  `serve-github-api.ts` bullet. On SIGINT or SIGTERM, or when one part ends, `pepys start` stops the
+  other parts. It exits 0 after a signal when every part stopped cleanly, and 1 otherwise.
 - `bun run test:e2e` runs the e2e tests of `packages/cli/e2e/` and `packages/ingest/e2e/` against
   Garage and s2-lite in Docker. Its preload file,
   [`start-stack.ts`](packages/cli/e2e/start-stack.ts), seeds s2-lite and starts the e2e deployment
@@ -174,12 +174,15 @@ docs/
   `PEPYS_OUTSIDE_HOST`, or, with `PEPYS_OUTSIDE_HOST_TAG=v<version>`, the release's
   `pepys-host-linux-x64`, which the check downloads and checks against the release's `SHA256SUMS`.
   To check a release, set `PEPYS_OUTSIDE_VERSION=<version>` and `PEPYS_OUTSIDE_HOST_TAG=v<version>`.
-- `bun packages/source-github/src/api/serve-api.ts` starts the API, which serves oRPC under `/rpc`.
-  It reads `PEPYS_STORE_DIR`, the store the host writes, `PEPYS_API_HOST`, which defaults to
-  127.0.0.1, and `PEPYS_API_PORT`, which defaults to 8081. With `PEPYS_API_PUBLIC_URL` and
-  `PEPYS_AUTH_DIR` set, it also serves MCP at `/mcp` behind the OAuth server in
+- `bun scripts/dev/serve-github-api.ts` starts the API, which serves oRPC under `/rpc`. It reads
+  `PEPYS_STORE_DIR`, the store the host writes, `PEPYS_API_HOST`, which defaults to 127.0.0.1, and
+  `PEPYS_API_PORT`, which defaults to 8081. With `PEPYS_API_PUBLIC_URL` and `PEPYS_AUTH_DIR` set, it
+  also serves MCP at `/mcp` behind the OAuth server in
   [OAuth server](docs/architecture/reads/access.md#mcp-read-access). It reads its
   [service clients](docs/runbooks/serving-mcp.md#add-or-rotate-a-service-client) from the file at
   `PEPYS_API_SERVICE_TOKENS_FILE`, and reads that file again on SIGHUP. Given `passkeys`, `clients`
   or `grants`, it runs that admin command on the OAuth server's database and exits.
+- `bun scripts/dev/serve-github-ingest.ts` starts ingest for the GitHub plug-in alone, with the
+  system clock and the global `fetch`. It reads the variables in the
+  [ingest README](packages/ingest/README.md).
 - lefthook runs the light checks before a commit and a push. Leave the larger checks to CI.

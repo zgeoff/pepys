@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import type { EntityID, FactID } from '@pepys/kit';
 import { toTagged } from '@zgeoff/std';
+import type { EntityID, FactID } from '../ids/types.ts';
 import { parseStoredBody } from './parse-stored-body.ts';
 
 test('it returns the JSON of an envelope that parses', () => {

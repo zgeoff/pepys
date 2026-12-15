@@ -1,5 +1,5 @@
-import type { FactEnvelope, Result } from '@pepys/kit';
-import { appendLimits, toMeteredBytes } from './check-append-batch.ts';
+import type { FactEnvelope, Result } from '../types.ts';
+import { appendLimits, toMeteredBytes } from './append-limits.ts';
 import { parseStoredBody } from './parse-stored-body.ts';
 
 type Run = readonly FactEnvelope<unknown>[];

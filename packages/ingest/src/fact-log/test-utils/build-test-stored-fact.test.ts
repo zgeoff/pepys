@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { StreamOffset } from '@pepys/kit';
+import { buildTestFact } from '@pepys/kit/test-utils/build-test-fact';
 import { toTagged } from '@zgeoff/std';
-import { buildTestFact } from '../../test-utils/build-test-fact.ts';
 import { buildTestStoredFact } from './build-test-stored-fact.ts';
 
 test('it builds a stored fact with the offset and the body of its envelope', () => {

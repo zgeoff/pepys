@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 import type { StreamName, StreamOffset } from '@pepys/kit';
+import { buildTestFact } from '@pepys/kit/test-utils/build-test-fact';
 import { systemClock, toTagged } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
-import { buildTestFact } from '../../test-utils/build-test-fact.ts';
 import { createMemoryFactLog } from './create-memory-fact-log.ts';
 
 function setupTest(clock: Clock = systemClock) {

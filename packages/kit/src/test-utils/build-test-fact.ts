@@ -1,5 +1,6 @@
-import type { EntityID, FactEnvelope, FactID } from '@pepys/kit';
 import { toTagged } from '@zgeoff/std';
+import type { EntityID, FactID } from '../ids/types.ts';
+import type { FactEnvelope } from '../types.ts';
 
 // An envelope that passes the envelope parse, for a test that needs a fact and no particular one.
 export function buildTestFact(id: string, payload: unknown = {}): FactEnvelope<unknown> {
