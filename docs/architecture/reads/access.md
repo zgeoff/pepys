@@ -2,7 +2,7 @@
 
 Ingest checks a source delivery before writing facts. The API uses credentials from its own OAuth
 server to check read access before serving an MCP message. Restrict RPC to trusted callers because
-MCP, when enabled, uses the same listener and queries as RPC.
+the API serves RPC without checking credentials.
 
 ```mermaid
 flowchart LR
@@ -13,8 +13,8 @@ flowchart LR
     Script[Trusted RPC caller] --> Private[Private route]
     Private --> RPC[RPC]
     subgraph API[API listener]
-        MCP --> Queries[Shared queries]
-        RPC --> Queries
+        MCP --> Tools[Selected tools]
+        RPC --> Queries[Typed queries]
     end
 ```
 
@@ -57,9 +57,24 @@ Check the bearer token and require the `read` scope before calling the MCP handl
 for `POST /` because it serves the same resource as `/mcp`. The OAuth adapter's bearer check
 challenges missing or invalid tokens with `401` and points to the resource metadata. After the
 adapter accepts an MCP POST, the API returns `403` with `insufficient_scope` if the token lacks
-`read`. The adapter also refuses an unapproved `Host` or a foreign `Origin` on an MCP POST. The API
-passes the same store context to the shared queries on both transports. Control who can reach the
-queries at the transport or deployment level.
+`read`. The adapter also refuses an unapproved `Host` or a foreign `Origin` on an MCP POST.
+
+### Choose what agents can read
+
+List the tools, entity kinds and source fields to expose in the deployment's `mcp` settings. If you
+omit those settings, agents see no tools. Review specialist tools and summaries before exposing
+them. Specialist tools can read hidden kinds. Summaries can include fields you exclude from
+inspection. Map telemetry sender names to trusted issuer and subject pairs.
+
+Declare searchable text or numeric columns and scalar summary details in the entity kind's
+presentation. Describe each inspectable field and return text or null. Keep long text in inspectable
+fields and label links in both directions.
+
+Declare specialist tools separately from RPC queries. Share an unpaged definition by registering it
+on both transports. Name specialist tools `pepys_<plugin>_<action>` and declare the consumers they
+read. Use plain Zod object schemas. Describe the tool and every input. Tell agents how to narrow an
+oversized answer. Use the other tool's name as the key for guidance that agents should see only when
+that tool is enabled.
 
 ## RPC access at the deployment
 

@@ -64,3 +64,20 @@ uses the observed tails to limit replay.
 
 Keep the old database available for
 [active reads](../reads/query-snapshots.md#version-selection-and-transaction) and rollback.
+
+## Retire a consumer
+
+Remove the consumer from the deployment and rebuild the manifest. Stop processes still using the
+consumer. Set `PEPYS_CONSUMERS` to the rebuilt manifest and `PEPYS_STORE_DIR` to the existing store.
+The host refuses to retire or purge a listed consumer or one still running, building or previewing.
+
+1. Run `pepys retire <consumer>` to release its tables. The host moves the current version to
+   `previous` and removes the current link. To restore the version, free any conflicting tables,
+   list the original build again and run `pepys up <consumer>`.
+2. Purging permanently deletes the recorded derived versions and prevents reuse of their hashes.
+   When you no longer need rollback, run `pepys purge <consumer>`. You can replay the retained facts
+   into a new version.
+
+If either command stops midway, repeat it with the same store and manifest. If purge finds an
+unfinished version, free any conflicting tables and list that build. Finish it with
+`pepys up <consumer>`. Then remove the consumer from the deployment and retire it again.

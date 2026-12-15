@@ -4,7 +4,7 @@ This release replaces every MCP name and ends automatic publication of RPC queri
 start with a title, follow connections across sources and inspect the evidence behind a total. A
 plug-in author gets that exploration for every entity view and can add a specialist tool when a
 question would otherwise take hundreds of calls. Applications can still read whole datasets through
-the [typed API](../architecture/queries/api.md).
+the [typed API](../architecture/overview.md#query-answers-and-access).
 
 ## Shape
 

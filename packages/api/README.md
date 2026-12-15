@@ -11,8 +11,8 @@
   </p>
 </div>
 
-Use **api** to serve your pepys deployment's queries as typed oRPC calls and as MCP tools behind the
-API's own OAuth server.
+Use **api** to serve typed oRPC queries. Expose selected MCP tools behind the API's own OAuth
+server.
 
 ## Install
 
@@ -57,9 +57,9 @@ const pullRequest = await api.get_entity({ id: 'github:pull_request:9001' });
 
 - **[Typed queries](../../docs/architecture/overview.md#query-answers-and-access):** Use
   `DeploymentClient` to type a client that calls core and plug-in queries at `/rpc`.
-- **[MCP tools](../../docs/architecture/reads/access.md#mcp-read-access):** Set
-  `PEPYS_API_PUBLIC_URL` and `PEPYS_AUTH_DIR` to serve the same queries at `/mcp` behind the API's
-  own OAuth server.
+- **[MCP tools](../../docs/architecture/reads/access.md#choose-what-agents-can-read):** Set
+  `PEPYS_API_PUBLIC_URL` and `PEPYS_AUTH_DIR` to serve selected tools at `/mcp` behind the API's own
+  OAuth server.
 - **[Admin commands](../../docs/runbooks/serving-mcp.md#3-add-a-client):** Run `passkeys`, `clients`
   and `grants` from the same entry file to manage the OAuth server.
 - **A single binary:** compile the entry with `bun build --compile`. Import `@pepys/api` before any

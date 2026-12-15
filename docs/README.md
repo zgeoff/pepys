@@ -38,6 +38,8 @@
 
 ## Design
 
+- [Explore pepys through MCP](./design/mcp-exploration.md) — Find connections, inspect evidence and
+  add specialist tools.
 - [pepys design](./design/pepys/README.md) — the parts of pepys that are not fully built, and the
   index of their design docs.
 - [Links](./design/pepys/links.md)
@@ -69,7 +71,7 @@
 - [0017: The change feed lives in the store and speaks Durable Streams](./decisions/0017-change-feed-in-the-store.md)
 - [0018: Preview in development and deploy without approval](./decisions/0018-preview-and-up.md)
 - [0019: The lake is plain Parquet](./decisions/0019-plain-parquet-lake.md)
-- [0020: One API process on Elysia v2, oRPC and MCP](./decisions/0020-api-stack.md)
+- [0020: One API process with typed routes and explicitly selected MCP tools](./decisions/0020-api-stack.md)
 - [0022: Consumers are core modules that read through host-written memory](./decisions/0022-consumers-are-core-modules.md)
 - [0023: Contracts follow ports, strategies and champion-challenger](./decisions/0023-ports-strategies-champion-challenger.md)
 - [0024: The scope of v1](./decisions/0024-v1-scope.md)

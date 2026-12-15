@@ -67,7 +67,33 @@ See [Entities and links](reads/entities-and-links.md) for cross-source links and
 [Query snapshots](reads/query-snapshots.md) for which data stays fixed during a read and what
 happens when a store is missing.
 
-The API runs query procedures through `/rpc`. When you enable MCP, the API runs the same procedures
-through `/mcp`. MCP checks read access before it runs a tool. Keep `/rpc` on a restricted route
-because the API serves it without checking a caller credential. See [Access](reads/access.md) for
-the boundaries at both listeners.
+Call typed queries at `/rpc` and the deployment's selected tools at `/mcp`. See
+[Access](reads/access.md) for how to restrict RPC and choose what agents can read.
+
+## Explore with MCP
+
+Find literal text in titles, aliases or declared search columns with `pepys_search`. Filter by
+source, kind or UTC update time. Pass an ID or alias to `pepys_get` for a summary and available
+source fields. Read a listed field as text with `pepys_inspect`.
+
+Group direct links by relationship, direction and kind with `pepys_connections`. Pass the
+relationship and direction to `pepys_related` to list neighbours, with an optional kind filter. An
+`unresolved` neighbour has a link but no visible row.
+
+Find the shortest path between two IDs or aliases with `pepys_path`. The result includes each link's
+origin and confidence. Set `includeHubs` to follow high-volume relationships. If the search reaches
+three hops or 1,000 link reads, choose closer endpoints.
+
+## Ask a specialist
+
+- Give `pepys_github_delivery` up to 20 pull request references, an environment and optionally a
+  target. A null delivery means no match. A null milestone means pepys lacks evidence for that step.
+- Give `pepys_telemetry_usage` a session or a UTC period with an inclusive start and exclusive end.
+  Choose a configured sender if several match. Group by model, product or hour. Totals cover every
+  group.
+- Read individual prices and token counts with `pepys_telemetry_requests`. Filter by model or
+  minimum uncached input tokens. Keep turn costs separate from request prices. Treat the known
+  request total as a lower bound when a price is missing.
+
+See [Query snapshots](reads/query-snapshots.md#mcp-coverage-and-pages) for incomplete results and
+paging.

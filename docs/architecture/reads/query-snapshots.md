@@ -57,3 +57,20 @@ and finds no match, it returns `NOT_FOUND`. If it finds no match after skipping 
 `SERVICE_UNAVAILABLE` because that store could hold the alias. If the API resolves the alias to a
 valid ID of a known kind, it reads the entity in a separate transaction, where it can see a
 different version.
+
+## MCP coverage and pages
+
+Check `skippedSources` before treating an exploration result as complete. Specialist tools require
+their declared consumers to have a current version.
+
+Request 1 to 20 matches per list page. The default is 10. Repeat the filters and pass `nextCursor`
+as `cursor` until there is no next cursor. You may get fewer matches because each answer must fit in
+12,000 bytes of compact UTF-8 JSON, even when the client receives both text and structured copies.
+
+Each page reads live data, so rankings can change between calls. Start again without a cursor if
+consumer versions or the inspected text change.
+
+When you write a paged tool, declare schemas for the item and full sort key, including a stable
+tie-breaker. Return fixed metadata and the full match count. Return only rows after the cursor, up
+to one more than requested, and include each row's key. The API keeps whole rows and resumes after
+the last row sent.
