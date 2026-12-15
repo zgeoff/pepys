@@ -51,16 +51,18 @@ test('it returns null for an envelope whose fact ID fails the envelope parse', (
 });
 
 test('it returns null for an envelope whose toJSON returns undefined', () => {
-  const body = parseStoredBody({
+  const fact = {
     id: toTagged<FactID>('webhook:github:d-1'),
     type: 'github.pull_request.opened',
-    v: 1,
+    v: 1 as const,
     api: 'github/2022-11-28',
     entity: toTagged<EntityID>('github:pull_request:77'),
     at: '2026-10-02T10:30:00Z',
     payload: {},
     toJSON: () => {},
-  });
+  };
+
+  const body = parseStoredBody(fact);
 
   expect(body).toBeNull();
 });
