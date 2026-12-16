@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { FactID } from '@pepys/kit';
+import { buildTestFact } from '@pepys/kit/test-utils/build-test-fact';
 import { toTagged } from '@zgeoff/std';
-import { buildTestFact } from '../test-utils/build-test-fact.ts';
 import { pickSettlement } from './pick-settlement.ts';
 import { buildTestStoredFact } from './test-utils/build-test-stored-fact.ts';
 

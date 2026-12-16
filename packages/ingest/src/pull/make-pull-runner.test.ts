@@ -1,6 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { createLogger, toStreamName } from '@pepys/kit';
 import type { StreamName, StreamOffset } from '@pepys/kit';
+import { buildTestFact } from '@pepys/kit/test-utils/build-test-fact';
 import { systemClock, toTagged } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import { createFakeClock } from '@zgeoff/testing/clock';
@@ -11,7 +12,6 @@ import { createIngest } from '../receive/create-ingest.ts';
 import { noSenderProof } from '../sender-proof/none/no-sender-proof.ts';
 import { buildStubPullDeployment } from '../test-utils/build-stub-pull-deployment.ts';
 import type { StubPulls } from '../test-utils/build-stub-pull-deployment.ts';
-import { buildTestFact } from '../test-utils/build-test-fact.ts';
 import { cursorStream } from './cursors/cursor-stream.ts';
 
 interface TimeHolder {

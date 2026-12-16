@@ -18,13 +18,7 @@
       "bun": false
     },
     "packages/source-github": {
-      "entry": [
-        "src/**/*.test.ts",
-        "src/generated/**/*.ts!",
-        "src/consumers/*.consumer.ts!",
-        "src/ingest/serve-ingest.ts!",
-        "src/api/serve-api.ts!"
-      ],
+      "entry": ["src/**/*.test.ts", "src/generated/**/*.ts!", "src/consumers/*.consumer.ts!"],
       "bun": false
     },
     "packages/api": {

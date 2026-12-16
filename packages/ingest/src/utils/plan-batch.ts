@@ -1,5 +1,5 @@
+import { planAppends } from '@pepys/kit';
 import type { Batch, FactEnvelope, Result, StreamName } from '@pepys/kit';
-import { planAppends } from './plan-appends.ts';
 
 export type BatchPlan = ReadonlyMap<StreamName, readonly (readonly FactEnvelope<unknown>[])[]>;
 

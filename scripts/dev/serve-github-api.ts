@@ -1,6 +1,6 @@
 import { serveAPI } from '@pepys/api';
 import { defineDeployment } from '@pepys/kit';
-import { githubPlugin } from '../github-plugin.ts';
+import { githubPlugin } from '@pepys/source-github';
 
 await serveAPI({
   deployment: defineDeployment({ name: 'github', plugins: [githubPlugin] }),

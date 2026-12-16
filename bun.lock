@@ -216,8 +216,6 @@
       "name": "@pepys/source-github",
       "version": "0.5.3",
       "dependencies": {
-        "@pepys/api": "workspace:*",
-        "@pepys/ingest": "workspace:*",
         "@pepys/kit": "workspace:*",
         "@zgeoff/std": "catalog:",
         "kysely": "catalog:",
@@ -227,6 +225,8 @@
       "devDependencies": {
         "@msw/data": "catalog:",
         "@orpc/client": "catalog:",
+        "@pepys/api": "workspace:*",
+        "@pepys/ingest": "workspace:*",
         "@pepys/mock-network": "workspace:*",
         "@pepys/testing": "workspace:*",
         "@zgeoff/testing": "catalog:",

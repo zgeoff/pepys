@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { parseFactEnvelope } from '@pepys/kit';
+import { parseFactEnvelope } from '../facts/parse-fact-envelope.ts';
 import { buildTestFact } from './build-test-fact.ts';
 
 test('it builds an envelope that passes the envelope parse', () => {

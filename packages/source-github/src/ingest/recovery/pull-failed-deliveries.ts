@@ -1,4 +1,4 @@
-import { planAppends } from '@pepys/ingest';
+import { planAppends } from '@pepys/kit';
 import type { PendingFact, PullContext, Pulled } from '@pepys/kit';
 import { z } from 'zod';
 import { buildGithubFact } from '../build-github-fact.ts';
