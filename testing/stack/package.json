@@ -6,7 +6,8 @@
   "exports": {
     "./with-stack": "./with-stack.ts",
     "./build-stack-env": "./build-stack-env.ts",
-    "./stack-interrupted-error": "./stack-interrupted-error.ts"
+    "./stack-interrupted-error": "./stack-interrupted-error.ts",
+    "./stop-process-group": "./stop-process-group.ts"
   },
   "dependencies": {
     "@zgeoff/testing": "catalog:",

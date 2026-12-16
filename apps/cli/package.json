@@ -38,13 +38,16 @@
     "xstate": "catalog:"
   },
   "devDependencies": {
+    "@impz/testing": "catalog:",
     "@octokit/webhooks": "catalog:",
     "@orpc/client": "catalog:",
     "@pepys/source-github": "workspace:*",
     "@pepys/source-telemetry": "workspace:*",
     "@pepys/stack": "workspace:*",
+    "@pepys/testing": "workspace:*",
     "@s2-dev/streamstore": "catalog:",
     "@zgeoff/testing": "catalog:",
+    "logbook-plugin": "workspace:*",
     "zod": "catalog:"
   }
 }

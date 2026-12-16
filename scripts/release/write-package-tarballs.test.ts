@@ -2,7 +2,7 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { stopProcessGroup } from '../utils/stop-process-group.ts';
+import { stopProcessGroup } from '@pepys/stack/stop-process-group';
 import { readPublicPackages } from './read-public-packages.ts';
 
 async function setupTest() {
