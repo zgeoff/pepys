@@ -65,9 +65,9 @@ docs/
 - Name each package `@pepys/<folder>`. The one exception is the e2e lane's private plug-in in
   `packages/cli/e2e/fixtures/logbook-plugin/`, named `logbook-plugin` with no scope, as a plug-in
   outside the repo would be. Make a package public on npm when a plug-in, a deployment or another
-  public package imports it: `api`, `cli`, `command-subprocess`, `contract`, `ingest`, `kit`,
-  `kysely-turso`, `schema`, `source-github`, `source-telemetry` and `testing`. Keep every other
-  package private. A public package has:
+  public package imports it, or a person installs it: `api`, `cli`, `command-subprocess`,
+  `contract`, `ingest`, `kit`, `kysely-turso`, `schema`, `source-github`, `source-telemetry`,
+  `telemetry-forwarder` and `testing`. Keep every other package private. A public package has:
   - no `private` field;
   - a `version`, a `license`, and `repository` with its `directory`;
   - a `files` list that leaves out tests and `test-utils`;

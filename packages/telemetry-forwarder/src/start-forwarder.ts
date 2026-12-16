@@ -16,7 +16,7 @@ import type { ForwarderSettings } from './settings/read-settings.ts';
 import { countFailedLines } from './spool/count-failed-lines.ts';
 import { createSpoolAppender } from './spool/create-spool-appender.ts';
 
-interface RunDependencies {
+interface StartDependencies {
   environment: Readonly<Record<string, string | undefined>>;
   logger: Logger;
 
@@ -34,7 +34,7 @@ interface Sender {
 
 // The `run` command. It returns the exit code once the signal aborts, or at once for settings
 // that cannot start the forwarder, or for a spool folder that another forwarder runs on.
-export async function runForwarder(dependencies: RunDependencies): Promise<number> {
+export async function startForwarder(dependencies: StartDependencies): Promise<number> {
   const logger = dependencies.logger;
   const settings = readSettings(dependencies.environment);
 
@@ -87,7 +87,7 @@ const requestTimeoutMs = 30_000;
 const pollMs = 2000;
 
 async function runWithSpool(
-  dependencies: RunDependencies,
+  dependencies: StartDependencies,
   listen: ForwarderSettings,
   sender: Sender | null,
 ): Promise<number> {

@@ -59,6 +59,11 @@
         },
         {
           "type": "json",
+          "path": "packages/telemetry-forwarder/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
           "path": "packages/testing/package.json",
           "jsonpath": "$.version"
         }

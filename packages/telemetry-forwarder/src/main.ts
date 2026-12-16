@@ -3,8 +3,8 @@ import { once } from 'node:events';
 import { realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { createLogger } from '@pepys/kit';
-import { runInstall } from './forwarder/install/run-install.ts';
-import { runForwarder } from './forwarder/run-forwarder.ts';
+import { runInstall } from './install/run-install.ts';
+import { startForwarder } from './start-forwarder.ts';
 
 const usage =
   'usage: pepys-telemetry-forwarder run | install --issuer <name> --audience <audience> [--ingest-url <url>]\n';
@@ -30,7 +30,7 @@ async function runCommand(args: readonly string[]): Promise<number> {
     });
 
     try {
-      return await runForwarder({
+      return await startForwarder({
         environment: process.env,
         logger: createLogger(process.stderr),
         signal: stop.signal,

@@ -242,9 +242,6 @@
     "packages/source-telemetry": {
       "name": "@pepys/source-telemetry",
       "version": "0.5.3",
-      "bin": {
-        "pepys-telemetry-forwarder": "./src/forwarder-bin.ts",
-      },
       "dependencies": {
         "@pepys/kit": "workspace:*",
         "@zgeoff/std": "catalog:",
@@ -257,6 +254,24 @@
         "@pepys/ingest": "workspace:*",
         "@pepys/testing": "workspace:*",
         "@zgeoff/testing": "catalog:",
+      },
+    },
+    "packages/telemetry-forwarder": {
+      "name": "@pepys/telemetry-forwarder",
+      "version": "0.5.3",
+      "bin": {
+        "pepys-telemetry-forwarder": "./src/main.ts",
+      },
+      "dependencies": {
+        "@pepys/kit": "workspace:*",
+        "@zgeoff/std": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@pepys/ingest": "workspace:*",
+        "@pepys/source-telemetry": "workspace:*",
+        "@zgeoff/testing": "catalog:",
+        "tiny-invariant": "catalog:",
       },
     },
     "packages/testing": {
@@ -755,6 +770,8 @@
     "@pepys/source-github": ["@pepys/source-github@workspace:packages/source-github"],
 
     "@pepys/source-telemetry": ["@pepys/source-telemetry@workspace:packages/source-telemetry"],
+
+    "@pepys/telemetry-forwarder": ["@pepys/telemetry-forwarder@workspace:packages/telemetry-forwarder"],
 
     "@pepys/testing": ["@pepys/testing@workspace:packages/testing"],
 
