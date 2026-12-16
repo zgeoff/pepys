@@ -34,7 +34,6 @@
   processes.
 - [Serving MCP](./runbooks/serving-mcp.md) — put `/mcp` on a public route, add a client and revoke a
   grant.
-- [Releasing](./runbooks/releasing.md) — release a version, and what to do when a run fails.
 
 ## Design
 

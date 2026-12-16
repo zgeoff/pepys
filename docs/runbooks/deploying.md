@@ -32,9 +32,7 @@ fact without changing the consumer code.
 ## 3. Fetch the host
 
 Use a Linux x64 machine with glibc 2.35 or later. Wait until you can download both host files from
-the release that matches the installed packages. If the release job failed to attach them, follow
-[Recover an incomplete release](./releasing.md#recover-an-incomplete-release) and use a complete
-release for both packages and host.
+the release that matches the installed packages.
 
 1. Download `pepys-host-linux-x64` and `SHA256SUMS` from the
    [GitHub release](https://github.com/zgeoff/pepys/releases) tagged `v<version>` for your installed

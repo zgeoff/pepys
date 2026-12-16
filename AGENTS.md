@@ -92,8 +92,7 @@ docs/
   tarballs outside the repo, and publishes them to npm with provenance. Its `host-release` job
   attaches the host binary and its `SHA256SUMS` to the GitHub release whose tag points at the run's
   commit, through the shared release-assets workflow from zgeoff/tools. For the rules a deploy of
-  that binary relies on, see [Fetch the host](docs/runbooks/deploying.md#3-fetch-the-host). For a
-  run that fails, see [Releasing](docs/runbooks/releasing.md).
+  that binary relies on, see [Fetch the host](docs/runbooks/deploying.md#3-fetch-the-host).
 - `bun run check:outside-install` installs every public package into an empty folder outside the
   repo, type-checks a stub plug-in there, and runs a query test on the test store. It packs the
   packages first, or with `PEPYS_OUTSIDE_VERSION` set it installs that version from npm.
