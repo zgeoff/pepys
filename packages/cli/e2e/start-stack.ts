@@ -171,7 +171,12 @@ function runChild(
 
 // Two voyages in one harbour, one of which cites the pull request, and one in another harbour.
 async function writeVoyages(url: string): Promise<void> {
-  const send = createFactBatchSender({ source: logbookSource, url, secret: e2eSecrets.logbook });
+  const send = createFactBatchSender({
+    source: logbookSource,
+    url,
+    secret: e2eSecrets.logbook,
+    fetch,
+  });
 
   const sent = await send([
     {

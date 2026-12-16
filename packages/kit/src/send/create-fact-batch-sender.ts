@@ -9,8 +9,9 @@ interface FactBatchSenderOptions<Source extends SourceDefinition> {
   url: string;
   secret: string;
 
-  // Defaults to the global `fetch`. A route test passes ingest's own handler.
-  fetch?: ((request: Request) => Promise<Response>) | undefined;
+  // The caller passes the global `fetch` from its entry point. A route test passes ingest's own
+  // handler.
+  fetch: (request: Request) => Promise<Response>;
 }
 
 type FactBatchSender<Source extends SourceDefinition> = (
@@ -35,8 +36,6 @@ export function createFactBatchSender<Source extends SourceDefinition>(
     throw new Error(`the secret for the source ${options.source.name} is empty`);
   }
 
-  const send = options.fetch ?? fetch;
-
   return async (facts) => {
     const factLimit = path.factLimit ?? defaultFactLimit;
 
@@ -53,7 +52,7 @@ export function createFactBatchSender<Source extends SourceDefinition>(
 
     const request = buildRequest(path, options.url, options.secret, facts);
 
-    const outcome = await sendRequest(send, request);
+    const outcome = await sendRequest(options.fetch, request);
 
     return outcome;
   };
