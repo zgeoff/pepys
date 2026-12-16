@@ -1,11 +1,12 @@
-import type { AppendBatchOutcome, BlobStore } from '@pepys/ingest';
 import type {
+  BlobHash,
   EntityID,
   FactEnvelope,
   FactID,
   Result,
   ScopeID,
   StreamName,
+  StreamOffset,
   VersionHash,
 } from '@pepys/kit';
 
@@ -42,9 +43,22 @@ export interface JobInput<Value> {
   inputHash: string;
 }
 
+interface JobBlobStore {
+  write: (bytes: Uint8Array) => Promise<Result<BlobHash, { reason: 'unavailable' }>>;
+  read: (hash: BlobHash) => Promise<Result<Uint8Array, { reason: 'missing' | 'unavailable' }>>;
+}
+
+// Fact `i` of an acknowledged write has the offset `firstOffset + i`. `unknown` means the reply
+// was lost, so the result is stored whole or not at all.
+type WriteResultOutcome =
+  | { kind: 'acknowledged'; firstOffset: StreamOffset; count: number }
+  | { kind: 'rejected'; reason: 'tail-mismatch' | 'unknown-stream' | 'too-large' }
+  | { kind: 'rejected'; reason: 'invalid-envelope'; index: number }
+  | { kind: 'unknown' };
+
 export interface JobPorts {
-  blobs: BlobStore;
-  writeResult: (fact: FactEnvelope<JobResult<unknown>>) => Promise<AppendBatchOutcome>;
+  blobs: JobBlobStore;
+  writeResult: (fact: FactEnvelope<JobResult<unknown>>) => Promise<WriteResultOutcome>;
   hasResult: (id: FactID) => Promise<boolean>;
 }
 
