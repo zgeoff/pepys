@@ -27,8 +27,9 @@ with its reason. `bun run lint` runs them.
   package reaches the root package, which depends on workspace packages for the scripts in
   `scripts/`, so every package reaches every tag. Still tag each new package in a `turbo.json`
   beside its `package.json`: `app`, `service`, `module`, `adapter`, `lib` or `testing`, after its
-  folder. `bun run boundaries` refuses an import that leaves its package or names an undeclared
-  dependency.
+  folder. Tag a test fixture package `testing` wherever it sits, as with the e2e lane's
+  `logbook-plugin` in `apps/cli/e2e/fixtures/`. `bun run boundaries` refuses an import that leaves
+  its package or names an undeclared dependency.
 - Open the store's Turso files with `@tursodatabase/database` in three packages:
   `adapters/store-turso`, the API's read-only store reader in `services/api`, and the test store in
   `testing/testing`. This replaces "confine each outside client library to the one package that
