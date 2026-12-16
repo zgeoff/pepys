@@ -1,0 +1,15 @@
+{
+  "name": "@pepys/stack",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./with-stack": "./with-stack.ts",
+    "./build-stack-env": "./build-stack-env.ts",
+    "./stack-interrupted-error": "./stack-interrupted-error.ts"
+  },
+  "dependencies": {
+    "@zgeoff/testing": "catalog:",
+    "tiny-invariant": "catalog:"
+  }
+}

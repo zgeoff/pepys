@@ -7,7 +7,7 @@ test('it adds a deployment of the stub plug-in and a consumer entry that reads i
       {
         name: '@pepys/lantern',
         version: '2.1.0',
-        folder: '/repo/packages/lantern',
+        folder: '/repo/modules/lantern',
         entries: ['@pepys/lantern'],
       },
     ],
@@ -33,7 +33,7 @@ test('it adds an API entry of the deployment and a script that compiles it plain
       {
         name: '@pepys/lantern',
         version: '2.1.0',
-        folder: '/repo/packages/lantern',
+        folder: '/repo/modules/lantern',
         entries: ['@pepys/lantern'],
       },
     ],

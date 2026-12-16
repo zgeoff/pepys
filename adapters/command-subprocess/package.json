@@ -1,0 +1,21 @@
+{
+  "name": "@pepys/command-subprocess",
+  "version": "0.5.3",
+  "description": "Runs a command to its end, or starts a long-running child, on Bun",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zgeoff/pepys.git",
+    "directory": "adapters/command-subprocess"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/test-utils"
+  ],
+  "type": "module",
+  "exports": "./src/index.ts",
+  "publishConfig": {
+    "access": "public"
+  }
+}

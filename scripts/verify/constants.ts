@@ -1,5 +1,5 @@
 import { coreToolNames } from '@pepys/kit';
-import { localTools } from '../../packages/cli/e2e/fixtures/e2e-deployment.ts';
+import { localTools } from '../../apps/cli/e2e/fixtures/e2e-deployment.ts';
 
 // The service client that `local` mints for each run, and the variable of the supervisor's
 // environment that holds its secret. Every tool the e2e deployment serves reads.

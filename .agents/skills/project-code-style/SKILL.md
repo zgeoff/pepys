@@ -42,7 +42,7 @@ store, and an adapter is one implementation of it. Find the ports in the
 An invented package, to show the shape:
 
 ```text
-packages/example/src/
+modules/example/src/
   index.ts                 the only barrel: the package's public API
   blob-store/              a port with its adapters
     blob-store.ts          the port's interface, named after the folder
@@ -70,10 +70,10 @@ packages/example/src/
     `src/index.ts`.
 - Never edit a file under `src/generated/` by hand. Change what it is generated from, such as a
   `defineConsumer` declaration, then run `bun run schema:generate`.
-- Give each consumer of a source two files in the source's package, `packages/source-<source>/`.
+- Give each consumer of a source two files in the source's package, `modules/source-<source>/`.
   These are the exceptions to a folder per feature:
   - its `defineConsumer` declaration in `src/<consumer-file>-consumer.ts`, such as
-    [`github-pull-request-consumer.ts`](../../../packages/source-github/src/github-pull-request-consumer.ts);
+    [`github-pull-request-consumer.ts`](../../../modules/source-github/src/github-pull-request-consumer.ts);
   - the consumer itself in `src/consumers/<consumer-file>.consumer.ts`, with its test beside it as
     `<consumer-file>.consumer.test.ts`. The `.consumer` suffix marks a file that scriptc loads and
     whose exports it fixes (`init`, `update`, and `applyFact` or `applyScope`), so the file is not
@@ -98,7 +98,7 @@ packages/example/src/
   of the input.
 - Import the types of the consumer's store rows and operations from
   `src/generated/<consumer-file>-boundary.ts`. Copy the shape of a consumer from
-  [`github-pull-request.consumer.ts`](../../../packages/source-github/src/consumers/github-pull-request.consumer.ts).
+  [`github-pull-request.consumer.ts`](../../../modules/source-github/src/consumers/github-pull-request.consumer.ts).
 
 ## IDs
 

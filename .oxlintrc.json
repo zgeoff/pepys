@@ -12,7 +12,14 @@
   "overrides": [
     {
       // the fact envelope names its version field `v`, and the log doc fixes that name
-      "files": ["packages/*/src/**"],
+      "files": [
+        "apps/*/src/**",
+        "services/*/src/**",
+        "modules/*/src/**",
+        "adapters/*/src/**",
+        "libs/*/src/**",
+        "testing/*/src/**"
+      ],
       "rules": {
         "id-length": [
           "error",
@@ -22,7 +29,7 @@
     },
     {
       // a spike is throwaway, so product code never depends on one
-      "files": ["packages/**"],
+      "files": ["apps/**", "services/**", "modules/**", "adapters/**", "libs/**", "testing/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -40,14 +47,14 @@
     {
       // a core package works for any plug-in, so it imports the named core packages and no other
       "files": [
-        "packages/schema/**",
-        "packages/contract/**",
-        "packages/ingest/**",
-        "packages/api/**",
-        "packages/cli/**",
-        "packages/testing/**",
-        "packages/store-turso/**",
-        "packages/command-subprocess/**"
+        "libs/schema/**",
+        "libs/contract/**",
+        "services/ingest/**",
+        "services/api/**",
+        "apps/cli/**",
+        "testing/testing/**",
+        "adapters/store-turso/**",
+        "adapters/command-subprocess/**"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -80,24 +87,24 @@
     },
     {
       // Kysely's DatabaseConnection fixes the name of its `executeQuery` method
-      "files": ["packages/store-turso/src/create-turso-connection.ts"],
+      "files": ["adapters/store-turso/src/create-turso-connection.ts"],
       "rules": {
         "zgeoff/function-verb": ["error", { "exemptNames": ["executeQuery"] }]
       }
     },
     {
       // scriptc fixes the `msg` field of the sidecar's type names in its build profile
-      "files": ["packages/cli/src/build/**"],
+      "files": ["apps/cli/src/build/**"],
       "rules": {
         "zgeoff/no-abbreviated-names": [
           "error",
-          { "allowedKeys": [{ "key": "msg", "files": ["packages/cli/src/build/**"] }] }
+          { "allowedKeys": [{ "key": "msg", "files": ["apps/cli/src/build/**"] }] }
         ]
       }
     },
     {
       // the e2e tests of the CLI run a deployment of the source plug-ins, and ship in no package
-      "files": ["packages/cli/e2e/**"],
+      "files": ["apps/cli/e2e/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -114,7 +121,7 @@
     },
     {
       // the kit is published to npm, so it imports no workspace package
-      "files": ["packages/kit/**"],
+      "files": ["libs/kit/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -135,7 +142,7 @@
     },
     {
       // the kit's published files leave its tests out, so a test may import the mock network
-      "files": ["packages/kit/src/**/*.test.ts"],
+      "files": ["libs/kit/src/**/*.test.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -159,10 +166,20 @@
   "ignorePatterns": [
     ".claude/**",
     "docs/design/**",
-    "packages/*/src/generated/**",
-    "packages/*/src/test-utils/*/generated/**",
-    "packages/testing/src/ledger/generated/**",
-    "packages/testing/src/dock/generated/**",
-    "packages/cli/e2e/fixtures/*/src/generated/**"
+    "apps/*/src/generated/**",
+    "apps/*/src/test-utils/*/generated/**",
+    "services/*/src/generated/**",
+    "services/*/src/test-utils/*/generated/**",
+    "modules/*/src/generated/**",
+    "modules/*/src/test-utils/*/generated/**",
+    "adapters/*/src/generated/**",
+    "adapters/*/src/test-utils/*/generated/**",
+    "libs/*/src/generated/**",
+    "libs/*/src/test-utils/*/generated/**",
+    "testing/*/src/generated/**",
+    "testing/*/src/test-utils/*/generated/**",
+    "testing/testing/src/ledger/generated/**",
+    "testing/testing/src/dock/generated/**",
+    "apps/cli/e2e/fixtures/*/src/generated/**"
   ]
 }

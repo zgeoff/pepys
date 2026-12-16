@@ -2,7 +2,7 @@ import { join, relative } from 'node:path';
 import { checkBuildTarget, collectGlueFiles } from '@pepys/cli';
 import type { DeploymentFailure } from '@pepys/kit';
 import { generateKyselyTypes } from '@pepys/schema';
-import { e2eDeployment } from '../packages/cli/e2e/fixtures/e2e-deployment.ts';
+import { e2eDeployment } from '../apps/cli/e2e/fixtures/e2e-deployment.ts';
 import { stubDeployment } from './stub-deployment.ts';
 
 export interface GeneratedFile {
@@ -33,8 +33,8 @@ export function buildGeneratedFiles(): GeneratedFiles {
 
   const consumers = target.value.checked.consumers;
 
-  // the glue files come from the same code as `pepys build`
-  const stubGlue = collectGlueFiles({ target: target.value, packageRoot: join(root, 'packages') });
+  // the glue files come from the same code as `pepys build`; the stub's plug-ins live in `modules/` and `testing/`, so the repo root holds them all
+  const stubGlue = collectGlueFiles({ target: target.value, packageRoot: root });
 
   const stubPaths = new Set(stubGlue.map((file) => file.path));
 
@@ -49,7 +49,7 @@ export function buildGeneratedFiles(): GeneratedFiles {
     ok: true,
     files: [
       {
-        path: 'packages/schema/src/generated/kysely-db.ts',
+        path: 'libs/schema/src/generated/kysely-db.ts',
         content: formatWithHeader('//', generateKyselyTypes(consumers)),
       },
       ...glue.map((file) => ({ path: relative(root, file.path), content: file.content })),

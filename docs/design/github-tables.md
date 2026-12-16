@@ -395,7 +395,7 @@ links.
 Each stage leaves `main` working. In each stage, also do these:
 
 - Register the stage's consumers with the plug-in and document the kinds they build in the
-  [GitHub package README](../../packages/source-github/README.md).
+  [GitHub package README](../../modules/source-github/README.md).
 - Write
   [the glue](https://github.com/zgeoff/pepys/blob/030102b/docs/architecture/consumers/plug-ins-and-build.md#the-glue)
   of the stage's consumers with `bun run schema:generate`.

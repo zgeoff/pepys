@@ -1,6 +1,6 @@
 import { githubDeliveryConsumers } from '@pepys/source-github';
-import { e2eReadConsumers } from '../../packages/cli/e2e/fixtures/e2e-read-consumers.ts';
-import type { ReadConsumer } from '../../packages/cli/e2e/fixtures/e2e-read-consumers.ts';
+import { e2eReadConsumers } from '../../apps/cli/e2e/fixtures/e2e-read-consumers.ts';
+import type { ReadConsumer } from '../../apps/cli/e2e/fixtures/e2e-read-consumers.ts';
 
 // the package exports the releases' consumer only in this list, second
 const [, githubReleaseConsumer] = githubDeliveryConsumers;

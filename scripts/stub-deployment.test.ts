@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { buildConsumerBuildManifest, checkBuildTarget, writeBuildManifest } from '@pepys/cli';
 import { consumerBuildManifestSchema } from '@pepys/schema';
 import invariant from 'tiny-invariant';
-import manifestCases from '../packages/schema/src/consumer-manifest/consumer-manifest-cases.json' with { type: 'json' };
+import manifestCases from '../libs/schema/src/consumer-manifest/consumer-manifest-cases.json' with { type: 'json' };
 import { stubDeployment } from './stub-deployment.ts';
 
 async function setupTest() {

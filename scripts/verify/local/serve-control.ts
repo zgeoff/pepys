@@ -1,7 +1,7 @@
 import type { TestIdentityIssuer } from '@impz/testing/identity';
 import { implement } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/fetch';
-import { e2eSecrets } from '../../../packages/cli/e2e/fixtures/e2e-secrets.ts';
+import { e2eSecrets } from '../../../apps/cli/e2e/fixtures/e2e-secrets.ts';
 import { controlContract } from './control-contract.ts';
 import type { HostProcess } from './create-host-process.ts';
 

@@ -1,0 +1,39 @@
+{
+  "name": "@pepys/source-github",
+  "version": "0.5.3",
+  "description": "The pepys GitHub plug-in: pull requests, releases, commits and deploys",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zgeoff/pepys.git",
+    "directory": "modules/source-github"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/test-utils"
+  ],
+  "type": "module",
+  "exports": "./src/index.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pepys/kit": "workspace:*",
+    "@zgeoff/std": "catalog:",
+    "kysely": "catalog:",
+    "ts-pattern": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@msw/data": "catalog:",
+    "@orpc/client": "catalog:",
+    "@pepys/api": "workspace:*",
+    "@pepys/ingest": "workspace:*",
+    "@pepys/mock-network": "workspace:*",
+    "@pepys/testing": "workspace:*",
+    "@zgeoff/testing": "catalog:",
+    "msw": "catalog:",
+    "tiny-invariant": "catalog:"
+  }
+}

@@ -22,17 +22,17 @@ jobs:
     uses: zgeoff/tools/.github/workflows/paths-changed.yml@60a09dfb3756ef50b743af17604911bb165e1d2c # main
     with:
       paths: |
-        crates/**
-        packages/ingest/src/fact-log/fixtures/**
-        packages/ingest/src/blob-store/fixtures/**
-        packages/source-github/src/generated/github-pull-request.sql
-        packages/api/src/test-utils/host-tables.json
-        packages/testing/src/ledger/ledger-journey.json
-        packages/testing/src/dock/dock-journey.json
-        packages/kit/src/fact-envelope-cases.json
-        packages/kit/src/links/link-check-cases.json
-        packages/testing/src/scope-replace/scope-replace-cases.json
-        packages/schema/src/consumer-manifest/consumer-manifest-cases.json
+        services/host/**
+        services/ingest/src/fact-log/fixtures/**
+        services/ingest/src/blob-store/fixtures/**
+        modules/source-github/src/generated/github-pull-request.sql
+        services/api/src/test-utils/host-tables.json
+        testing/testing/src/ledger/ledger-journey.json
+        testing/testing/src/dock/dock-journey.json
+        libs/kit/src/fact-envelope-cases.json
+        libs/kit/src/links/link-check-cases.json
+        testing/testing/src/scope-replace/scope-replace-cases.json
+        libs/schema/src/consumer-manifest/consumer-manifest-cases.json
         Cargo.toml
         Cargo.lock
         rust-toolchain.toml

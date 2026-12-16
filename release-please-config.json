@@ -9,62 +9,62 @@
       "extra-files": [
         {
           "type": "json",
-          "path": "packages/api/package.json",
+          "path": "services/api/package.json",
           "jsonpath": "$.version"
         },
         {
           "type": "json",
-          "path": "packages/cli/package.json",
+          "path": "apps/cli/package.json",
           "jsonpath": "$.version"
         },
         {
           "type": "json",
-          "path": "packages/command-subprocess/package.json",
+          "path": "adapters/command-subprocess/package.json",
           "jsonpath": "$.version"
         },
         {
           "type": "json",
-          "path": "packages/contract/package.json",
+          "path": "libs/contract/package.json",
           "jsonpath": "$.version"
         },
         {
           "type": "json",
-          "path": "packages/ingest/package.json",
+          "path": "services/ingest/package.json",
           "jsonpath": "$.version"
         },
         {
           "type": "json",
-          "path": "packages/kit/package.json",
+          "path": "libs/kit/package.json",
           "jsonpath": "$.version"
         },
         {
           "type": "json",
-          "path": "packages/store-turso/package.json",
+          "path": "adapters/store-turso/package.json",
           "jsonpath": "$.version"
         },
         {
           "type": "json",
-          "path": "packages/schema/package.json",
+          "path": "libs/schema/package.json",
           "jsonpath": "$.version"
         },
         {
           "type": "json",
-          "path": "packages/source-github/package.json",
+          "path": "modules/source-github/package.json",
           "jsonpath": "$.version"
         },
         {
           "type": "json",
-          "path": "packages/source-telemetry/package.json",
+          "path": "modules/source-telemetry/package.json",
           "jsonpath": "$.version"
         },
         {
           "type": "json",
-          "path": "packages/telemetry-forwarder/package.json",
+          "path": "apps/telemetry-forwarder/package.json",
           "jsonpath": "$.version"
         },
         {
           "type": "json",
-          "path": "packages/testing/package.json",
+          "path": "testing/testing/package.json",
           "jsonpath": "$.version"
         }
       ]
