@@ -556,17 +556,17 @@ mod second_process {
         }
     }
 
+    // Resolve the binary from the repo root, where `bun run test:e2e:prepare` builds it. A path
+    // relative to this test's own executable breaks whenever cargo moves test executables, as
+    // cargo 1.100 did when it moved them from `target/debug/deps/` to `target/debug/build/`.
     fn find_host_binary() -> std::path::PathBuf {
-        let binary = std::env::current_exe()
-            .expect("this binary")
-            .parent()
-            .and_then(std::path::Path::parent)
-            .expect("the target folder")
-            .join("pepys");
+        let binary =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/debug/pepys");
 
         assert!(
             binary.exists(),
-            "build the host first: bun run test:e2e:prepare"
+            "build the host first, as {} is missing: bun run test:e2e:prepare",
+            binary.display()
         );
 
         binary
