@@ -37,10 +37,6 @@
 
 ## Design
 
-- [Explore pepys through MCP](./design/mcp-exploration.md) — Find connections, inspect evidence and
-  add specialist tools.
-- [pepys design](./design/pepys/README.md) — the parts of pepys that are not fully built, and the
-  index of their design docs.
 - [Links](./design/pepys/links.md)
 - [Enrichment](./design/pepys/enrichment.md)
 - [Search](./design/pepys/search.md)
