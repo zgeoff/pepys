@@ -15,7 +15,7 @@ async function setupTest() {
 
   onTestFinished(() => stack.disposeAsync());
 
-  const directory = await mkdtemp(join(tmpdir(), 'kysely-turso-'));
+  const directory = await mkdtemp(join(tmpdir(), 'store-turso-'));
 
   stack.defer(() => rm(directory, { recursive: true, force: true }));
 

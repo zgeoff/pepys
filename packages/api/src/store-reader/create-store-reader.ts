@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import type { ConsumerDeclaration, ConsumersDB, StoreReader } from '@pepys/kit';
-import { createTursoDialect } from '@pepys/kysely-turso';
+import { createTursoDialect } from '@pepys/store-turso';
 import { connect } from '@tursodatabase/database';
 import type { Database } from '@tursodatabase/database';
 import { Kysely } from 'kysely';

@@ -39,7 +39,7 @@
         },
         {
           "type": "json",
-          "path": "packages/kysely-turso/package.json",
+          "path": "packages/store-turso/package.json",
           "jsonpath": "$.version"
         },
         {

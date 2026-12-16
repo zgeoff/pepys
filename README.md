@@ -2,7 +2,6 @@
   <h1>pepys</h1>
 
   <p>
-    <a href="https://github.com/zgeoff/pepys/releases/latest"><img src="https://img.shields.io/github/v/release/zgeoff/pepys" alt="latest release"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
   </p>
 
@@ -103,9 +102,11 @@ expect(await store.query(shelfTitleQuery, { id: 'shelf:book:atlas' })).toStrictE
   [`@pepys/source-telemetry`](./packages/source-telemetry/README.md) are the plug-ins.
 - [`@pepys/telemetry-forwarder`](./packages/telemetry-forwarder/README.md) sends your coding agents'
   telemetry to ingest.
-- [`@pepys/contract`](./packages/contract/README.md)
-- [`@pepys/schema`](./packages/schema/README.md)
-- [`@pepys/kysely-turso`](./packages/kysely-turso/README.md)
+- [`@pepys/contract`](./packages/contract/README.md) is the oRPC contract for calling the core
+  queries from a typed client.
+- [`@pepys/schema`](./packages/schema/README.md) defines the schema of `consumers.json`.
+- [`@pepys/store-turso`](./packages/store-turso/README.md) is the Kysely dialect for Turso
+  databases.
 
 ## Documentation
 

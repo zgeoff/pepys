@@ -64,8 +64,8 @@
         "@orpc/server": "catalog:",
         "@pepys/contract": "workspace:*",
         "@pepys/kit": "workspace:*",
-        "@pepys/kysely-turso": "workspace:*",
         "@pepys/schema": "workspace:*",
+        "@pepys/store-turso": "workspace:*",
         "@tursodatabase/database": "catalog:",
         "@zgeoff/mcp-auth": "catalog:",
         "@zgeoff/std": "catalog:",
@@ -189,15 +189,6 @@
         "tiny-invariant": "catalog:",
       },
     },
-    "packages/kysely-turso": {
-      "name": "@pepys/kysely-turso",
-      "version": "0.5.3",
-      "dependencies": {
-        "@tursodatabase/database": "catalog:",
-        "kysely": "catalog:",
-        "tiny-invariant": "catalog:",
-      },
-    },
     "packages/mock-network": {
       "name": "@pepys/mock-network",
       "version": "0.0.0",
@@ -256,6 +247,15 @@
         "@zgeoff/testing": "catalog:",
       },
     },
+    "packages/store-turso": {
+      "name": "@pepys/store-turso",
+      "version": "0.5.3",
+      "dependencies": {
+        "@tursodatabase/database": "catalog:",
+        "kysely": "catalog:",
+        "tiny-invariant": "catalog:",
+      },
+    },
     "packages/telemetry-forwarder": {
       "name": "@pepys/telemetry-forwarder",
       "version": "0.5.3",
@@ -280,7 +280,7 @@
       "dependencies": {
         "@pepys/ingest": "workspace:*",
         "@pepys/kit": "workspace:*",
-        "@pepys/kysely-turso": "workspace:*",
+        "@pepys/store-turso": "workspace:*",
         "@tursodatabase/database": "catalog:",
         "kysely": "catalog:",
         "tiny-invariant": "catalog:",
@@ -761,8 +761,6 @@
 
     "@pepys/kit": ["@pepys/kit@workspace:packages/kit"],
 
-    "@pepys/kysely-turso": ["@pepys/kysely-turso@workspace:packages/kysely-turso"],
-
     "@pepys/mock-network": ["@pepys/mock-network@workspace:packages/mock-network"],
 
     "@pepys/schema": ["@pepys/schema@workspace:packages/schema"],
@@ -770,6 +768,8 @@
     "@pepys/source-github": ["@pepys/source-github@workspace:packages/source-github"],
 
     "@pepys/source-telemetry": ["@pepys/source-telemetry@workspace:packages/source-telemetry"],
+
+    "@pepys/store-turso": ["@pepys/store-turso@workspace:packages/store-turso"],
 
     "@pepys/telemetry-forwarder": ["@pepys/telemetry-forwarder@workspace:packages/telemetry-forwarder"],
 

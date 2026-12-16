@@ -49,7 +49,7 @@
       "entry": ["src/**/*.test.ts"],
       "bun": false
     },
-    "packages/kysely-turso": {
+    "packages/store-turso": {
       "entry": ["src/**/*.test.ts"],
       "bun": false
     },

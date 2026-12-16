@@ -1,8 +1,8 @@
 <div align="center">
-  <h1>@pepys/kysely-turso</h1>
+  <h1>@pepys/store-turso</h1>
 
   <p>
-    <a href="https://www.npmjs.com/package/@pepys/kysely-turso"><img src="https://img.shields.io/npm/v/@pepys/kysely-turso" alt="npm version"></a>
+    <a href="https://www.npmjs.com/package/@pepys/store-turso"><img src="https://img.shields.io/npm/v/@pepys/store-turso" alt="npm version"></a>
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
   </p>
 
@@ -11,18 +11,18 @@
   </p>
 </div>
 
-**kysely-turso** is a Kysely dialect for Turso databases on Bun.
+**store-turso** is a Kysely dialect for Turso databases on Bun.
 
 ## Install
 
 ```sh
-bun add @pepys/kysely-turso kysely @tursodatabase/database
+bun add @pepys/store-turso kysely @tursodatabase/database
 ```
 
 ## Usage
 
 ```ts
-import { createTursoDialect } from '@pepys/kysely-turso';
+import { createTursoDialect } from '@pepys/store-turso';
 import { connect } from '@tursodatabase/database';
 import { Kysely } from 'kysely';
 
@@ -51,4 +51,5 @@ const books = await db.selectFrom('book').selectAll().execute();
 
 ## Documentation
 
-Find the Query snapshots page in the [pepys documentation index](../../docs/README.md).
+Read [Query snapshots](../../docs/architecture/reads/query-snapshots.md) to see which snapshots
+queries read, or browse the [pepys documentation index](../../docs/README.md).

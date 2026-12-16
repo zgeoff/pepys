@@ -1,5 +1,5 @@
 import type { CheckedDeployment, ConsumersDB, StoreReader } from '@pepys/kit';
-import { createTursoDialect } from '@pepys/kysely-turso';
+import { createTursoDialect } from '@pepys/store-turso';
 import type { Database } from '@tursodatabase/database';
 import { Kysely } from 'kysely';
 
