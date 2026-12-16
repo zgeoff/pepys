@@ -35,10 +35,10 @@ with its reason. `bun run lint` runs them.
   wraps it". The API's reader opens the files read-only, and the test store builds its database in
   memory. The `turso` entry of import-zones refuses the client anywhere else.
 - Let the Rust host write the store with no port around Turso. This replaces "reach every outside
-  system through a port" in "Ports and adapters" for the writes.
-  [Decision 0023](../../../docs/decisions/0023-ports-strategies-champion-challenger.md) rejects a
-  store port that would have one adapter, and
-  [decision 0009](../../../docs/decisions/0009-turso-store.md) sets the files: one per consumer,
+  system through a port" in "Ports and adapters" for the writes. Add no store port, because it would
+  have one adapter
+  ([decision 0023](../../../docs/decisions/0023-ports-strategies-champion-challenger.md)). Keep the
+  files that [decision 0009](../../../docs/decisions/0009-turso-store.md) sets: one per consumer,
   plus `host.db`. TypeScript reads the store through `StoreReader`, a port with a Turso adapter in
   the API and an in-memory one in the testing package.
 - Run two SQLite engines in the API: Turso for the store, and `bun:sqlite` for the OAuth server's
@@ -46,9 +46,9 @@ with its reason. `bun run lint` runs them.
   belongs to the host, and the API owns only the OAuth database, which
   [decision 0025](../../../docs/decisions/0025-own-oauth-server-with-passkey.md) adds.
 - Write a plug-in's store queries with Kysely in the plug-in's own package under `modules/`. This
-  replaces "confine each outside client library" for Kysely.
-  [Decision 0010](../../../docs/decisions/0010-kysely-for-api-queries.md) gives query authors one
-  typed query tool, with types derived from the consumer declarations.
+  replaces "confine each outside client library" for Kysely. Query authors get one typed query tool,
+  with types derived from the consumer declarations
+  ([decision 0010](../../../docs/decisions/0010-kysely-for-api-queries.md)).
 - Declare `StoreReader`, `SenderProof` and `PullContext` in `@pepys/kit`. This replaces "declare a
   port in the module that calls it, never in a shared lib". A plug-in in another repo implements or
   calls them, and the kit is the one package every plug-in depends on.
