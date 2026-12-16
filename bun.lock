@@ -104,6 +104,7 @@
     },
     "apps/cli/e2e/fixtures/logbook-plugin": {
       "name": "logbook-plugin",
+      "version": "0.0.0",
       "dependencies": {
         "@pepys/kit": "workspace:*",
         "zod": "catalog:",

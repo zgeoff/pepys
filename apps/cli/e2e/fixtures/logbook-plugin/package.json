@@ -1,5 +1,6 @@
 {
   "name": "logbook-plugin",
+  "version": "0.0.0",
   "private": true,
   "description": "A plug-in from outside the pepys packages, for the e2e lane: it imports the kit as a published plug-in does",
   "type": "module",
