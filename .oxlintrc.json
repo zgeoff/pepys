@@ -87,7 +87,7 @@
             "to": ["apps", "services", "modules", "adapters"],
             "allowWithin": "adapters/*",
             "ignore": ["**/*.test.ts", "**/test-utils/**"],
-            "reason": "an adapter imports only libs and the module whose port it implements, and neither adapter here implements one: store-turso gives Kysely a Turso dialect, and command-subprocess implements the CLI's CommandRunner; give an adapter that implements a module's port its own edge that allows that one module"
+            "reason": "an adapter imports only libs and the module whose port it implements, and neither adapter here implements one: store-turso gives Kysely a Turso dialect, and command-subprocess implements the CLI's CommandRunner; when an adapter implements a module's port, add a zone for that module and list it in this edge's allow"
           },
           {
             "name": "lib-dependencies",
