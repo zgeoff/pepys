@@ -30,6 +30,7 @@
   },
   "devDependencies": {
     "@impz/testing": "catalog:",
+    "@pepys/stack": "workspace:*",
     "@zgeoff/testing": "catalog:",
     "zod": "catalog:"
   }

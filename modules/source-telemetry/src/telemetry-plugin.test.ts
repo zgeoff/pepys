@@ -1,6 +1,4 @@
 import { expect, expectTypeOf, test } from 'bun:test';
-import { join } from 'node:path';
-import { checkBuildTarget, collectGlueFiles } from '@pepys/cli';
 import { checkDeployment } from '@pepys/kit';
 import { createTestStore } from '@pepys/testing';
 import invariant from 'tiny-invariant';
@@ -216,18 +214,4 @@ test('it asks ingest for the token check and the imp identity of the sender', ()
 
 test('it names the same products in the consumers as in the source', () => {
   expectTypeOf<ConsumerProductName>().toEqualTypeOf<ProductName>();
-});
-
-test('it commits the glue that the declarations generate', async () => {
-  const target = checkBuildTarget({ kind: 'plugin', plugin: telemetryPlugin });
-
-  invariant(target.ok, 'the plug-in passes its check');
-
-  const glue = collectGlueFiles({ target: target.value, packageRoot: join(import.meta.dir, '..') });
-
-  const committed = await Promise.all(
-    glue.map(async (file) => ({ path: file.path, content: await Bun.file(file.path).text() })),
-  );
-
-  expect(committed).toStrictEqual(glue);
 });

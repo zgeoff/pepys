@@ -13,7 +13,7 @@
     { "match": "apps/cli/src/{main,parse-cli-arguments,run-cli}.ts", "skills": ["verify"] },
     { "match": "apps/cli/src/{build,utils}/**", "skills": ["verify"] },
     { "match": "apps/cli/e2e/fixtures/**", "skills": ["verify"] },
-    { "match": "testing/testing/src/ledger/**", "skills": ["verify"] },
+    { "match": "testing/ledger-plugin/**", "skills": ["verify"] },
     { "match": "services/host/**", "skills": ["verify"] },
     { "match": "testing/stack/**", "skills": ["verify"] },
     { "match": "scripts/verify/**", "skills": ["verify"] }

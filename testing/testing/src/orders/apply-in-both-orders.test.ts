@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { definePlugin } from '@pepys/kit';
 import type { EntityID } from '@pepys/kit';
+import { ledgerAccountConsumer, ledgerPlugin, ledgerSource } from '@pepys/ledger-plugin';
 import { toTagged } from '@zgeoff/std';
-import { ledgerAccountConsumer, ledgerPlugin, ledgerSource } from '../ledger/ledger-plugin.ts';
 import { applyInBothOrders } from './apply-in-both-orders.ts';
 
 async function setupTest() {

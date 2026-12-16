@@ -23,6 +23,8 @@ are in your agent's own install. This repo's own skills are in `.agents/skills/`
 
 | Skill                  | Load before                                                                                       |
 | ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `architecture`         | adding a package, an edge between packages, an outside client library, a port or a contract       |
+| `project-architecture` | the same, beside `architecture` — pepys's departures from it                                      |
 | `code-style`           | writing, reviewing, or renaming any TypeScript                                                    |
 | `project-code-style`   | the same, beside `code-style` — pepys's additions to it                                           |
 | `testing`              | designing, writing, or reviewing tests                                                            |
@@ -52,7 +54,7 @@ services/   deployed servers: the API, ingest, and the Rust host crate
 modules/    one domain area each, with no I/O: the source plug-ins and enrichment
 adapters/   one outside system each: the Turso store and the command subprocess
 libs/       code that belongs to no domain: kit, contract and schema
-testing/    packages that only tests import: the test kit, the mock network and the stack
+testing/    packages that only tests import: the test kit, mock network, stack and ledger plug-in
 research/   spikes, one Bun package each
 scripts/    the repo tooling
 docs/
@@ -121,10 +123,10 @@ docs/
 
 ## Commands
 
-- `bun run typecheck`, `bun run lint`, and `bun run test:related` are the local checks. Run
-  `bun run test:related` locally: `bun run test` runs the whole suite, which rig refuses outside CI
-  unless `RIG_ALLOW_WIDE_RUN=1` is set. To run one test file with `bun test <path>`, run it from the
-  repo root: the root `bunfig.toml` holds the test preload.
+- `bun run typecheck`, `bun run lint`, `bun run boundaries` and `bun run test:related` are the local
+  checks. Run `bun run test:related` locally: `bun run test` runs the whole suite, which rig refuses
+  outside CI unless `RIG_ALLOW_WIDE_RUN=1` is set. To run one test file with `bun test <path>`, run
+  it from the repo root: the root `bunfig.toml` holds the test preload.
 - `bun run lint:full` adds the type-aware pass and the type check. It runs in CI only, so never run
   it locally.
 - `cargo clippy --workspace --all-targets -- -D warnings` and `cargo nextest run` are the local Rust

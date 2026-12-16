@@ -38,3 +38,6 @@ Thumbs.db
 
 # verify CLI state and evidence
 .wringer/
+
+# turbo cache and logs
+.turbo

@@ -1,8 +1,8 @@
 import type { ConsumerDeclaration } from '@pepys/kit';
+import { ledgerAccountConsumer } from '@pepys/ledger-plugin';
 import { githubPullRequestConsumer } from '@pepys/source-github';
 import { telemetryModelRequestConsumer, telemetryTurnCostConsumer } from '@pepys/source-telemetry';
 import { logbookVoyageConsumer } from 'logbook-plugin';
-import { ledgerAccountConsumer } from '../../../../testing/testing/src/ledger/ledger-plugin.ts';
 
 export interface ReadConsumer {
   consumer: ConsumerDeclaration;

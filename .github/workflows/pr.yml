@@ -27,7 +27,7 @@ jobs:
         services/ingest/src/blob-store/fixtures/**
         modules/source-github/src/generated/github-pull-request.sql
         services/api/src/test-utils/host-tables.json
-        testing/testing/src/ledger/ledger-journey.json
+        testing/ledger-plugin/src/ledger-journey.json
         testing/testing/src/dock/dock-journey.json
         libs/kit/src/fact-envelope-cases.json
         libs/kit/src/links/link-check-cases.json

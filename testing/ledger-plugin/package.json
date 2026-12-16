@@ -1,0 +1,15 @@
+{
+  "name": "@pepys/ledger-plugin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The ledger stub plug-in: schema:generate's stub deployment, the test store's tests and the e2e lane run it",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ledger-journey.json": "./src/ledger-journey.json"
+  },
+  "dependencies": {
+    "@pepys/kit": "workspace:*",
+    "zod": "catalog:"
+  }
+}

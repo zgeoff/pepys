@@ -7,10 +7,10 @@ import type { DeploymentClient } from '@pepys/api';
 import { defineDeployment } from '@pepys/kit';
 import type { EntityID, StreamName } from '@pepys/kit';
 import { githubPlugin, githubPullRequestConsumer } from '@pepys/source-github';
+import { stopProcessGroup } from '@pepys/stack/stop-process-group';
 import { S2 } from '@s2-dev/streamstore';
 import { toTagged } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
-import { stopProcessGroup } from '../../../scripts/utils/stop-process-group.ts';
 
 function setupTest() {
   const deployment = defineDeployment({ name: 'github', plugins: [githubPlugin] });

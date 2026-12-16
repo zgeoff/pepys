@@ -3,9 +3,9 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTestIdentityIssuer } from '@impz/testing/identity';
+import { stopProcessGroup } from '@pepys/stack/stop-process-group';
 import { S2 } from '@s2-dev/streamstore';
 import invariant from 'tiny-invariant';
-import { stopProcessGroup } from '../../../scripts/utils/stop-process-group.ts';
 
 async function setupTest() {
   const folder = await mkdtemp(join(tmpdir(), 'pepys-serve-'));

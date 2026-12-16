@@ -7,13 +7,13 @@ import type { TestIdentityIssuer } from '@impz/testing/identity';
 import { createS2FactLog } from '@pepys/ingest';
 import { parseFactEnvelope } from '@pepys/kit';
 import type { FactEnvelope, StreamName, StreamOffset } from '@pepys/kit';
+import ledgerJourney from '@pepys/ledger-plugin/ledger-journey.json' with { type: 'json' };
 import { consumerBuildManifestSchema } from '@pepys/schema';
 import { buildStackEnv } from '@pepys/stack/build-stack-env';
 import { withStack } from '@pepys/stack/with-stack';
 import type { RunningStack } from '@pepys/stack/with-stack';
 import { toTagged } from '@zgeoff/std';
 import { claimFreePorts } from '@zgeoff/testing/process';
-import ledgerJourney from '../../../../testing/testing/src/ledger/ledger-journey.json' with { type: 'json' };
 import { e2eReadConsumers } from './e2e-read-consumers.ts';
 import { e2eSecrets } from './e2e-secrets.ts';
 

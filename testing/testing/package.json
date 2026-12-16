@@ -12,7 +12,6 @@
     "src",
     "!src/**/*.test.ts",
     "!src/**/test-utils",
-    "!src/ledger",
     "!src/dock"
   ],
   "type": "module",
@@ -31,6 +30,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@pepys/ledger-plugin": "workspace:*",
     "@zgeoff/std": "catalog:"
   }
 }

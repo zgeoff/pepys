@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { consumerBuildManifestSchema } from '@pepys/schema';
+import { stopProcessGroup } from '@pepys/stack/stop-process-group';
 import invariant from 'tiny-invariant';
-import { stopProcessGroup } from '../../../scripts/utils/stop-process-group.ts';
 
 // These tests run scriptc, so they need zig and wasm-tools, which only the e2e job installs.
 async function setupTest() {

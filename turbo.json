@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/turbo/schema.json",
+  // turbo otherwise writes a guidance block into the generated AGENTS.md
+  "agentGuidance": false,
+  // Each package's turbo.json tags its folder, and the tags carry no rules. turbo applies a tag rule
+  // to every package a package reaches, it counts dev dependencies, and every package reaches the
+  // root package, which depends on workspace packages. zgeoff/import-zones in .oxlintrc.json holds
+  // the edges between packages.
+  "boundaries": {}
+}

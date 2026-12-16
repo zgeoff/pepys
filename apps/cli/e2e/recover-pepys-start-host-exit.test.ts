@@ -2,9 +2,9 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stopProcessGroup } from '@pepys/stack/stop-process-group';
 import { claimFreePorts } from '@zgeoff/testing/process';
 import invariant from 'tiny-invariant';
-import { stopProcessGroup } from '../../../scripts/utils/stop-process-group.ts';
 import { buildDeploymentEnvironment } from '../src/test-utils/build-deployment-environment.ts';
 
 async function setupTest() {

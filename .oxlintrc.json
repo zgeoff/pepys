@@ -7,7 +7,155 @@
   },
   "rules": {
     // pepys is ES modules throughout, so a module loads through an import
-    "typescript/no-require-imports": "error"
+    "typescript/no-require-imports": "error",
+    // the edges between packages: turbo boundaries can't hold them, because the root package
+    // depends on workspace packages and turbo counts that edge for every package
+    "zgeoff/import-zones": [
+      "error",
+      {
+        "workspaces": [
+          "apps/*",
+          "services/*",
+          "modules/*",
+          "adapters/*",
+          "libs/*",
+          "testing/*",
+          "apps/cli/e2e/fixtures/logbook-plugin"
+        ],
+        "zones": {
+          "packages": [
+            "apps/**",
+            "services/**",
+            "modules/**",
+            "adapters/**",
+            "libs/**",
+            "testing/**"
+          ],
+          "apps": ["apps/**"],
+          "services": ["services/**"],
+          "modules": ["modules/**"],
+          "adapters": ["adapters/**"],
+          "libs": ["libs/**"],
+          "testing": ["testing/**"],
+          "test-utils": ["**/test-utils/**"],
+          "e2e": ["*/*/e2e/**"],
+          "cli": ["apps/cli", "apps/cli/**"],
+          "api": ["services/api", "services/api/**"],
+          "ingest": ["services/ingest", "services/ingest/**"],
+          "kit": ["libs/kit", "libs/kit/**"],
+          "mock-network": ["testing/mock-network", "testing/mock-network/**"],
+          "store-turso": ["adapters/store-turso", "adapters/store-turso/**"],
+          "testing-kit": ["testing/testing", "testing/testing/**"],
+          "core": [
+            "libs/schema/**",
+            "libs/contract/**",
+            "services/ingest/**",
+            "services/api/**",
+            "apps/cli/**",
+            "testing/testing/**",
+            "adapters/store-turso/**",
+            "adapters/command-subprocess/**"
+          ],
+          "plugins": ["modules/source-*", "modules/source-*/**"]
+        },
+        "edges": [
+          {
+            "name": "app-or-service",
+            "from": ["apps", "services"],
+            "to": ["apps", "services"],
+            "allowWithin": "*/*",
+            "ignore": ["apps/cli/**", "**/*.test.ts", "**/test-utils/**", "*/*/e2e/**"],
+            "reason": "an app or a service never imports another app or service; move the shared code into a module or a lib"
+          },
+          {
+            "name": "cli-starts-services",
+            "from": ["cli"],
+            "to": ["apps", "services"],
+            "allow": ["cli", "api", "ingest"],
+            "reason": "pepys start runs ingest and the API inside its own process, so the CLI imports those two services and no other app or service"
+          },
+          {
+            "name": "module-dependencies",
+            "from": ["modules"],
+            "to": ["apps", "services", "adapters"],
+            "ignore": ["**/*.test.ts", "**/test-utils/**"],
+            "reason": "a module imports only modules and libs; declare a port in the module, and let the composition root pass the adapter in"
+          },
+          {
+            "name": "adapter-dependencies",
+            "from": ["adapters"],
+            "to": ["apps", "services", "modules", "adapters"],
+            "allowWithin": "adapters/*",
+            "ignore": ["**/*.test.ts", "**/test-utils/**"],
+            "reason": "an adapter imports only libs and the module whose port it implements, and neither adapter here implements one: store-turso gives Kysely a Turso dialect, and command-subprocess implements the CLI's CommandRunner; when an adapter implements a module's port, add a zone for that module and list it in this edge's allow"
+          },
+          {
+            "name": "lib-dependencies",
+            "from": ["libs"],
+            "to": ["apps", "services", "modules", "adapters"],
+            "reason": "a lib imports only libs"
+          },
+          {
+            "name": "kit-dependencies",
+            "from": ["kit"],
+            "to": ["packages"],
+            "allow": ["kit", "mock-network"],
+            "reason": "the kit is published, so it imports no workspace package; only its tests import the mock network"
+          },
+          {
+            "name": "core-plugins",
+            "from": ["core"],
+            "to": ["plugins"],
+            "ignore": ["apps/cli/e2e/**"],
+            "reason": "a core package works for any plug-in, so it never imports one; only the CLI's e2e tests run a deployment of the plug-ins"
+          },
+          {
+            "name": "test-code-in-production",
+            "from": ["packages"],
+            "to": ["testing", "test-utils", "e2e"],
+            // `*/*/e2e/**` is the e2e folder at a package's root, which no `files` list ships;
+            // an e2e folder under src/ ships, so it gets no exemption
+            "ignore": [
+              "**/*.test.ts",
+              "**/*.test-d.ts",
+              "**/test-utils/**",
+              "*/*/e2e/**",
+              "testing/**"
+            ],
+            "reason": "only a test file imports a testing/ package, a test-utils helper or the e2e lane's code, such as its logbook-plugin fixture; move the import into a test file, or move the code it needs out of the test code"
+          }
+        ],
+        "modules": [
+          {
+            "name": "s2",
+            "modules": ["@s2-dev/streamstore"],
+            "from": ["packages"],
+            "allow": ["ingest"],
+            "ignore": ["*/*/e2e/**"],
+            "reason": "only services/ingest writes the fact log; reach S2 through ingest's fact log, and read it from an e2e test only to check what ingest wrote"
+          },
+          {
+            "name": "turso",
+            "modules": ["@tursodatabase/database"],
+            "from": ["packages"],
+            "allow": ["store-turso", "testing-kit", "api"],
+            "reason": "only adapters/store-turso, the test store in testing/testing and the API's read-only store reader open the store's Turso files"
+          }
+        ],
+        "unresolved": [
+          {
+            "name": "unresolved",
+            "from": ["packages"],
+            "ignore": [
+              "**/*.test.ts",
+              "apps/cli/src/utils/load-build-file.ts",
+              "testing/testing/src/consumer-entries/run-entry.ts"
+            ],
+            "reason": "a package imports another only through the entries its exports list; only a file that loads a plug-in from a path it is given may import a computed path"
+          }
+        ]
+      }
+    ]
   },
   "overrides": [
     {
@@ -45,47 +193,6 @@
       }
     },
     {
-      // a core package works for any plug-in, so it imports the named core packages and no other
-      "files": [
-        "libs/schema/**",
-        "libs/contract/**",
-        "services/ingest/**",
-        "services/api/**",
-        "apps/cli/**",
-        "testing/testing/**",
-        "adapters/store-turso/**",
-        "adapters/command-subprocess/**"
-      ],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": ["@pepys/spike-*", "**/research/**"],
-                "message": "product code never imports a spike"
-              },
-              {
-                "group": [
-                  "@pepys/*",
-                  "!@pepys/kit",
-                  "!@pepys/schema",
-                  "!@pepys/contract",
-                  "!@pepys/ingest",
-                  "!@pepys/api",
-                  "!@pepys/cli",
-                  "!@pepys/testing",
-                  "!@pepys/store-turso",
-                  "!@pepys/command-subprocess"
-                ],
-                "message": "a core package imports only the core packages, never a plug-in"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
       // Kysely's DatabaseConnection fixes the name of its `executeQuery` method
       "files": ["adapters/store-turso/src/create-turso-connection.ts"],
       "rules": {
@@ -99,65 +206,6 @@
         "zgeoff/no-abbreviated-names": [
           "error",
           { "allowedKeys": [{ "key": "msg", "files": ["apps/cli/src/build/**"] }] }
-        ]
-      }
-    },
-    {
-      // the e2e tests of the CLI run a deployment of the source plug-ins, and ship in no package
-      "files": ["apps/cli/e2e/**"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": ["@pepys/spike-*", "**/research/**"],
-                "message": "product code never imports a spike"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      // the kit is published to npm, so it imports no workspace package
-      "files": ["libs/kit/**"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": ["@pepys/spike-*", "**/research/**"],
-                "message": "product code never imports a spike"
-              },
-              {
-                "group": ["@pepys/*"],
-                "message": "the kit is published, so it imports no workspace package"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      // the kit's published files leave its tests out, so a test may import the mock network
-      "files": ["libs/kit/src/**/*.test.ts"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": ["@pepys/spike-*", "**/research/**"],
-                "message": "product code never imports a spike"
-              },
-              {
-                "group": ["@pepys/*", "!@pepys/mock-network"],
-                "message": "the kit is published, so it imports no workspace package"
-              }
-            ]
-          }
         ]
       }
     }
@@ -178,7 +226,6 @@
     "libs/*/src/test-utils/*/generated/**",
     "testing/*/src/generated/**",
     "testing/*/src/test-utils/*/generated/**",
-    "testing/testing/src/ledger/generated/**",
     "testing/testing/src/dock/generated/**",
     "apps/cli/e2e/fixtures/*/src/generated/**"
   ]

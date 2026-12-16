@@ -1,8 +1,8 @@
 import { coreToolNames, defineDeployment } from '@pepys/kit';
+import { ledgerPlugin } from '@pepys/ledger-plugin';
 import { githubPlugin } from '@pepys/source-github';
 import { buildTelemetryTools, telemetryPlugin } from '@pepys/source-telemetry';
 import { logbookPlugin } from 'logbook-plugin';
-import { ledgerPlugin } from '../../../../testing/testing/src/ledger/ledger-plugin.ts';
 
 const tools = buildTelemetryTools({
   dock: { issuer: 'harbour-broker', subject: 'verify-agent' },
