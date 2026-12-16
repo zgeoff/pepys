@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serveAPI } from '@pepys/api';
 import { serveIngest } from '@pepys/ingest';
+import { systemClock } from '@zgeoff/std';
 import { e2eDeployment } from '../../../packages/cli/e2e/fixtures/e2e-deployment.ts';
 import { startE2EStack } from '../../../packages/cli/e2e/fixtures/start-e2e-stack.ts';
 import { StackInterruptedError } from '../../../stack/stack-interrupted-error.ts';
@@ -58,6 +59,8 @@ async function runParts(
   const stopIngest = await serveIngest({
     deployment: e2eDeployment,
     environment: started.environment,
+    clock: systemClock,
+    fetch,
     exitOnSignal: false,
     signal: stopSignal,
   });

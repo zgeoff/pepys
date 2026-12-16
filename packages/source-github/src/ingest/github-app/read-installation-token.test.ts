@@ -26,7 +26,7 @@ test('it creates the token with a JWT signed after the installation answer', asy
 
       return signed.at(-1) ?? '';
     },
-    { log: createLogger({ write: () => {} }), signal: new AbortController().signal },
+    { log: createLogger({ write: () => {} }), fetch, signal: new AbortController().signal },
   );
 
   expect(token).toStrictEqual({ kind: 'token', token: 'ghs_quay' });

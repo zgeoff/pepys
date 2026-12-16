@@ -1,5 +1,6 @@
 import type { FactEnvelope, Result, StreamName, StreamOffset } from '@pepys/kit';
 import { toTagged } from '@zgeoff/std';
+import type { Clock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { checkAppendBatch } from '../../utils/check-append-batch.ts';
 import type { AppendBatchOutcome, FactLog, StoredFact } from '../fact-log.ts';
@@ -37,15 +38,24 @@ interface LateAppend {
   bodies: readonly string[];
 }
 
+interface MemoryFactLogOptions {
+  streams: readonly StreamName[];
+
+  // stamps `appendedAtMs` on each stored fact
+  clock: Clock;
+}
+
 interface MemoryState {
+  clock: Clock;
   records: Map<StreamName, MemoryRecord[]>;
   fault: Fault | null;
   late: LateAppend | null;
 }
 
-export function createMemoryFactLog(streams: readonly StreamName[]): MemoryFactLog {
+export function createMemoryFactLog(options: MemoryFactLogOptions): MemoryFactLog {
   const state: MemoryState = {
-    records: new Map(streams.map((stream) => [stream, []])),
+    clock: options.clock,
+    records: new Map(options.streams.map((stream) => [stream, []])),
     fault: null,
     late: null,
   };
@@ -97,7 +107,7 @@ function appendBatch(
   }
 
   if (fault?.kind === 'drop') {
-    pushOtherWriter(stored, fault.thenAppend);
+    pushOtherWriter(state, stored, fault.thenAppend);
 
     return { kind: 'unknown' };
   }
@@ -108,7 +118,7 @@ function appendBatch(
     return { kind: 'unknown' };
   }
 
-  pushBodies(stored, checked.value);
+  pushBodies(state, stored, checked.value);
 
   return fault === null
     ? { kind: 'acknowledged', firstOffset: expectedTail, count: checked.value.length }
@@ -125,23 +135,27 @@ function landLateAppend(state: MemoryState): void {
   const stored = late === null ? undefined : state.records.get(late.stream);
 
   if (late !== null && stored !== undefined) {
-    pushBodies(stored, late.bodies);
+    pushBodies(state, stored, late.bodies);
   }
 }
 
-function pushBodies(stored: MemoryRecord[], bodies: readonly string[]): void {
-  const appendedAtMs = Date.now();
+function pushBodies(state: MemoryState, stored: MemoryRecord[], bodies: readonly string[]): void {
+  const appendedAtMs = state.clock.now();
 
   for (const body of bodies) {
     stored.push({ body, appendedAtMs });
   }
 }
 
-function pushOtherWriter(stored: MemoryRecord[], facts: readonly FactEnvelope<unknown>[]): void {
+function pushOtherWriter(
+  state: MemoryState,
+  stored: MemoryRecord[],
+  facts: readonly FactEnvelope<unknown>[],
+): void {
   const checked = checkAppendBatch(facts);
 
   invariant(checked.ok, 'the facts of a second writer pass the append checks');
-  pushBodies(stored, checked.value);
+  pushBodies(state, stored, checked.value);
 }
 
 type StreamRead<Value> = Result<Value, { reason: 'unknown-stream' }>;

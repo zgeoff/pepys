@@ -4,7 +4,7 @@ import type { EntityID, FactEnvelope, FactID, StreamName, StreamOffset } from '@
 import { toTagged } from '@zgeoff/std';
 import { P, match } from 'ts-pattern';
 import { z } from 'zod';
-import type { FactLog, StoredFact } from './fact-log.ts';
+import type { FactLog, StoredFact } from '../fact-log/fact-log.ts';
 
 const streamSchema = z.string().transform((text) => toTagged<StreamName>(text));
 const offsetSchema = z.number().transform((value) => toTagged<StreamOffset>(value));
@@ -58,7 +58,7 @@ const fixtureSchema = z.strictObject({
 // The name is the fixture's file name without `.json`.
 export type FactLogFixture = z.infer<typeof fixtureSchema> & { name: string };
 
-const fixturesDirectory = join(import.meta.dir, 'fixtures');
+const fixturesDirectory = join(import.meta.dir, '../fact-log/fixtures');
 
 export function readFactLogFixtures(): FactLogFixture[] {
   return readdirSync(fixturesDirectory)

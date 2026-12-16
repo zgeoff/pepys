@@ -32,6 +32,7 @@
     "@orpc/client": "catalog:",
     "@pepys/mock-network": "workspace:*",
     "@pepys/testing": "workspace:*",
+    "@zgeoff/testing": "catalog:",
     "msw": "catalog:",
     "tiny-invariant": "catalog:"
   }

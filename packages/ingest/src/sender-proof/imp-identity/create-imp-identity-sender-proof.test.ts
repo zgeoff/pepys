@@ -3,7 +3,8 @@ import { verifyImpIdentity } from '@impz/client/identity';
 import { createTestIdentityIssuer } from '@impz/testing/identity';
 import { createLogger } from '@pepys/kit';
 import type { StreamOffset } from '@pepys/kit';
-import { toTagged } from '@zgeoff/std';
+import { systemClock, toTagged } from '@zgeoff/std';
+import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { createMemoryFactLog } from '../../fact-log/memory/create-memory-fact-log.ts';
 import { createIngest } from '../../receive/create-ingest.ts';
@@ -15,7 +16,7 @@ type Verify = typeof verifyImpIdentity;
 
 function setupTest() {
   const stub = buildStubReceiveDeployment();
-  const log = createMemoryFactLog([stub.streams.lamp]);
+  const log = createMemoryFactLog({ streams: [stub.streams.lamp], clock: systemClock });
   const lines: string[] = [];
   const logger = createLogger({ write: (line) => lines.push(line) });
 
@@ -28,11 +29,12 @@ function setupTest() {
         senderProof: createImpIdentitySenderProof({
           verify,
           trust,
-          now: () => 1_794_370_812_400,
+          clock: createFakeClock({ startMs: 1_794_370_812_400 }),
           logger,
         }),
         appendRetry: { maxAttempts: 1, retryDelayMs: 0 },
-        now: () => 0,
+        clock: createFakeClock(),
+        fetch,
         logger,
       }),
     readLogged: () => lines.map((line): unknown => JSON.parse(line)),

@@ -1,12 +1,13 @@
 import { verifyImpIdentity } from '@impz/client/identity';
 import type { Logger, Result, SenderProof, SourceDefinition } from '@pepys/kit';
+import type { Clock } from '@zgeoff/std';
 import { createImpIdentitySenderProof } from './create-imp-identity-sender-proof.ts';
 import { readImpIdentityTrust } from './read-imp-identity-trust.ts';
 
 interface SenderProofReadOptions {
   sources: readonly SourceDefinition[];
   environment: Readonly<Record<string, string | undefined>>;
-  now: () => number;
+  clock: Clock;
 
   // defaults to a logger that writes to stderr
   logger?: Logger | undefined;
@@ -32,7 +33,7 @@ export async function readImpIdentitySenderProof(
     value: createImpIdentitySenderProof({
       verify: verifyImpIdentity,
       trust: trust.value,
-      now: options.now,
+      clock: options.clock,
       logger: options.logger,
     }),
   };

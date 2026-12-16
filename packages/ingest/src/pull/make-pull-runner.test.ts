@@ -1,7 +1,9 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { createLogger, toStreamName } from '@pepys/kit';
 import type { StreamName, StreamOffset } from '@pepys/kit';
-import { toTagged } from '@zgeoff/std';
+import { systemClock, toTagged } from '@zgeoff/std';
+import type { Clock } from '@zgeoff/std';
+import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import type { FactLog } from '../fact-log/fact-log.ts';
 import { createMemoryFactLog } from '../fact-log/memory/create-memory-fact-log.ts';
@@ -12,20 +14,30 @@ import type { StubPulls } from '../test-utils/build-stub-pull-deployment.ts';
 import { buildTestFact } from '../test-utils/build-test-fact.ts';
 import { cursorStream } from './cursors/cursor-stream.ts';
 
+interface TimeHolder {
+  timeMs: number;
+}
+
 function setupTest() {
   const logger = createLogger({ write: () => {} });
 
   return {
     tide: toStreamName('facts.almanac.tide'),
     moon: toStreamName('facts.almanac.moon'),
-    createIngest: (log: FactLog, pullsBySource: Readonly<Record<string, StubPulls>>) =>
+    createIngest: (
+      log: FactLog,
+      pullsBySource: Readonly<Record<string, StubPulls>>,
+      pullFetch: (request: Request) => Promise<Response> = fetch,
+      clock: Clock = createFakeClock({ startMs: Date.parse('2026-10-01T08:00:00Z') }),
+    ) =>
       createIngest({
         deployment: buildStubPullDeployment(pullsBySource),
         secrets: {},
         log,
         senderProof: noSenderProof,
         appendRetry: { maxAttempts: 1, retryDelayMs: 0 },
-        now: () => Date.parse('2026-10-01T08:00:00Z'),
+        clock,
+        fetch: pullFetch,
         logger,
       }),
     readFacts: async (log: FactLog, stream: StreamName) => {
@@ -40,7 +52,7 @@ function setupTest() {
 
 test('it writes one cursor record for the source and the pull path, after the facts of a stored run', async () => {
   const ctx = setupTest();
-  const memory = createMemoryFactLog([ctx.tide, cursorStream]);
+  const memory = createMemoryFactLog({ streams: [ctx.tide, cursorStream], clock: systemClock });
   const appended: StreamName[] = [];
 
   const log: FactLog = {
@@ -94,7 +106,7 @@ test.each([
   { row: 'one append of two', streams: [toStreamName('facts.almanac.tide')] },
 ])('it writes no cursor record for a run whose facts fail $row', async (row) => {
   const ctx = setupTest();
-  const log = createMemoryFactLog([...row.streams, cursorStream]);
+  const log = createMemoryFactLog({ streams: [...row.streams, cursorStream], clock: systemClock });
 
   const ingest = ctx.createIngest(log, {
     almanac: {
@@ -125,7 +137,7 @@ test.each([
 
 test('it writes no cursor record for a run that ends on the cursor it started from', async () => {
   const ctx = setupTest();
-  const log = createMemoryFactLog([ctx.tide, cursorStream]);
+  const log = createMemoryFactLog({ streams: [ctx.tide, cursorStream], clock: systemClock });
 
   const ingest = ctx.createIngest(log, {
     almanac: {
@@ -146,7 +158,7 @@ test('it writes no cursor record for a run that ends on the cursor it started fr
 
 test('it refuses a run whose cursor record the log refuses', async () => {
   const ctx = setupTest();
-  const log = createMemoryFactLog([ctx.tide]);
+  const log = createMemoryFactLog({ streams: [ctx.tide], clock: systemClock });
 
   const ingest = ctx.createIngest(log, {
     almanac: {
@@ -165,7 +177,7 @@ test('it refuses a run whose cursor record the log refuses', async () => {
 
 test('it answers not-stored for a run whose cursor record gets no acknowledgement', async () => {
   const ctx = setupTest();
-  const log = createMemoryFactLog([ctx.tide, cursorStream]);
+  const log = createMemoryFactLog({ streams: [ctx.tide, cursorStream], clock: systemClock });
 
   const ingest = ctx.createIngest(log, {
     almanac: {
@@ -190,34 +202,37 @@ test('it runs a second pull path of a source only after the first one ends', asy
   const started = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
 
-  const ingest = ctx.createIngest(createMemoryFactLog([cursorStream]), {
-    almanac: {
-      live: {
-        intervalMs: null,
-        pull: async () => {
-          events.push('live starts');
-          started.resolve();
+  const ingest = ctx.createIngest(
+    createMemoryFactLog({ streams: [cursorStream], clock: systemClock }),
+    {
+      almanac: {
+        live: {
+          intervalMs: null,
+          pull: async () => {
+            events.push('live starts');
+            started.resolve();
 
-          await release.promise;
+            await release.promise;
 
-          events.push('live ends');
+            events.push('live ends');
 
-          return { kind: 'unavailable', retryAfterMs: 1 };
+            return { kind: 'unavailable', retryAfterMs: 1 };
+          },
+        },
+        recovery: {
+          intervalMs: null,
+          pull: () => {
+            events.push('recovery starts');
+
+            return Promise.resolve({ kind: 'unavailable', retryAfterMs: 1 });
+          },
         },
       },
-      recovery: {
-        intervalMs: null,
-        pull: () => {
-          events.push('recovery starts');
-
-          return Promise.resolve({ kind: 'unavailable', retryAfterMs: 1 });
-        },
+      tally: {
+        live: { intervalMs: null, pull: () => Promise.resolve({ kind: 'expired' }) },
       },
     },
-    tally: {
-      live: { intervalMs: null, pull: () => Promise.resolve({ kind: 'expired' }) },
-    },
-  });
+  );
 
   const signal = new AbortController().signal;
 
@@ -241,23 +256,26 @@ test('it runs the pull paths of two sources at the same time', async () => {
   const started = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
 
-  const ingest = ctx.createIngest(createMemoryFactLog([cursorStream]), {
-    almanac: {
-      live: {
-        intervalMs: null,
-        pull: async () => {
-          started.resolve();
+  const ingest = ctx.createIngest(
+    createMemoryFactLog({ streams: [cursorStream], clock: systemClock }),
+    {
+      almanac: {
+        live: {
+          intervalMs: null,
+          pull: async () => {
+            started.resolve();
 
-          await release.promise;
+            await release.promise;
 
-          return { kind: 'unavailable', retryAfterMs: 1 };
+            return { kind: 'unavailable', retryAfterMs: 1 };
+          },
         },
       },
+      tally: {
+        live: { intervalMs: null, pull: () => Promise.resolve({ kind: 'expired' }) },
+      },
     },
-    tally: {
-      live: { intervalMs: null, pull: () => Promise.resolve({ kind: 'expired' }) },
-    },
-  });
+  );
 
   const signal = new AbortController().signal;
 
@@ -282,28 +300,31 @@ test('it refuses a run whose signal aborts while it waits, and never starts its 
   const started = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
 
-  const ingest = ctx.createIngest(createMemoryFactLog([cursorStream]), {
-    almanac: {
-      live: {
-        intervalMs: null,
-        pull: async () => {
-          started.resolve();
+  const ingest = ctx.createIngest(
+    createMemoryFactLog({ streams: [cursorStream], clock: systemClock }),
+    {
+      almanac: {
+        live: {
+          intervalMs: null,
+          pull: async () => {
+            started.resolve();
 
-          await release.promise;
+            await release.promise;
 
-          return { kind: 'unavailable', retryAfterMs: 1 };
+            return { kind: 'unavailable', retryAfterMs: 1 };
+          },
         },
-      },
-      recovery: {
-        intervalMs: null,
-        pull: () => {
-          events.push('recovery starts');
+        recovery: {
+          intervalMs: null,
+          pull: () => {
+            events.push('recovery starts');
 
-          return Promise.resolve({ kind: 'unavailable', retryAfterMs: 1 });
+            return Promise.resolve({ kind: 'unavailable', retryAfterMs: 1 });
+          },
         },
       },
     },
-  });
+  );
 
   const held = ingest.runPull('almanac', 'live', null, new AbortController().signal);
 
@@ -335,31 +356,34 @@ test('it keeps a run behind a stopped one waiting until the run ahead of both en
   const started = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
 
-  const ingest = ctx.createIngest(createMemoryFactLog([cursorStream]), {
-    almanac: {
-      live: {
-        intervalMs: null,
-        pull: async () => {
-          started.resolve();
+  const ingest = ctx.createIngest(
+    createMemoryFactLog({ streams: [cursorStream], clock: systemClock }),
+    {
+      almanac: {
+        live: {
+          intervalMs: null,
+          pull: async () => {
+            started.resolve();
 
-          await release.promise;
+            await release.promise;
 
-          events.push('live ends');
+            events.push('live ends');
 
-          return { kind: 'unavailable', retryAfterMs: 1 };
+            return { kind: 'unavailable', retryAfterMs: 1 };
+          },
         },
-      },
-      recovery: { intervalMs: null, pull: () => Promise.resolve({ kind: 'expired' }) },
-      backfill: {
-        intervalMs: null,
-        pull: () => {
-          events.push('backfill starts');
+        recovery: { intervalMs: null, pull: () => Promise.resolve({ kind: 'expired' }) },
+        backfill: {
+          intervalMs: null,
+          pull: () => {
+            events.push('backfill starts');
 
-          return Promise.resolve({ kind: 'unavailable', retryAfterMs: 1 });
+            return Promise.resolve({ kind: 'unavailable', retryAfterMs: 1 });
+          },
         },
       },
     },
-  });
+  );
 
   const signal = new AbortController().signal;
 
@@ -389,41 +413,44 @@ test('it makes a run that asks after a waiting run stopped wait for the run ahea
   const started = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
 
-  const ingest = ctx.createIngest(createMemoryFactLog([cursorStream]), {
-    almanac: {
-      live: {
-        intervalMs: null,
-        pull: async () => {
-          started.resolve();
+  const ingest = ctx.createIngest(
+    createMemoryFactLog({ streams: [cursorStream], clock: systemClock }),
+    {
+      almanac: {
+        live: {
+          intervalMs: null,
+          pull: async () => {
+            started.resolve();
 
-          await release.promise;
+            await release.promise;
 
-          events.push('live ends');
+            events.push('live ends');
 
-          return { kind: 'unavailable', retryAfterMs: 1 };
+            return { kind: 'unavailable', retryAfterMs: 1 };
+          },
+        },
+        recovery: { intervalMs: null, pull: () => Promise.resolve({ kind: 'expired' }) },
+        backfill: {
+          intervalMs: null,
+          pull: () => {
+            events.push('backfill starts');
+
+            return Promise.resolve({ kind: 'unavailable', retryAfterMs: 1 });
+          },
         },
       },
-      recovery: { intervalMs: null, pull: () => Promise.resolve({ kind: 'expired' }) },
-      backfill: {
-        intervalMs: null,
-        pull: () => {
-          events.push('backfill starts');
+      gazette: {
+        live: {
+          intervalMs: null,
+          pull: () => {
+            events.push('gazette ends');
 
-          return Promise.resolve({ kind: 'unavailable', retryAfterMs: 1 });
+            return Promise.resolve({ kind: 'unavailable', retryAfterMs: 1 });
+          },
         },
       },
     },
-    gazette: {
-      live: {
-        intervalMs: null,
-        pull: () => {
-          events.push('gazette ends');
-
-          return Promise.resolve({ kind: 'unavailable', retryAfterMs: 1 });
-        },
-      },
-    },
-  });
+  );
 
   const signal = new AbortController().signal;
 
@@ -448,4 +475,76 @@ test('it makes a run that asks after a waiting run stopped wait for the run ahea
   await Promise.all([held, after]);
 
   expect(events).toStrictEqual(['gazette ends', 'live ends', 'backfill starts']);
+});
+
+test('it gives a pull the fetch that ingest runs on', async () => {
+  const ctx = setupTest();
+  const log = createMemoryFactLog({ streams: [ctx.tide, cursorStream], clock: systemClock });
+  const requested: string[] = [];
+
+  const ingest = ctx.createIngest(
+    log,
+    {
+      almanac: {
+        recovery: {
+          intervalMs: null,
+          pull: async (_cursor, context) => {
+            await context.fetch(new Request('https://almanac.example/tides'));
+
+            return { kind: 'batch', batch: { facts: [] }, cursor: 'tide-1', isDone: true };
+          },
+        },
+      },
+    },
+    (request) => {
+      requested.push(request.url);
+
+      return Promise.resolve(new Response('{}'));
+    },
+  );
+
+  await ingest.runPull('almanac', 'recovery', null, new AbortController().signal);
+
+  expect(requested).toStrictEqual(['https://almanac.example/tides']);
+});
+
+test('it gives a pull the time of a clock whose now reads its own state', async () => {
+  const tideClock = {
+    ...createFakeClock({ startMs: 0 }),
+    timeMs: 1_700_000_000_000,
+    now(this: TimeHolder) {
+      return this.timeMs;
+    },
+  };
+
+  const ctx = setupTest();
+  const log = createMemoryFactLog({ streams: [ctx.tide, cursorStream], clock: systemClock });
+  const seen: number[] = [];
+
+  const ingest = ctx.createIngest(
+    log,
+    {
+      almanac: {
+        recovery: {
+          intervalMs: null,
+          pull: (_cursor, context) => {
+            seen.push(context.now());
+
+            return Promise.resolve({
+              kind: 'batch',
+              batch: { facts: [] },
+              cursor: 'tide-1',
+              isDone: true,
+            });
+          },
+        },
+      },
+    },
+    fetch,
+    tideClock,
+  );
+
+  await ingest.runPull('almanac', 'recovery', null, new AbortController().signal);
+
+  expect(seen).toStrictEqual([1_700_000_000_000]);
 });

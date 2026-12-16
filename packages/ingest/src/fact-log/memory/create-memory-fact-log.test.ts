@@ -1,13 +1,15 @@
 import { expect, test } from 'bun:test';
 import type { StreamName, StreamOffset } from '@pepys/kit';
-import { toTagged } from '@zgeoff/std';
+import { systemClock, toTagged } from '@zgeoff/std';
+import type { Clock } from '@zgeoff/std';
+import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { buildTestFact } from '../../test-utils/build-test-fact.ts';
 import { createMemoryFactLog } from './create-memory-fact-log.ts';
 
-function setupTest() {
+function setupTest(clock: Clock = systemClock) {
   const stream = toTagged<StreamName>('facts.manual.link');
-  const log = createMemoryFactLog([stream]);
+  const log = createMemoryFactLog({ streams: [stream], clock });
 
   return {
     stream,
@@ -185,4 +187,16 @@ test('it keeps a stored fact as appended when a reader changes what it read', as
   invariant(second.ok);
 
   expect(second.value[0]?.fact.type).toBe('link.asserted');
+});
+
+test('it stamps an appended fact with the time of the clock it was given', async () => {
+  const ctx = setupTest(createFakeClock({ startMs: 1_700_000_000_000 }));
+
+  await ctx.log.appendBatch(ctx.stream, [buildTestFact('event:test:a')], toTagged<StreamOffset>(0));
+
+  const read = await ctx.log.read(ctx.stream, toTagged<StreamOffset>(0), 100);
+
+  invariant(read.ok);
+
+  expect(read.value.map((stored) => stored.appendedAtMs)).toStrictEqual([1_700_000_000_000]);
 });

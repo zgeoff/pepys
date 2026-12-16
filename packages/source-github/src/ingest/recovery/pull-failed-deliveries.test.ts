@@ -19,6 +19,7 @@ function setupTest() {
       PEPYS_GITHUB_APP_PRIVATE_KEY: keys.privateKey.export({ type: 'pkcs1', format: 'pem' }),
     },
     now: () => 1_800_000_000_000,
+    fetch,
     marks: [],
     log: createLogger({ write: (line) => lines.push(line) }),
     signal: stopping.signal,
@@ -242,6 +243,7 @@ test('it rejects the pull when the App private key cannot sign', async () => {
   const pulled = await pullFailedDeliveries(null, {
     env: { PEPYS_GITHUB_APP_ID: '4242', PEPYS_GITHUB_APP_PRIVATE_KEY: 'not a key' },
     now: () => 1_800_000_000_000,
+    fetch,
     marks: [],
     log: createLogger({ write: () => {} }),
     signal: new AbortController().signal,
@@ -287,6 +289,7 @@ test('it reads a page that GitHub serves after the JWT of the first page expired
       PEPYS_GITHUB_APP_PRIVATE_KEY: keys.privateKey.export({ type: 'pkcs1', format: 'pem' }),
     },
     now: () => nowMs,
+    fetch,
     marks: [],
     log: createLogger({ write: () => {} }),
     signal: new AbortController().signal,
