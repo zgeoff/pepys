@@ -38,6 +38,7 @@
           "libs": ["libs/**"],
           "testing": ["testing/**"],
           "test-utils": ["**/test-utils/**"],
+          "e2e": ["*/*/e2e/**"],
           "cli": ["apps/cli", "apps/cli/**"],
           "api": ["services/api", "services/api/**"],
           "ingest": ["services/ingest", "services/ingest/**"],
@@ -111,7 +112,7 @@
           {
             "name": "test-code-in-production",
             "from": ["packages"],
-            "to": ["testing", "test-utils"],
+            "to": ["testing", "test-utils", "e2e"],
             // `*/*/e2e/**` is the e2e folder at a package's root, which no `files` list ships;
             // an e2e folder under src/ ships, so it gets no exemption
             "ignore": [
@@ -121,7 +122,7 @@
               "*/*/e2e/**",
               "testing/**"
             ],
-            "reason": "only a test file imports a testing/ package or a test-utils helper; move the import into a test file, or move the code it needs out of the test code"
+            "reason": "only a test file imports a testing/ package, a test-utils helper or the e2e lane's code, such as its logbook-plugin fixture; move the import into a test file, or move the code it needs out of the test code"
           }
         ],
         "modules": [
