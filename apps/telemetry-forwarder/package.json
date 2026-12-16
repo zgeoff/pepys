@@ -1,6 +1,6 @@
 {
   "name": "@pepys/telemetry-forwarder",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "description": "The pepys telemetry forwarder: queues the OTLP log exports of coding agents on disk and sends them to ingest",
   "license": "MIT",
   "repository": {
