@@ -2,10 +2,10 @@
 name: project-architecture
 description:
   "pepys's departures from the shared architecture skill: the CLI's two edges into services, package
-  edges held in import-zones and not in turbo tags, the store with no port, the two SQLite engines,
-  Kysely in plug-in code, the ports the kit declares, services that a deployment in another repo
-  starts, and the host's reads of TypeScript case files. Load it beside architecture before you add
-  a package, an edge between packages, an outside client library or a port in pepys."
+  edges held in import-zones and not in turbo tags, the Turso client in three packages, the host's
+  store writes with no port, the two SQLite engines, Kysely in plug-in code, the ports the kit
+  declares, services that a deployment in another repo starts, and the host's reads of TypeScript
+  case files. Load it beside architecture whenever you load that skill in pepys."
 metadata:
   kind: rule-set
 ---
@@ -16,7 +16,7 @@ metadata:
 
 Each bullet replaces a rule in the shared `architecture` skill. Find the edges and the confined
 libraries in the `zgeoff/import-zones` entry of [`.oxlintrc.json`](../../../.oxlintrc.json), each
-with its reason.
+with its reason. `bun run lint` runs them.
 
 - Let `apps/cli` import `@pepys/api` and `@pepys/ingest`, and no other app or service. This replaces
   "never on another app or service" in the "Dependency edges" section. `pepys start` runs ingest and
@@ -32,13 +32,15 @@ with its reason.
 - Open the store's Turso files with `@tursodatabase/database` in three packages:
   `adapters/store-turso`, the API's read-only store reader in `services/api`, and the test store in
   `testing/testing`. This replaces "confine each outside client library to the one package that
-  wraps it". The `turso` entry of import-zones refuses it anywhere else.
-- Reach the store with no port. This replaces "reach every outside system through a port" in "Ports
-  and adapters". The Rust host writes the store, one Turso file per consumer plus `host.db`, and the
-  TypeScript side only reads it.
+  wraps it". The API's reader opens the files read-only, and the test store builds its database in
+  memory. The `turso` entry of import-zones refuses the client anywhere else.
+- Let the Rust host write the store with no port around Turso. This replaces "reach every outside
+  system through a port" in "Ports and adapters" for the writes.
   [Decision 0023](../../../docs/decisions/0023-ports-strategies-champion-challenger.md) rejects a
-  port that would have one adapter, and [decision 0009](../../../docs/decisions/0009-turso-store.md)
-  sets the file layout.
+  store port that would have one adapter, and
+  [decision 0009](../../../docs/decisions/0009-turso-store.md) sets the files: one per consumer,
+  plus `host.db`. TypeScript reads the store through `StoreReader`, a port with a Turso adapter in
+  the API and an in-memory one in the testing package.
 - Run two SQLite engines in the API: Turso for the store, and `bun:sqlite` for the OAuth server's
   database. This replaces "keep each service's state in one database" in "Data and state". The store
   belongs to the host, and the API owns only the OAuth database, which
@@ -54,8 +56,6 @@ with its reason.
   deployment, in this repo or another, call them. This replaces "build every real adapter in one
   composition root" in "Assembly". A deployment picks its own plug-ins, so it starts the services
   itself. `bun run test:e2e:outside` starts one from outside the repo.
-- Export `init` and `update` wrappers from each consumer file, as the `project-code-style` skill
-  says. scriptc, which compiles each consumer, sets that shape.
 - Read the TypeScript packages' JSON case files from the Rust host with `include_str!`, across the
   package line. This replaces "import another package only through an entry its `exports` lists" in
   "Layout". Each case file is the one golden fixture that both languages test against. The
