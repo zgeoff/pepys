@@ -63,7 +63,7 @@
             "from": ["apps", "services"],
             "to": ["apps", "services"],
             "allowWithin": "*/*",
-            "ignore": ["apps/cli/**", "**/*.test.ts", "**/test-utils/**", "**/e2e/**"],
+            "ignore": ["apps/cli/**", "**/*.test.ts", "**/test-utils/**", "*/*/e2e/**"],
             "reason": "an app or a service never imports another app or service; move the shared code into a module or a lib"
           },
           {
@@ -112,11 +112,13 @@
             "name": "test-code-in-production",
             "from": ["packages"],
             "to": ["testing", "test-utils"],
+            // `*/*/e2e/**` is the e2e folder at a package's root, which no `files` list ships;
+            // an e2e folder under src/ ships, so it gets no exemption
             "ignore": [
               "**/*.test.ts",
               "**/*.test-d.ts",
               "**/test-utils/**",
-              "**/e2e/**",
+              "*/*/e2e/**",
               "testing/**"
             ],
             "reason": "only a test file imports a testing/ package or a test-utils helper; move the import into a test file, or move the code it needs out of the test code"
@@ -128,7 +130,7 @@
             "modules": ["@s2-dev/streamstore"],
             "from": ["packages"],
             "allow": ["ingest"],
-            "ignore": ["**/e2e/**"],
+            "ignore": ["*/*/e2e/**"],
             "reason": "only services/ingest writes the fact log; reach S2 through ingest's fact log, and read it from an e2e test only to check what ingest wrote"
           },
           {
