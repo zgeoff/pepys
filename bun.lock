@@ -58,11 +58,11 @@
     },
     "adapters/command-subprocess": {
       "name": "@pepys/command-subprocess",
-      "version": "0.5.3",
+      "version": "0.6.0",
     },
     "adapters/store-turso": {
       "name": "@pepys/store-turso",
-      "version": "0.5.3",
+      "version": "0.6.0",
       "dependencies": {
         "@tursodatabase/database": "catalog:",
         "kysely": "catalog:",
@@ -71,7 +71,7 @@
     },
     "apps/cli": {
       "name": "@pepys/cli",
-      "version": "0.5.3",
+      "version": "0.6.0",
       "bin": {
         "pepys": "./src/main.ts",
       },
@@ -112,7 +112,7 @@
     },
     "apps/telemetry-forwarder": {
       "name": "@pepys/telemetry-forwarder",
-      "version": "0.5.3",
+      "version": "0.6.0",
       "bin": {
         "pepys-telemetry-forwarder": "./src/main.ts",
       },
@@ -130,7 +130,7 @@
     },
     "libs/contract": {
       "name": "@pepys/contract",
-      "version": "0.5.3",
+      "version": "0.6.0",
       "dependencies": {
         "@orpc/contract": "catalog:",
         "@orpc/mcp": "catalog:",
@@ -145,7 +145,7 @@
     },
     "libs/kit": {
       "name": "@pepys/kit",
-      "version": "0.5.3",
+      "version": "0.6.0",
       "dependencies": {
         "@zgeoff/std": "catalog:",
         "kysely": "catalog:",
@@ -162,7 +162,7 @@
     },
     "libs/schema": {
       "name": "@pepys/schema",
-      "version": "0.5.3",
+      "version": "0.6.0",
       "dependencies": {
         "@pepys/kit": "workspace:*",
         "@zgeoff/std": "catalog:",
@@ -187,7 +187,7 @@
     },
     "modules/source-github": {
       "name": "@pepys/source-github",
-      "version": "0.5.3",
+      "version": "0.6.0",
       "dependencies": {
         "@pepys/kit": "workspace:*",
         "@zgeoff/std": "catalog:",
@@ -209,7 +209,7 @@
     },
     "modules/source-telemetry": {
       "name": "@pepys/source-telemetry",
-      "version": "0.5.3",
+      "version": "0.6.0",
       "dependencies": {
         "@pepys/kit": "workspace:*",
         "@zgeoff/std": "catalog:",
@@ -225,7 +225,7 @@
     },
     "services/api": {
       "name": "@pepys/api",
-      "version": "0.5.3",
+      "version": "0.6.0",
       "dependencies": {
         "@modelcontextprotocol/server": "catalog:",
         "@orpc/contract": "catalog:",
@@ -258,7 +258,7 @@
     },
     "services/ingest": {
       "name": "@pepys/ingest",
-      "version": "0.5.3",
+      "version": "0.6.0",
       "dependencies": {
         "@impz/client": "catalog:",
         "@pepys/kit": "workspace:*",
@@ -302,7 +302,7 @@
     },
     "testing/testing": {
       "name": "@pepys/testing",
-      "version": "0.5.3",
+      "version": "0.6.0",
       "dependencies": {
         "@pepys/ingest": "workspace:*",
         "@pepys/kit": "workspace:*",

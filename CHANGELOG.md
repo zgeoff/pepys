@@ -2,27 +2,41 @@
 
 ## [0.6.0](https://github.com/zgeoff/pepys/compare/v0.5.3...v0.6.0) (2026-12-16)
 
-
 ### ⚠ BREAKING CHANGES
 
-* install @pepys/store-turso in place of @pepys/kysely-turso. No shim is published under the old name.
-* **source-telemetry:** move the forwarder to its own package ([#481](https://github.com/zgeoff/pepys/issues/481))
-* @pepys/ingest no longer exports planAppends; import it from @pepys/kit.
-* **ingest:** a deployment's entry file passes clock: systemClock and fetch to serveIngest, and a plug-in test that builds a PullContext by hand adds fetch.
-* **kit:** take fetch as a required option of the fact batch sender ([#476](https://github.com/zgeoff/pepys/issues/476))
+- install @pepys/store-turso in place of @pepys/kysely-turso. No shim is published under the old
+  name.
+- **source-telemetry:** move the forwarder to its own package
+  ([#481](https://github.com/zgeoff/pepys/issues/481))
+- @pepys/ingest no longer exports planAppends; import it from @pepys/kit.
+- **ingest:** a deployment's entry file passes clock: systemClock and fetch to serveIngest, and a
+  plug-in test that builds a PullContext by hand adds fetch.
+- **kit:** take fetch as a required option of the fact batch sender
+  ([#476](https://github.com/zgeoff/pepys/issues/476))
 
 ### Bug Fixes
 
-* **host:** find the host binary from the repo root in the e2e test ([#493](https://github.com/zgeoff/pepys/issues/493)) ([5d7fcb5](https://github.com/zgeoff/pepys/commit/5d7fcb5254aa0bc1cedbe760a0dc91414dbc49d9))
-
+- **host:** find the host binary from the repo root in the e2e test
+  ([#493](https://github.com/zgeoff/pepys/issues/493))
+  ([5d7fcb5](https://github.com/zgeoff/pepys/commit/5d7fcb5254aa0bc1cedbe760a0dc91414dbc49d9))
 
 ### Code Refactoring
 
-* **ingest:** pass the clock and fetch into ingest and its pulls ([#477](https://github.com/zgeoff/pepys/issues/477)) ([8cd7627](https://github.com/zgeoff/pepys/commit/8cd76274321be5bda6232b9dc11fe81786d4c903))
-* **kit:** take fetch as a required option of the fact batch sender ([#476](https://github.com/zgeoff/pepys/issues/476)) ([cde2950](https://github.com/zgeoff/pepys/commit/cde29503772ff01008bb6dfdafff77c19d7f1f07))
-* move github dev entries to scripts, plan appends to kit ([#478](https://github.com/zgeoff/pepys/issues/478)) ([0740276](https://github.com/zgeoff/pepys/commit/0740276ca7e11e819568b70f2b0726b08d09b65b))
-* rename @pepys/kysely-turso to @pepys/store-turso ([#482](https://github.com/zgeoff/pepys/issues/482)) ([d2cecde](https://github.com/zgeoff/pepys/commit/d2cecde16477a4790fd95460b188721a411209aa))
-* **source-telemetry:** move the forwarder to its own package ([#481](https://github.com/zgeoff/pepys/issues/481)) ([3c8f1ff](https://github.com/zgeoff/pepys/commit/3c8f1ff6cc306a1b9dbc5341ba462c998506f182))
+- **ingest:** pass the clock and fetch into ingest and its pulls
+  ([#477](https://github.com/zgeoff/pepys/issues/477))
+  ([8cd7627](https://github.com/zgeoff/pepys/commit/8cd76274321be5bda6232b9dc11fe81786d4c903))
+- **kit:** take fetch as a required option of the fact batch sender
+  ([#476](https://github.com/zgeoff/pepys/issues/476))
+  ([cde2950](https://github.com/zgeoff/pepys/commit/cde29503772ff01008bb6dfdafff77c19d7f1f07))
+- move github dev entries to scripts, plan appends to kit
+  ([#478](https://github.com/zgeoff/pepys/issues/478))
+  ([0740276](https://github.com/zgeoff/pepys/commit/0740276ca7e11e819568b70f2b0726b08d09b65b))
+- rename @pepys/kysely-turso to @pepys/store-turso
+  ([#482](https://github.com/zgeoff/pepys/issues/482))
+  ([d2cecde](https://github.com/zgeoff/pepys/commit/d2cecde16477a4790fd95460b188721a411209aa))
+- **source-telemetry:** move the forwarder to its own package
+  ([#481](https://github.com/zgeoff/pepys/issues/481))
+  ([3c8f1ff](https://github.com/zgeoff/pepys/commit/3c8f1ff6cc306a1b9dbc5341ba462c998506f182))
 
 ## [0.5.3](https://github.com/zgeoff/pepys/compare/v0.5.2...v0.5.3) (2026-12-14)
 
