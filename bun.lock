@@ -90,10 +90,11 @@
       "name": "@pepys/cli",
       "version": "0.5.3",
       "bin": {
-        "pepys": "./src/bin.ts",
+        "pepys": "./src/main.ts",
       },
       "dependencies": {
         "@pepys/api": "workspace:*",
+        "@pepys/command-subprocess": "workspace:*",
         "@pepys/ingest": "workspace:*",
         "@pepys/kit": "workspace:*",
         "@pepys/schema": "workspace:*",
@@ -120,6 +121,10 @@
         "@pepys/kit": "workspace:*",
         "zod": "catalog:",
       },
+    },
+    "packages/command-subprocess": {
+      "name": "@pepys/command-subprocess",
+      "version": "0.5.3",
     },
     "packages/contract": {
       "name": "@pepys/contract",
@@ -730,6 +735,8 @@
     "@pepys/api": ["@pepys/api@workspace:packages/api"],
 
     "@pepys/cli": ["@pepys/cli@workspace:packages/cli"],
+
+    "@pepys/command-subprocess": ["@pepys/command-subprocess@workspace:packages/command-subprocess"],
 
     "@pepys/contract": ["@pepys/contract@workspace:packages/contract"],
 

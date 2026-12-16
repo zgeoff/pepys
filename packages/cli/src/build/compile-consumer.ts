@@ -2,6 +2,7 @@ import { cp, mkdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ConsumerDeclaration, FactFamily, Result, SettingValue } from '@pepys/kit';
+import type { CommandEnvironment, CommandRunner } from '../commands/command-runner.ts';
 import { buildBuiltModule } from './build-built-module.ts';
 import { buildCompilePlan } from './build-compile-plan.ts';
 import type { BuiltModule } from './build-consumer-build-manifest.ts';
@@ -22,6 +23,10 @@ export interface CompileParameters {
   settings: Readonly<Record<string, SettingValue>> | undefined;
   out: string;
   tools: BuildTools;
+  commands: CommandRunner;
+
+  // the variables that scriptc inherits
+  environment: CommandEnvironment;
 }
 
 // Compiles a copy of the package's `src` with this build's glue in it, as the plan lays out, and
@@ -51,7 +56,13 @@ export async function compileConsumer(
     await Bun.write(file.path, file.content);
   }
 
-  const compiled = await runScriptc({ work, modulePath, tools: parameters.tools });
+  const compiled = await runScriptc({
+    work,
+    modulePath,
+    tools: parameters.tools,
+    commands: parameters.commands,
+    environment: parameters.environment,
+  });
 
   if (!compiled.ok) {
     return { ok: false, failure: `scriptc refused ${name}:\n${compiled.failure}` };
@@ -63,9 +74,18 @@ export async function compileConsumer(
     return { ok: false, failure: `scriptc does not attest ${name} deterministic` };
   }
 
-  const text = await Bun.$`${parameters.tools.wasmTools} print ${modulePath}`.quiet().text();
+  const printed = await parameters.commands.run([parameters.tools.wasmTools, 'print', modulePath], {
+    env: parameters.environment,
+  });
 
-  const forbidden = collectForbiddenImports(text);
+  if (printed.exitCode !== 0) {
+    return {
+      ok: false,
+      failure: `wasm-tools could not print ${name}:\n${printed.stdout}${printed.stderr}`,
+    };
+  }
+
+  const forbidden = collectForbiddenImports(printed.stdout);
 
   if (forbidden.length > 0) {
     return { ok: false, failure: `${name} imports ${forbidden.join(', ')}` };
@@ -86,34 +106,28 @@ interface ScriptcRun {
   work: string;
   modulePath: string;
   tools: BuildTools;
+  commands: CommandRunner;
+  environment: CommandEnvironment;
 }
 
 async function runScriptc(run: ScriptcRun): Promise<Result<undefined, string>> {
-  const child = Bun.spawn(
+  const result = await run.commands.run(
     [run.tools.scriptc, 'build', '--lib', '--profile', 'profile.json', '-o', run.modulePath],
     {
       cwd: run.work,
       env: {
-        ...process.env,
+        ...run.environment,
         SCRIPTC_TARGET: 'wasm32-wasi',
 
         // Unset, scriptc takes the first runtime pack in a node_modules above the work folder: in a
         // git worktree, the parent checkout's, which can be another scriptc version's.
         SCRIPTC_RUNTIME_PACK: run.tools.scriptcRuntimePack,
-        PATH: `${dirname(run.tools.zig)}:${process.env['PATH'] ?? ''}`,
+        PATH: `${dirname(run.tools.zig)}:${run.environment['PATH'] ?? ''}`,
       },
-      stdout: 'pipe',
-      stderr: 'pipe',
     },
   );
 
-  const [exitCode, stdout, stderr] = await Promise.all([
-    child.exited,
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-  ]);
-
-  return exitCode === 0
+  return result.exitCode === 0
     ? { ok: true, value: undefined }
-    : { ok: false, failure: `${stdout}${stderr}` };
+    : { ok: false, failure: `${result.stdout}${result.stderr}` };
 }

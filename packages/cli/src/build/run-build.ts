@@ -2,6 +2,7 @@ import { mkdir, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import type { DeploymentFailure } from '@pepys/kit';
 import { readOptionalText } from '@zgeoff/std';
+import type { CommandEnvironment, CommandRunner } from '../commands/command-runner.ts';
 import { loadBuildFile } from '../utils/load-build-file.ts';
 import type { TargetFailure } from '../utils/pick-build-target.ts';
 import { buildConsumerBuildManifest } from './build-consumer-build-manifest.ts';
@@ -35,6 +36,10 @@ export interface BuildOptions {
   out: string | undefined;
 
   tools: BuildToolPaths;
+  commands: CommandRunner;
+
+  // the variables that scriptc inherits
+  environment: CommandEnvironment;
 }
 
 export type BuildOutcome =
@@ -92,7 +97,13 @@ export async function runBuild(options: BuildOptions): Promise<BuildOutcome> {
     return step.outcome;
   }
 
-  const compiled = await compileTarget({ target: target.value, out: step.out, tools: step.tools });
+  const compiled = await compileTarget({
+    target: target.value,
+    out: step.out,
+    tools: step.tools,
+    commands: options.commands,
+    environment: options.environment,
+  });
 
   if (compiled.kind !== 'compiled') {
     return compiled;
@@ -130,6 +141,8 @@ interface CompileTargetParameters {
   target: CheckedTarget;
   out: string;
   tools: BuildTools;
+  commands: CommandRunner;
+  environment: CommandEnvironment;
 }
 
 type CompileTargetOutcome =
@@ -149,6 +162,8 @@ async function compileTarget(parameters: CompileTargetParameters): Promise<Compi
           settings: parameters.target.checked.settings[plugin.name],
           out: parameters.out,
           tools: parameters.tools,
+          commands: parameters.commands,
+          environment: parameters.environment,
         });
 
         if (!built.ok) {

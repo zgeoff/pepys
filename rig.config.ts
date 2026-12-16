@@ -6,8 +6,8 @@ export default defineRig({
   programs: {
     pepys: {
       package: 'packages/cli',
-      source: 'src/bin.ts',
-      build: 'bun build src/bin.ts --target=bun --outfile dist/bin.js',
+      source: 'src/main.ts',
+      build: 'bun build src/main.ts --target=bun --outfile dist/bin.js',
       artifact: 'dist/bin.js',
     },
   },

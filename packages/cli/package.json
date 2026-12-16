@@ -9,7 +9,7 @@
     "directory": "packages/cli"
   },
   "bin": {
-    "pepys": "./src/bin.ts"
+    "pepys": "./src/main.ts"
   },
   "files": [
     "src",
@@ -17,12 +17,16 @@
     "!src/**/test-utils"
   ],
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./test-utils/*": "./src/test-utils/*.ts"
+  },
   "publishConfig": {
     "access": "public"
   },
   "dependencies": {
     "@pepys/api": "workspace:*",
+    "@pepys/command-subprocess": "workspace:*",
     "@pepys/ingest": "workspace:*",
     "@pepys/kit": "workspace:*",
     "@pepys/schema": "workspace:*",

@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildStubPluginSource } from '../test-utils/build-stub-plugin-source.ts';
+import { createFakeCommandRunner } from '../test-utils/create-fake-command-runner.ts';
 import { runBuild } from './run-build.ts';
 
 async function setupTest() {
@@ -22,11 +23,15 @@ async function setupTest() {
     wasmTools: undefined,
   };
 
+  // no test here reaches scriptc, so the fake has no answer to give
+  const commands = createFakeCommandRunner([]);
+
   return {
     root,
     runGlueBuild: (file: string, isCheck: boolean) =>
-      runBuild({ file, isCheck, out: undefined, tools }),
-    runModuleBuild: (file: string, out: string) => runBuild({ file, isCheck: false, out, tools }),
+      runBuild({ file, isCheck, out: undefined, tools, commands, environment: {} }),
+    runModuleBuild: (file: string, out: string) =>
+      runBuild({ file, isCheck: false, out, tools, commands, environment: {} }),
     writePluginFile: (file: string, extraColumns: readonly string[]) =>
       Bun.write(join(root, 'src', file), buildStubPluginSource(extraColumns)),
     readGlue: (name: string) => Bun.file(join(root, 'src/generated', name)).text(),
