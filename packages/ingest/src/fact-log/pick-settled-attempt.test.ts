@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { FactID, Result, StreamOffset } from '@pepys/kit';
+import { buildTestFact } from '@pepys/kit/test-utils/build-test-fact';
 import { toTagged } from '@zgeoff/std';
-import { buildTestFact } from '../test-utils/build-test-fact.ts';
 import type { StoredFact } from './fact-log.ts';
 import type { AttemptResult } from './pick-attempt-step.ts';
 import { pickSettledAttempt } from './pick-settled-attempt.ts';

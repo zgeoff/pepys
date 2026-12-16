@@ -40,20 +40,9 @@ export const deployment = defineDeployment({ name: 'home', plugins: [telemetryPl
 bunx pepys build deployment.ts --out build
 ```
 
-If you run a machine outside impz, install the forwarder on that machine.
-
-```sh
-bun add --global --exact @pepys/source-telemetry@<version>
-pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.example \
-  --ingest-url https://ingest.tailnet.example > study-pc.json
-```
-
-1. On the ingest server, put `study-pc.json` in the directory you set with
-   `PEPYS_TELEMETRY_FORWARDER_ISSUERS`. Set `PEPYS_TELEMETRY_FORWARDER_AUDIENCE` to
-   `forwarder.pepys.example` and restart ingest.
-2. On the forwarder machine, run `systemctl --user daemon-reload` and then
-   `systemctl --user start pepys-telemetry-forwarder.service`.
-3. Point your OTLP/HTTP JSON log exporter at `http://127.0.0.1:4318/v1/logs`.
+If you run a machine outside impz, install the
+[telemetry forwarder](../telemetry-forwarder/README.md) on that machine. It sends your agents' logs
+to ingest, and the plug-in stores them.
 
 ## Features
 
@@ -62,9 +51,6 @@ pepys-telemetry-forwarder install --issuer study-pc --audience forwarder.pepys.e
 - **[A session query](../cli/e2e/journey-three-plugins.test.ts):** Use `sessionModelRequestsQuery`
   to read the model requests that a sender identified by `issuer` and `subject` stored for one
   session.
-- **[A forwarder](../../docs/architecture/reads/access.md#sender-proof-at-ingest):**
-  `pepys-telemetry-forwarder` queues exports locally and sends them to ingest with an identity token
-  signed by the machine's key.
 - **[Reports for agents](../../docs/architecture/reads/access.md#choose-what-agents-can-read):**
   Build `pepys_telemetry_usage` and `pepys_telemetry_requests` with `buildTelemetryTools`, which
   maps each sender name to an issuer and subject. Add both to the plug-in's tools, and list them in

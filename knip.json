@@ -18,13 +18,7 @@
       "bun": false
     },
     "packages/source-github": {
-      "entry": [
-        "src/**/*.test.ts",
-        "src/generated/**/*.ts!",
-        "src/consumers/*.consumer.ts!",
-        "src/ingest/serve-ingest.ts!",
-        "src/api/serve-api.ts!"
-      ],
+      "entry": ["src/**/*.test.ts", "src/generated/**/*.ts!", "src/consumers/*.consumer.ts!"],
       "bun": false
     },
     "packages/api": {
@@ -55,7 +49,7 @@
       "entry": ["src/**/*.test.ts"],
       "bun": false
     },
-    "packages/kysely-turso": {
+    "packages/store-turso": {
       "entry": ["src/**/*.test.ts"],
       "bun": false
     },
@@ -66,6 +60,10 @@
         "src/ledger/consumers/*.consumer.ts",
         "src/dock/consumers/*.consumer.ts"
       ],
+      "bun": false
+    },
+    "packages/telemetry-forwarder": {
+      "entry": ["src/**/*.test.ts"],
       "bun": false
     },
     "packages/source-telemetry": {

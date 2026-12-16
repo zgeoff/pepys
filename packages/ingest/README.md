@@ -16,7 +16,7 @@
 ## Install
 
 ```sh
-bun add @pepys/ingest
+bun add @pepys/ingest @zgeoff/std
 ```
 
 ## Usage
@@ -26,9 +26,10 @@ Call `serveIngest` in an entry file to serve a deployment's receive routes.
 ```ts
 // serve-ingest.ts
 import { serveIngest } from '@pepys/ingest';
+import { systemClock } from '@zgeoff/std';
 import { deployment } from './deployment.ts';
 
-await serveIngest({ deployment, environment: process.env });
+await serveIngest({ deployment, environment: process.env, clock: systemClock, fetch });
 ```
 
 Run the entry file with the S2 settings and every secret the routes require.

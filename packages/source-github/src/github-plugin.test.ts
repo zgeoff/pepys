@@ -4,7 +4,8 @@ import { createIngest, createMemoryFactLog, cursorStream, noSenderProof } from '
 import { checkDeployment, createLogger, defineDeployment } from '@pepys/kit';
 import type { StreamName, StreamOffset } from '@pepys/kit';
 import { applyInBothOrders, createTestStore } from '@pepys/testing';
-import { toTagged } from '@zgeoff/std';
+import { systemClock, toTagged } from '@zgeoff/std';
+import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { githubPlugin } from './github-plugin.ts';
 import { githubSource } from './github-source.ts';
@@ -16,7 +17,7 @@ import { toAppliedFact } from './test-utils/to-applied-fact.ts';
 async function setupTest() {
   const keys = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const streams = githubSource.families.map((family) => toTagged<StreamName>(family.stream));
-  const log = createMemoryFactLog([...streams, cursorStream]);
+  const log = createMemoryFactLog({ streams: [...streams, cursorStream], clock: systemClock });
 
   const deployment = checkDeployment(
     defineDeployment({ name: 'harbour', plugins: [githubPlugin] }),
@@ -36,7 +37,8 @@ async function setupTest() {
     log,
     senderProof: noSenderProof,
     appendRetry: { maxAttempts: 2, retryDelayMs: 0 },
-    now: () => 0,
+    clock: createFakeClock(),
+    fetch,
     logger: createLogger({ write: (line) => lines.push(line) }),
   });
 

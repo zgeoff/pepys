@@ -1,4 +1,5 @@
 import type { EntityID } from '@pepys/kit';
+import type { Clock } from '@zgeoff/std';
 
 interface RecentBody {
   stored: number;
@@ -14,7 +15,7 @@ export interface RecentBodies {
 interface RecentBodiesOptions {
   capacity: number;
   maxAgeMs: number;
-  now: () => number;
+  clock: Clock;
 }
 
 interface Entry extends RecentBody {
@@ -26,7 +27,7 @@ export function createRecentBodies(options: RecentBodiesOptions): RecentBodies {
   const entries = new Map<string, Entry>();
 
   const trimExpired = (): void => {
-    const oldestKept = options.now() - options.maxAgeMs;
+    const oldestKept = options.clock.now() - options.maxAgeMs;
 
     for (const [key, entry] of entries) {
       if (entry.atMs > oldestKept && entries.size <= options.capacity) {
@@ -47,7 +48,7 @@ export function createRecentBodies(options: RecentBodiesOptions): RecentBodies {
     },
     remember: (key, body) => {
       entries.delete(key);
-      entries.set(key, { ...body, atMs: options.now() });
+      entries.set(key, { ...body, atMs: options.clock.now() });
 
       trimExpired();
     },

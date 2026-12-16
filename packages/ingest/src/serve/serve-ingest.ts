@@ -3,6 +3,7 @@ import { checkDeployment, createLogger, listReceiveRoutes } from '@pepys/kit';
 import type { Deployment, SourceDefinition, StreamName } from '@pepys/kit';
 import { makeShutdownHandler } from '@pepys/schema';
 import { toTagged } from '@zgeoff/std';
+import type { Clock } from '@zgeoff/std';
 import { readIngestConfig } from '../config/read-ingest-config.ts';
 import { createS2FactLog } from '../fact-log/s2/create-s2-fact-log.ts';
 import { collectTimedPulls } from '../pull/collect-timed-pulls.ts';
@@ -17,6 +18,10 @@ import { startPullTimers } from './start-pull-timers.ts';
 interface ServeIngestOptions {
   deployment: Deployment;
   environment: Readonly<Record<string, string | undefined>>;
+
+  // the caller's entry point passes the system clock and the global `fetch`
+  clock: Clock;
+  fetch: (request: Request) => Promise<Response>;
 
   // false leaves SIGINT and SIGTERM to the caller, who stops ingest through the returned function
   exitOnSignal?: boolean;
@@ -48,7 +53,7 @@ export async function serveIngest(options: ServeIngestOptions): Promise<() => Pr
   const senderProof = await readImpIdentitySenderProof({
     sources,
     environment: options.environment,
-    now: () => Date.now(),
+    clock: options.clock,
     logger,
   });
 
@@ -120,7 +125,8 @@ export async function serveIngest(options: ServeIngestOptions): Promise<() => Pr
     log,
     senderProof: senderProof.value,
     appendRetry: { maxAttempts: 5, retryDelayMs: 200 },
-    now: () => Date.now(),
+    clock: options.clock,
+    fetch: options.fetch,
     logger,
   });
 

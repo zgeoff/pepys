@@ -23,7 +23,7 @@
   "dependencies": {
     "@pepys/ingest": "workspace:*",
     "@pepys/kit": "workspace:*",
-    "@pepys/kysely-turso": "workspace:*",
+    "@pepys/store-turso": "workspace:*",
     "@tursodatabase/database": "catalog:",
     "kysely": "catalog:",
     "tiny-invariant": "catalog:",

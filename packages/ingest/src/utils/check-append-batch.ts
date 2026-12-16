@@ -1,19 +1,9 @@
+import { appendLimits, parseStoredBody, toMeteredBytes } from '@pepys/kit';
 import type { FactEnvelope, Result } from '@pepys/kit';
-import { parseStoredBody } from './parse-stored-body.ts';
-
-// The limits of one s2-lite append. A record meters as its stored body in UTF-8 bytes plus 8, and
-// pepys records have no headers.
-export const appendLimits = { records: 1000, meteredBytes: 1_048_576 } as const;
-const recordOverheadBytes = 8;
 
 export type AppendBatchProblem =
   | { reason: 'too-large' }
   | { reason: 'invalid-envelope'; index: number };
-
-// The metered size of a stored body.
-export function toMeteredBytes(body: string): number {
-  return Buffer.byteLength(body, 'utf8') + recordOverheadBytes;
-}
 
 // Checks what an append needs before it reaches a stream, so every adapter refuses what s2-lite
 // refuses. An empty batch, or one over the record limit, is too large; then each fact must parse as

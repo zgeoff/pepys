@@ -64,9 +64,10 @@ docs/
   Depend on it from a package as `catalog:`.
 - Name each package `@pepys/<folder>`. The one exception is the e2e lane's private plug-in in
   `packages/cli/e2e/fixtures/logbook-plugin/`, named `logbook-plugin` with no scope, as a plug-in
-  outside the repo would be. A package that a plug-in or a deployment imports is public on npm:
-  `api`, `cli`, `contract`, `ingest`, `kit`, `kysely-turso`, `schema`, `source-github`,
-  `source-telemetry` and `testing`. Every other package is private. A public package has:
+  outside the repo would be. Make a package public on npm when a plug-in, a deployment or another
+  public package imports it, or a person installs it: `api`, `cli`, `command-subprocess`,
+  `contract`, `ingest`, `kit`, `store-turso`, `schema`, `source-github`, `source-telemetry`,
+  `telemetry-forwarder` and `testing`. Keep every other package private. A public package has:
   - no `private` field;
   - a `version`, a `license`, and `repository` with its `directory`;
   - a `files` list that leaves out tests and `test-utils`;
@@ -138,9 +139,9 @@ docs/
 - `pepys start <deployment-file>`, a command of the CLI in `@pepys/cli`, runs a whole deployment.
   Ingest and the API run inside the `pepys start` process. The host binary, at `PEPYS_HOST_BIN`,
   runs as a child process with `run --up`. Set the variables that each part reads when it runs
-  alone: the host's are in the `target/debug/pepys` bullet, and the API's are in the `serve-api.ts`
-  bullet. On SIGINT or SIGTERM, or when one part ends, `pepys start` stops the other parts. It exits
-  0 after a signal when every part stopped cleanly, and 1 otherwise.
+  alone: the host's are in the `target/debug/pepys` bullet, and the API's are in the
+  `serve-github-api.ts` bullet. On SIGINT or SIGTERM, or when one part ends, `pepys start` stops the
+  other parts. It exits 0 after a signal when every part stopped cleanly, and 1 otherwise.
 - `bun run test:e2e` runs the e2e tests of `packages/cli/e2e/` and `packages/ingest/e2e/` against
   Garage and s2-lite in Docker. Its preload file,
   [`start-stack.ts`](packages/cli/e2e/start-stack.ts), seeds s2-lite and starts the e2e deployment
@@ -174,12 +175,19 @@ docs/
   `PEPYS_OUTSIDE_HOST`, or, with `PEPYS_OUTSIDE_HOST_TAG=v<version>`, the release's
   `pepys-host-linux-x64`, which the check downloads and checks against the release's `SHA256SUMS`.
   To check a release, set `PEPYS_OUTSIDE_VERSION=<version>` and `PEPYS_OUTSIDE_HOST_TAG=v<version>`.
-- `bun packages/source-github/src/api/serve-api.ts` starts the API, which serves oRPC under `/rpc`.
-  It reads `PEPYS_STORE_DIR`, the store the host writes, `PEPYS_API_HOST`, which defaults to
-  127.0.0.1, and `PEPYS_API_PORT`, which defaults to 8081. With `PEPYS_API_PUBLIC_URL` and
-  `PEPYS_AUTH_DIR` set, it also serves MCP at `/mcp` behind the OAuth server in
+- `bun scripts/dev/serve-github-api.ts` starts the API, which serves oRPC under `/rpc`. It reads
+  `PEPYS_STORE_DIR`, the store the host writes, `PEPYS_API_HOST`, which defaults to 127.0.0.1, and
+  `PEPYS_API_PORT`, which defaults to 8081. With `PEPYS_API_PUBLIC_URL` and `PEPYS_AUTH_DIR` set, it
+  also serves MCP at `/mcp` behind the OAuth server in
   [OAuth server](docs/architecture/reads/access.md#mcp-read-access). It reads its
   [service clients](docs/runbooks/serving-mcp.md#add-or-rotate-a-service-client) from the file at
   `PEPYS_API_SERVICE_TOKENS_FILE`, and reads that file again on SIGHUP. Given `passkeys`, `clients`
   or `grants`, it runs that admin command on the OAuth server's database and exits.
+- `bun scripts/dev/serve-github-ingest.ts` starts ingest for the GitHub plug-in alone, with the
+  system clock and the global `fetch`. It reads the S2 variables in the
+  [ingest README](packages/ingest/README.md), and `PEPYS_GITHUB_WEBHOOK_SECRET`,
+  `PEPYS_GITHUB_APP_ID` and `PEPYS_GITHUB_APP_PRIVATE_KEY`. Both `serve-github-*.ts` files are dev
+  entries for the GitHub plug-in alone, not production entries. They sit in `scripts/dev/` because
+  they read `process`, which only an app's or a service's entry point may do, and the lint rules do
+  not judge `scripts/`.
 - lefthook runs the light checks before a commit and a push. Leave the larger checks to CI.

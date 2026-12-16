@@ -21,7 +21,7 @@ import { startE2EStack } from './fixtures/start-e2e-stack.ts';
 import { writeGithubDelivery } from './fixtures/write-github-delivery.ts';
 
 const root = join(import.meta.dir, '../../..');
-const cliPath = join(root, 'packages/cli/src/bin.ts');
+const cliPath = join(root, 'packages/cli/src/main.ts');
 const deploymentPath = join(import.meta.dir, 'fixtures/e2e-deployment.ts');
 
 // closes what the setup started in the reverse order, and runs every step even when one throws
@@ -171,7 +171,12 @@ function runChild(
 
 // Two voyages in one harbour, one of which cites the pull request, and one in another harbour.
 async function writeVoyages(url: string): Promise<void> {
-  const send = createFactBatchSender({ source: logbookSource, url, secret: e2eSecrets.logbook });
+  const send = createFactBatchSender({
+    source: logbookSource,
+    url,
+    secret: e2eSecrets.logbook,
+    fetch,
+  });
 
   const sent = await send([
     {

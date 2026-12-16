@@ -12,7 +12,6 @@
     "src",
     "!src/**/*.test.ts",
     "!src/**/test-utils",
-    "!src/**/run-*-fixture.ts",
     "!src/**/fixtures"
   ],
   "type": "module",
@@ -31,6 +30,7 @@
   },
   "devDependencies": {
     "@impz/testing": "catalog:",
+    "@zgeoff/testing": "catalog:",
     "zod": "catalog:"
   }
 }

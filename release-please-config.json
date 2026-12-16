@@ -19,6 +19,11 @@
         },
         {
           "type": "json",
+          "path": "packages/command-subprocess/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
           "path": "packages/contract/package.json",
           "jsonpath": "$.version"
         },
@@ -34,7 +39,7 @@
         },
         {
           "type": "json",
-          "path": "packages/kysely-turso/package.json",
+          "path": "packages/store-turso/package.json",
           "jsonpath": "$.version"
         },
         {
@@ -50,6 +55,11 @@
         {
           "type": "json",
           "path": "packages/source-telemetry/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/telemetry-forwarder/package.json",
           "jsonpath": "$.version"
         },
         {

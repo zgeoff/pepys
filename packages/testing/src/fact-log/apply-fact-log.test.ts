@@ -3,7 +3,7 @@ import { createIngest, createMemoryFactLog, noSenderProof } from '@pepys/ingest'
 import { checkDeployment, toStreamName, toStreamOffset } from '@pepys/kit';
 import type { EntityID, FactID } from '@pepys/kit';
 import { createFactBatchSender } from '@pepys/kit/send';
-import { toTagged } from '@zgeoff/std';
+import { systemClock, toTagged } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { ledgerPlugin, ledgerSource } from '../ledger/ledger-plugin.ts';
 import { createTestStore } from '../test-store/create-test-store.ts';
@@ -18,7 +18,11 @@ async function setupTest() {
 
   const deployment = checked.value;
   const noteStream = toStreamName('facts.notebook.note');
-  const log = createMemoryFactLog([noteStream, toStreamName('facts.ledger.account')]);
+
+  const log = createMemoryFactLog({
+    streams: [noteStream, toStreamName('facts.ledger.account')],
+    clock: systemClock,
+  });
 
   const ingest = createIngest({
     deployment,
@@ -26,7 +30,8 @@ async function setupTest() {
     log,
     senderProof: noSenderProof,
     appendRetry: { maxAttempts: 1, retryDelayMs: 0 },
-    now: () => Date.now(),
+    clock: systemClock,
+    fetch,
   });
 
   const store = await createTestStore({ plugins });
@@ -265,7 +270,7 @@ test('it refuses the same record again after a call that a consumer refused', as
 test('it throws for a log that lacks a stream a consumer reads', async () => {
   const ctx = await setupTest();
 
-  const log = createMemoryFactLog([ctx.noteStream]);
+  const log = createMemoryFactLog({ streams: [ctx.noteStream], clock: systemClock });
   const applied = applyFactLog(ctx.store, log, ctx.deployment);
 
   expect(applied).rejects.toThrowWithMessage(Error, /facts\.ledger\.account/u);

@@ -2,8 +2,11 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import {
+  readBlobStoreFixtures,
+  runBlobStoreFixture,
+} from '../test-utils/run-blob-store-fixture.ts';
 import { createLocalFolderBlobStore } from './local-folder/create-local-folder-blob-store.ts';
-import { readBlobStoreFixtures, runBlobStoreFixture } from './run-blob-store-fixture.ts';
 
 async function setupTest() {
   const directory = await mkdtemp(join(tmpdir(), 'pepys-blobs-'));

@@ -1,16 +1,16 @@
 import { expect, mock, test } from 'bun:test';
 import { createLogger } from '@pepys/kit';
 import type { StreamName, StreamOffset } from '@pepys/kit';
-import { toTagged } from '@zgeoff/std';
+import { buildTestFact } from '@pepys/kit/test-utils/build-test-fact';
+import { systemClock, toTagged } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { buildStubFactLog } from '../test-utils/build-stub-fact-log.ts';
-import { buildTestFact } from '../test-utils/build-test-fact.ts';
 import { makeBatchAppender } from './make-batch-appender.ts';
 import { createMemoryFactLog } from './memory/create-memory-fact-log.ts';
 
 function setupTest() {
   const stream = toTagged<StreamName>('facts.github.pull_request');
-  const log = createMemoryFactLog([stream]);
+  const log = createMemoryFactLog({ streams: [stream], clock: systemClock });
   const lines: string[] = [];
   const logger = createLogger({ write: (line) => lines.push(line) });
 

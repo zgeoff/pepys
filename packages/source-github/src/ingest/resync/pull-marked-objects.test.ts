@@ -5,7 +5,8 @@ import { checkDeployment, defineDeployment } from '@pepys/kit';
 import type { StreamName, StreamOffset } from '@pepys/kit';
 import { mockNetwork } from '@pepys/mock-network';
 import { createTestStore } from '@pepys/testing';
-import { toTagged } from '@zgeoff/std';
+import { systemClock, toTagged } from '@zgeoff/std';
+import { createFakeClock } from '@zgeoff/testing/clock';
 import { HttpResponse, http } from 'msw';
 import invariant from 'tiny-invariant';
 import { githubPlugin } from '../../github-plugin.ts';
@@ -20,7 +21,7 @@ import { toAppliedFact } from '../../test-utils/to-applied-fact.ts';
 
 async function setupTest() {
   const streams = githubSource.families.map((family) => toTagged<StreamName>(family.stream));
-  const log = createMemoryFactLog([...streams, cursorStream]);
+  const log = createMemoryFactLog({ streams: [...streams, cursorStream], clock: systemClock });
 
   const deployment = checkDeployment(
     defineDeployment({ name: 'harbour', plugins: [githubPlugin] }),
@@ -40,7 +41,8 @@ async function setupTest() {
     log,
     senderProof: noSenderProof,
     appendRetry: { maxAttempts: 2, retryDelayMs: 0 },
-    now: () => 1_800_000_000_000,
+    clock: createFakeClock({ startMs: 1_800_000_000_000 }),
+    fetch,
   });
 
   const store = await createTestStore({ plugins: [githubPlugin] });

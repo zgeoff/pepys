@@ -1,5 +1,6 @@
 import { createLogger } from '@pepys/kit';
 import type { CheckedDeployment, Logger, SenderProof } from '@pepys/kit';
+import type { Clock } from '@zgeoff/std';
 import type { FactLog } from '../fact-log/fact-log.ts';
 import { makeBatchAppender } from '../fact-log/make-batch-appender.ts';
 import { makePullRunner } from '../pull/make-pull-runner.ts';
@@ -21,7 +22,10 @@ export interface IngestOptions {
   log: FactLog;
   senderProof: SenderProof;
   appendRetry: { maxAttempts: number; retryDelayMs: number };
-  now: () => number;
+  clock: Clock;
+
+  // the `fetch` that a source's pulls send every call to an outside API through
+  fetch: (request: Request) => Promise<Response>;
 
   // Defaults to a logger that writes to stderr. A source's `read` and `pull` get it as `log`.
   logger?: Logger | undefined;
@@ -70,7 +74,7 @@ export function createIngest(options: IngestOptions): Ingest {
       recentBodies: createRecentBodies({
         capacity: recentBodyCapacity,
         maxAgeMs: recentBodyMaxAgeMs,
-        now: options.now,
+        clock: options.clock,
       }),
       marks: source.resync === undefined ? null : resync.createSourceMarks(source.name),
     });
@@ -111,7 +115,8 @@ export function createIngest(options: IngestOptions): Ingest {
       append,
       turns,
       resyncMarks: resync.marks,
-      now: options.now,
+      clock: options.clock,
+      fetch: options.fetch,
       logger,
     }),
   };

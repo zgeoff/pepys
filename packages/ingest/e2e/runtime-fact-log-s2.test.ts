@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createS2FactLog } from '@pepys/ingest';
 import invariant from 'tiny-invariant';
-import { readFactLogFixtures, runFactLogFixture } from '../src/fact-log/run-fact-log-fixture.ts';
+import { readFactLogFixtures, runFactLogFixture } from '../src/test-utils/run-fact-log-fixture.ts';
 
 function setupTest() {
   const endpoint = process.env['PEPYS_S2_ENDPOINT'];

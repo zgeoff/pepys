@@ -18,7 +18,7 @@ async function setupTest() {
   return {
     root,
     runBin: (args: string[], env: Record<string, string | undefined> = {}) =>
-      run(['bun', join(import.meta.dir, '../src/bin.ts')], {
+      run(['bun', join(import.meta.dir, '../src/main.ts')], {
         args,
         env: { PEPYS_HOST_BIN: undefined, ...env },
         timeoutMs: 10_000,

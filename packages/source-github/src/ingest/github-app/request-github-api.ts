@@ -10,10 +10,11 @@ export interface GithubAnswer {
   next: string | undefined;
 }
 
-// What each call needs from the pull that makes it: the logger, and the signal that aborts the call
-// when ingest stops.
+// What each call needs from the pull that makes it: the logger, the `fetch` that ingest runs on, and
+// the signal that aborts the call when ingest stops.
 export interface GithubCall {
   log: Logger;
+  fetch: (request: Request) => Promise<Response>;
   signal: AbortSignal;
 }
 
@@ -55,16 +56,18 @@ async function sendRequest(
   call: GithubCall,
 ): Promise<SentRequest | undefined> {
   try {
-    const response = await fetch(url, {
-      method,
-      signal: call.signal,
-      headers: {
-        accept: 'application/vnd.github+json',
-        authorization: `Bearer ${token}`,
-        'user-agent': 'pepys-ingest',
-        'x-github-api-version': '2022-11-28',
-      },
-    });
+    const response = await call.fetch(
+      new Request(url, {
+        method,
+        signal: call.signal,
+        headers: {
+          accept: 'application/vnd.github+json',
+          authorization: `Bearer ${token}`,
+          'user-agent': 'pepys-ingest',
+          'x-github-api-version': '2022-11-28',
+        },
+      }),
+    );
 
     const text = await response.text();
 

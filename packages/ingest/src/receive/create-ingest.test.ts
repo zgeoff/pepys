@@ -3,7 +3,8 @@ import { createHmac } from 'node:crypto';
 import { createLogger } from '@pepys/kit';
 import type { StreamName, StreamOffset } from '@pepys/kit';
 import { createFactBatchSender } from '@pepys/kit/send';
-import { toTagged } from '@zgeoff/std';
+import { systemClock, toTagged } from '@zgeoff/std';
+import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import type { FactLog } from '../fact-log/fact-log.ts';
 import { createMemoryFactLog } from '../fact-log/memory/create-memory-fact-log.ts';
@@ -40,16 +41,13 @@ interface BeaconRequest {
 function setupTest() {
   const stub = buildStubReceiveDeployment();
   const streams = stub.streams;
-  const clock = { nowMs: 0 };
+  const clock = createFakeClock();
 
   const createLog = () =>
-    createMemoryFactLog([
-      streams.till,
-      streams.lamp,
-      streams.stray,
-      streams.strayMark,
-      cursorStream,
-    ]);
+    createMemoryFactLog({
+      streams: [streams.till, streams.lamp, streams.stray, streams.strayMark, cursorStream],
+      clock: systemClock,
+    });
 
   const lines: string[] = [];
   const logger = createLogger({ write: (line) => lines.push(line) });
@@ -75,7 +73,8 @@ function setupTest() {
         'token-5': { issuer: 'https://id.example', subject: 'worker-5', name: 'worker five' },
       }),
       appendRetry: { maxAttempts: 2, retryDelayMs: 0 },
-      now: () => clock.nowMs,
+      clock,
+      fetch,
       logger,
       ...overrides,
     });
@@ -579,7 +578,7 @@ test('it refuses with 401 a delivery whose sender proof throws, stores nothing, 
 
 test('it answers 500 when the log refuses one stream of two, and the other stream keeps what it stored', async () => {
   const ctx = setupTest();
-  const log = createMemoryFactLog([ctx.streams.stray]);
+  const log = createMemoryFactLog({ streams: [ctx.streams.stray], clock: systemClock });
   const ingest = ctx.createIngestOver({ log });
 
   const request = new Request('http://ingest.test/stray/notes', {
@@ -669,7 +668,10 @@ test('it stores a delivery that got 503 when it is sent again, and never drops i
 
 test('it answers 500 when the log refuses for a reason no retry mends, and logs the refusal', async () => {
   const ctx = setupTest();
-  const ingest = ctx.createIngestOver({ log: createMemoryFactLog([]) });
+
+  const ingest = ctx.createIngestOver({
+    log: createMemoryFactLog({ streams: [], clock: systemClock }),
+  });
 
   const request = ctx.buildLedgerRequest({
     facts: [
@@ -762,7 +764,7 @@ test('it appends a stored body again once an hour has passed', async () => {
 
   await ctx.ingest.handleRequest(ctx.buildLedgerRequest({ facts }));
 
-  ctx.clock.nowMs = 3_600_000;
+  ctx.clock.advance(3_600_000);
 
   await ctx.ingest.handleRequest(ctx.buildLedgerRequest({ facts }));
 
@@ -938,7 +940,12 @@ test('it keeps no marks for a source with no resync pull', async () => {
 
 test('it stores the facts of a resync pull and then removes the marks it was given', async () => {
   const ctx = setupTest();
-  const log = createMemoryFactLog([ctx.streams.till, cursorStream]);
+
+  const log = createMemoryFactLog({
+    streams: [ctx.streams.till, cursorStream],
+    clock: systemClock,
+  });
+
   const ingest = ctx.createIngestOver({ log });
 
   for (const event of ['first', 'tied']) {

@@ -20,6 +20,7 @@ export async function writeVoyage(ingestURL: string, input: VoyageInput) {
     source: logbookSource,
     url: new URL('/logbook/facts', ingestURL).href,
     secret: e2eSecrets.logbook,
+    fetch,
   });
 
   const sent = await send([

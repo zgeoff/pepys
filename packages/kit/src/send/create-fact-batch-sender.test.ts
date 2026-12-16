@@ -1,4 +1,4 @@
-import { expect, mock, test } from 'bun:test';
+import { expect, expectTypeOf, mock, test } from 'bun:test';
 import { createHmac } from 'node:crypto';
 import { mockNetwork } from '@pepys/mock-network';
 import { HttpResponse, http } from 'msw';
@@ -54,6 +54,7 @@ test('it posts the batch as JSON to the URL it was given', async () => {
     source: ctx.source,
     url: 'https://ingest.example/ledger/facts',
     secret: 'tide-table',
+    fetch,
   });
 
   const sent = await send([
@@ -119,6 +120,7 @@ test('it signs the bytes it sends with the secret, in the header of the path', a
     source: ctx.source,
     url: 'https://ingest.example/ledger/facts',
     secret: 'tide-table',
+    fetch,
   });
 
   await send([
@@ -154,6 +156,7 @@ test.each([502, 503, 504])('it reads a %d answer as a retry', async (status) => 
     source: ctx.source,
     url: 'https://ingest.example/ledger/facts',
     secret: 'tide-table',
+    fetch,
   });
 
   const sent = await send([
@@ -183,6 +186,7 @@ test.each([400, 401, 413, 422, 500])('it reads a %d answer as a refusal', async 
     source: ctx.source,
     url: 'https://ingest.example/ledger/facts',
     secret: 'tide-table',
+    fetch,
   });
 
   const sent = await send([
@@ -222,6 +226,7 @@ test('it reads a redirect as a refusal, and never follows it', async () => {
     source: ctx.source,
     url: 'https://ingest.example/ledger/facts',
     secret: 'tide-table',
+    fetch,
   });
 
   const sent = await send([
@@ -253,6 +258,7 @@ test('it reads an ignored batch as none stored', async () => {
     source: ctx.source,
     url: 'https://ingest.example/ledger/facts',
     secret: 'tide-table',
+    fetch,
   });
 
   const sent = await send([
@@ -279,6 +285,7 @@ test('it reads a success with no count as a retry', async () => {
     source: ctx.source,
     url: 'https://ingest.example/ledger/facts',
     secret: 'tide-table',
+    fetch,
   });
 
   const sent = await send([
@@ -306,6 +313,7 @@ test('it reads a transport failure as a retry', async () => {
     source: ctx.source,
     url: 'https://ingest.example/ledger/facts',
     secret: 'tide-table',
+    fetch,
   });
 
   const sent = await send([
@@ -331,6 +339,7 @@ test('it reads no connection as a retry', async () => {
     source: ctx.source,
     url: 'http://127.0.0.1:1/ledger/facts',
     secret: 'tide-table',
+    fetch,
   });
 
   const sent = await send([
@@ -365,6 +374,7 @@ test('it refuses a batch over the fact limit of the path without a request', asy
     source: ctx.source,
     url: 'https://ingest.example/ledger/facts',
     secret: 'tide-table',
+    fetch,
   });
 
   const fact = {
@@ -390,11 +400,19 @@ test('it refuses a batch over the fact limit of the path without a request', asy
   });
 });
 
+test('it requires the fetch option', () => {
+  type Options = Parameters<
+    typeof createFactBatchSender<ReturnType<typeof setupTest>['source']>
+  >[0];
+
+  expectTypeOf<Options['fetch']>().toEqualTypeOf<(request: Request) => Promise<Response>>();
+});
+
 test('it will not make a sender with an empty secret', () => {
   const ctx = setupTest();
 
   expect(() =>
-    createFactBatchSender({ source: ctx.source, url: 'https://ingest.example', secret: '' }),
+    createFactBatchSender({ source: ctx.source, url: 'https://ingest.example', secret: '', fetch }),
   ).toThrow('the secret for the source ledger is empty');
 });
 
@@ -402,7 +420,7 @@ test('it will not make a sender for a source with no receive path', () => {
   const source = defineSource({ name: 'ledger', families: [] });
 
   expect(() =>
-    createFactBatchSender({ source, url: 'https://ingest.example', secret: 'tide-table' }),
+    createFactBatchSender({ source, url: 'https://ingest.example', secret: 'tide-table', fetch }),
   ).toThrow('the source ledger has no receive path to send to');
 });
 

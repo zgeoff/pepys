@@ -36,7 +36,7 @@ async function setupTest() {
       const child = Bun.spawn(
         [
           'bun',
-          join(import.meta.dir, '../src/bin.ts'),
+          join(import.meta.dir, '../src/main.ts'),
           'build',
           join(root, file),
           '--out',
