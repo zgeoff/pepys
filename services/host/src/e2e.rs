@@ -229,7 +229,7 @@ mod pull_request_unreadable_payload {
 }
 
 /// The ledger journey of the Bun test store: its records and the rows and links it expects.
-const JOURNEY: &str = include_str!("../../../testing/testing/src/ledger/ledger-journey.json");
+const JOURNEY: &str = include_str!("../../../testing/ledger-plugin/src/ledger-journey.json");
 const LEDGER_STREAM: &str = "facts.ledger.account";
 
 fn read_consumers_file() -> std::path::PathBuf {

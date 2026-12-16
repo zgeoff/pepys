@@ -54,7 +54,7 @@ services/   deployed servers: the API, ingest, and the Rust host crate
 modules/    one domain area each, with no I/O: the source plug-ins and enrichment
 adapters/   one outside system each: the Turso store and the command subprocess
 libs/       code that belongs to no domain: kit, contract and schema
-testing/    packages that only tests import: the test kit, the mock network and the stack
+testing/    packages that only tests import: the test kit, mock network, stack and ledger plug-in
 research/   spikes, one Bun package each
 scripts/    the repo tooling
 docs/

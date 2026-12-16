@@ -9,6 +9,10 @@
       "entry": ["src/consumers/*.consumer.ts", "src/generated/**/*.ts"],
       "bun": false
     },
+    "testing/ledger-plugin": {
+      "entry": ["src/**/*.test.ts", "src/consumers/*.consumer.ts", "src/generated/**/*.ts"],
+      "bun": false
+    },
     "apps/*": {
       "entry": ["src/**/*.test.ts", "src/generated/**/*.ts!"],
       "bun": false
@@ -81,7 +85,6 @@
       "entry": [
         "src/**/*.test.ts",
         "src/test-utils/*/consumers/*.consumer.ts",
-        "src/ledger/consumers/*.consumer.ts",
         "src/dock/consumers/*.consumer.ts"
       ],
       "bun": false

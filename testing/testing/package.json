@@ -12,14 +12,10 @@
     "src",
     "!src/**/*.test.ts",
     "!src/**/test-utils",
-    "!src/ledger",
     "!src/dock"
   ],
   "type": "module",
-  "exports": {
-    ".": "./src/index.ts",
-    "./ledger/*": "./src/ledger/*"
-  },
+  "exports": "./src/index.ts",
   "publishConfig": {
     "access": "public"
   },
@@ -34,6 +30,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@pepys/ledger-plugin": "workspace:*",
     "@zgeoff/std": "catalog:"
   }
 }

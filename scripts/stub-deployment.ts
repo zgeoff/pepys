@@ -1,7 +1,7 @@
 import { defineDeployment } from '@pepys/kit';
+import { ledgerPlugin } from '@pepys/ledger-plugin';
 import { githubPlugin } from '@pepys/source-github';
 import { dockPlugin } from '../testing/testing/src/dock/dock-plugin.ts';
-import { ledgerPlugin } from '../testing/testing/src/ledger/ledger-plugin.ts';
 
 // The repo's own deployment: `bun run consumers:build` builds it, the Rust e2e lane runs it, and
 // `bun run schema:generate` writes its generated files. The ledger and dock plug-ins are its stub

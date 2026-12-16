@@ -1,7 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { createStoreReader, readOffsets } from '@pepys/api';
 import type { StreamName } from '@pepys/kit';
-import { ledgerAccountConsumer } from '@pepys/testing/ledger/ledger-plugin.ts';
+import { ledgerAccountConsumer } from '@pepys/ledger-plugin';
 import { toTagged } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 

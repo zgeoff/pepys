@@ -14,6 +14,7 @@
         "@pepys/cli": "workspace:*",
         "@pepys/ingest": "workspace:*",
         "@pepys/kit": "workspace:*",
+        "@pepys/ledger-plugin": "workspace:*",
         "@pepys/schema": "workspace:*",
         "@pepys/source-github": "workspace:*",
         "@pepys/stack": "workspace:*",
@@ -91,10 +92,10 @@
         "@impz/testing": "catalog:",
         "@octokit/webhooks": "catalog:",
         "@orpc/client": "catalog:",
+        "@pepys/ledger-plugin": "workspace:*",
         "@pepys/source-github": "workspace:*",
         "@pepys/source-telemetry": "workspace:*",
         "@pepys/stack": "workspace:*",
-        "@pepys/testing": "workspace:*",
         "@s2-dev/streamstore": "catalog:",
         "@zgeoff/testing": "catalog:",
         "logbook-plugin": "workspace:*",
@@ -273,6 +274,14 @@
         "zod": "catalog:",
       },
     },
+    "testing/ledger-plugin": {
+      "name": "@pepys/ledger-plugin",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pepys/kit": "workspace:*",
+        "zod": "catalog:",
+      },
+    },
     "testing/mock-network": {
       "name": "@pepys/mock-network",
       "version": "0.0.0",
@@ -304,6 +313,7 @@
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@pepys/ledger-plugin": "workspace:*",
         "@zgeoff/std": "catalog:",
       },
     },
@@ -777,6 +787,8 @@
     "@pepys/ingest": ["@pepys/ingest@workspace:services/ingest"],
 
     "@pepys/kit": ["@pepys/kit@workspace:libs/kit"],
+
+    "@pepys/ledger-plugin": ["@pepys/ledger-plugin@workspace:testing/ledger-plugin"],
 
     "@pepys/mock-network": ["@pepys/mock-network@workspace:testing/mock-network"],
 

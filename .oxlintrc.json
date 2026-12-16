@@ -226,7 +226,6 @@
     "libs/*/src/test-utils/*/generated/**",
     "testing/*/src/generated/**",
     "testing/*/src/test-utils/*/generated/**",
-    "testing/testing/src/ledger/generated/**",
     "testing/testing/src/dock/generated/**",
     "apps/cli/e2e/fixtures/*/src/generated/**"
   ]

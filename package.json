@@ -112,6 +112,7 @@
     "@pepys/cli": "workspace:*",
     "@pepys/ingest": "workspace:*",
     "@pepys/kit": "workspace:*",
+    "@pepys/ledger-plugin": "workspace:*",
     "@pepys/schema": "workspace:*",
     "@pepys/source-github": "workspace:*",
     "@pepys/stack": "workspace:*",

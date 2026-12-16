@@ -1,7 +1,7 @@
 import { coreToolNames, defineDeployment } from '@pepys/kit';
+import { ledgerPlugin } from '@pepys/ledger-plugin';
 import { githubPlugin } from '@pepys/source-github';
 import { buildTelemetryTools, telemetryPlugin } from '@pepys/source-telemetry';
-import { ledgerPlugin } from '@pepys/testing/ledger/ledger-plugin.ts';
 import { logbookPlugin } from 'logbook-plugin';
 
 const tools = buildTelemetryTools({
