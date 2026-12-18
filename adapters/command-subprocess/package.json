@@ -1,6 +1,6 @@
 {
   "name": "@pepys/command-subprocess",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Runs a command to its end, or starts a long-running child, on Bun",
   "license": "MIT",
   "repository": {
