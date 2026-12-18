@@ -193,6 +193,7 @@ function startOAuthServer(
     allowedHosts: mcp.allowedHosts,
     trustForwardedFrom: mcp.trustForwardedFrom,
     dbPath: join(mcp.authDirectory, AUTH_DB_FILE),
+    keepOpen: (request) => new URL(request.url).pathname.startsWith('/rpc/feeds/'),
     serviceTokensFile: mcp.serviceTokensFile,
     createServedApp: (oauth) => createApp(context, { logError, oauth, feeds }),
 

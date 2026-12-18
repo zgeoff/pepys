@@ -434,6 +434,11 @@ export function createVerifyRegistry(): Wringer {
         summary: 'Restart the host while facts arrive, and see it resume from its saved offset',
       },
       {
+        name: 'change-feed',
+        area: 'Queries',
+        summary: "Follow a consumer's change log from the start and live, and see it end at a swap",
+      },
+      {
         name: 'mcp-queries',
         area: 'Queries',
         summary: 'Sign in to /mcp as a service client, and call the queries as tools',
