@@ -15,12 +15,6 @@ export interface FeedEntry {
   changes: string;
 }
 
-// The size of a change log row's list of messages, which is known before the row is read.
-export interface FeedEntrySize {
-  batch: number;
-  size: number;
-}
-
 export type FeedStart = { kind: 'start' } | { kind: 'now' } | { kind: 'at'; batch: number };
 
 // A read of one stream. `closed` means its version is no longer current. `from` is the batch the
