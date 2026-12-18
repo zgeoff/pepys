@@ -17,7 +17,7 @@
 - [entity-neighbourhood](feature-entity-neighbourhood.md): Read any entity by its ID or an alias,
   and walk its links across sources
 - [change-feed](feature-change-feed.md): Follow a consumer's change log from the start and live, and
-  read the answer for a stream that has closed
+  see it end at a swap
 - [mcp-queries](feature-mcp-queries.md): Sign in to /mcp as a service client, and call the queries
   as tools
 
