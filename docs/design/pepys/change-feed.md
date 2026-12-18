@@ -100,6 +100,8 @@ What a reader can rely on:
 - A reader that applies every message from `-1` to the tail holds exactly the rows of the consumer
   file at that tail.
 - A response holds whole change log entries, in `batch` order.
+- A quiet live read sends a keep-alive at least once a minute, so a reader can tell a quiet feed
+  from a dead one.
 - A live reader gets an entry within 2 seconds of the host's commit.
 - A stream closes when its version stops being current. The closing response may leave out the
   entries of the stream's last second.
@@ -166,8 +168,7 @@ How it runs:
 ## Builder decides
 
 - How many entries one response holds.
-- How often a quiet live read sends a keep-alive, and when the API ends one so that the reader
-  reconnects.
+- When the API ends a live read so that the reader reconnects.
 - The caching headers, and which conformance tests fall under the three groups above. An earlier
   [spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/durable-streams-conformance/README.md)
   ran the read tests.
