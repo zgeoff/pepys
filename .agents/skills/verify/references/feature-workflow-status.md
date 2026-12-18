@@ -34,10 +34,11 @@ bun verify query entity --id github:workflow_status:902:push:.github/workflows/m
 bun verify http request --path /rpc/feeds/github_workflow_status --no-auth
 ```
 
-- Every run is a push run of `Acme/Harbour`'s `.github/workflows/main.yml` on its default branch,
-  and `--number` is its run number. Read the row after the first run, after the failure, and after
-  the runs that change nothing, to show what each one did. The row's `last_passing_sha` and
-  `failing_since` show the streak.
+- Every run is a push run of `Acme/Harbour`'s `.github/workflows/main.yml`, and `--number` is its
+  run number. Each run is on the default branch, except the third, which `--branch` puts on
+  `fix-tides`. Read the row after the first run, after the failure, and after the runs that change
+  nothing, to show what each one did. The row's `last_passing_sha` and `failing_since` show the
+  streak.
 - The `db` driver reads only the pull request consumer's file, so read the row through
   `query entity` and the feed. Follow the `Location` of the feed's path and read it with
   `?offset=-1`: it lists the row's insert and each update.

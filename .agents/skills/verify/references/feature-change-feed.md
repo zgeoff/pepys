@@ -36,8 +36,9 @@ bun verify http request --path /rpc/feeds/github_pull_request --no-auth
 - Follow the `Location` of the first request, then read it with `?offset=-1`, `?offset=now` and an
   offset from a response's `Stream-Next-Offset`.
 - The ledger's facts are seeded, so its stream holds them from the start of the run. For a live
-  read, follow `logbook_voyage`: open `?offset=now&live=sse`, then run `send-voyage` and
-  `caught-up`, and the new voyage arrives as a data event.
+  read, follow `logbook_voyage`: open `?offset=now&live=sse`, then run
+  `send-voyage --voyage v-48 --title 'Sounding the south channel' --cites 47 --at 2026-10-05T08:00:00Z`
+  and `caught-up`, and the new voyage arrives as a data event.
 - Leave a live read open past 30 seconds to see a control event each 15 seconds.
 
 ## Gotchas

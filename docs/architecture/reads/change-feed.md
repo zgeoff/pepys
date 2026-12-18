@@ -4,8 +4,9 @@ The API serves the change log of each consumer that the deployment names as a st
 the read side of [Durable Streams](https://durablestreams.com). A reader asks for a consumer's
 current stream, reads it from the start to build its own copy of the consumer's rows, and then stays
 connected to get each new change soon after the host commits it. The host writes each change log row
-in the same transaction as the rows it describes, so the stream never runs ahead of or behind the
-rows that a query reads. The API only reads the log: it keeps no state of its own for a feed.
+in the same transaction as the rows it describes, so the stream holds exactly the changes of the
+rows that a query reads, in the same order. The API only reads the log: it keeps no state of its own
+for a feed.
 
 ```mermaid
 flowchart LR
@@ -71,8 +72,9 @@ response has `Stream-Up-To-Date: true`.
 as a data event followed by a control event with the new offset, and a control event with `upToDate`
 when the reader reaches the tail. Each poll is a separate read of the consumer file, so a live
 connection holds no read transaction between two reads. The poll interval sets how long a committed
-entry takes to arrive. A signal from the host would be faster, but it would add a connection between
-two processes that share only files today.
+entry takes to reach a live reader, though a query already reads the new rows. A signal from the
+host would be faster, but it would add a connection between two processes that share only files
+today.
 
 On a quiet connection the API sends a control event at least once a minute, so a reader can tell a
 quiet feed from a dead one. The API ends a connection after a few minutes, and the reader connects

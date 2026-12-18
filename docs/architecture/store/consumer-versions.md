@@ -22,8 +22,9 @@ See [projections](./projections.md) for what the host commits with each batch an
 
 ## Version identity
 
-Changing the manifest can produce a new consumer version even when the compiled module stays the
-same. The host updates rows and offsets under the same version hash.
+The version hash covers the module's hash, its pins and its manifest, so a changed manifest makes a
+new version even when the compiled module stays the same. New facts change a version's rows and
+offsets and leave its hash alone.
 
 The host uses the build's version hash as a name and verifies the module bytes against the module
 digest. The host refuses the build if it loads a different saved record under that name. The host
