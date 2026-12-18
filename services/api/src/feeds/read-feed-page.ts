@@ -1,14 +1,12 @@
 import type { ConsumerDeclaration, Result, StoreReader, StoreReaderFailure } from '@pepys/kit';
 import { sql } from 'kysely';
+import type { QueryExecutorProvider, RawBuilder } from 'kysely';
 import { z } from 'zod';
-import { FEED_PAGE_ENTRIES } from './constants.ts';
-import { pickFeedBatches } from './pick-feed-batches.ts';
+import { FEED_PAGE_BYTES, FEED_PAGE_ENTRIES } from './constants.ts';
 import type { FeedPage, FeedStart } from './types.ts';
 
 const tailRow = z.object({ tail: z.number() });
 const tailRowsSchema = z.object({ rows: z.array(tailRow).length(1) });
-const sizeRow = z.object({ batch: z.number(), size: z.number() });
-const sizeRowsSchema = z.object({ rows: z.array(sizeRow) });
 const entryRow = z.object({ batch: z.number(), changes: z.string() });
 const entryRowsSchema = z.object({ rows: z.array(entryRow) });
 
@@ -41,17 +39,7 @@ export function readFeedPage(
       return { kind: 'open', from, tail, entries: [] };
     }
 
-    // Sizes first, so that the byte limit applies before any entry is read into memory.
-    const sizeResult = await sql`
-      select batch, length(changes) as size from ${table}
-      where batch > ${from} order by batch limit ${FEED_PAGE_ENTRIES}
-    `.execute(db);
-
-    const lastBatch = pickFeedBatches(sizeRowsSchema.parse(sizeResult).rows).at(-1);
-
-    if (lastBatch === undefined) {
-      return { kind: 'open', from, tail, entries: [] };
-    }
+    const lastBatch = await readLastBatch(db, table, from);
 
     const result = await sql`
       select batch, changes from ${table}
@@ -68,4 +56,37 @@ function pickFrom(start: FeedStart, tail: number): number {
   }
 
   return start.kind === 'now' ? tail : 0;
+}
+
+const sizeRow = z.object({ batch: z.number(), size: z.number() });
+const sizeRowsSchema = z.object({ rows: z.array(sizeRow) });
+
+// The last entry of the page that starts after `from`: whole entries up to the limits, and always at
+// least one. Each entry is measured on its own, because the store reads a whole entry to measure it,
+// and a query over many would read entries that the page leaves out.
+async function readLastBatch(
+  db: QueryExecutorProvider,
+  table: RawBuilder<unknown>,
+  from: number,
+): Promise<number> {
+  let last = from;
+  let bytes = 0;
+
+  for (let count = 0; count < FEED_PAGE_ENTRIES; count += 1) {
+    const result = await sql`
+      select batch, length(changes) as size from ${table}
+      where batch > ${last} order by batch limit 1
+    `.execute(db);
+
+    const [next] = sizeRowsSchema.parse(result).rows;
+
+    if (next === undefined || (count > 0 && bytes + next.size > FEED_PAGE_BYTES)) {
+      break;
+    }
+
+    last = next.batch;
+    bytes += next.size;
+  }
+
+  return last;
 }

@@ -10,7 +10,47 @@ import { seedConsumerVersion, writeCurrentVersion } from '../test-utils/seed-con
 import { FEED_PAGE_BYTES } from './constants.ts';
 import { readFeedPage } from './read-feed-page.ts';
 
-test('it reads into memory only the entries that it serves, when entries are large', async () => {
+test('it serves an entry over the byte limit on its own', async () => {
+  const storeDirectory = await mkdtemp(join(tmpdir(), 'pepys-feed-page-'));
+
+  onTestFinished(() => rm(storeDirectory, { recursive: true, force: true }));
+
+  const reader = createStoreReader({ storeDirectory });
+
+  onTestFinished(() => reader.close());
+
+  const large = 'x'.repeat(FEED_PAGE_BYTES + 1);
+
+  await seedConsumerVersion({
+    storeDirectory,
+    consumer: harbourVesselConsumer,
+    version: 'v1',
+    changeLog: [
+      { batch: 1, changes: JSON.stringify([large]) },
+      { batch: 2, changes: '[]' },
+    ],
+  });
+
+  await writeCurrentVersion(storeDirectory, harbourVesselConsumer, 'v1');
+
+  const read = await readFeedPage(reader, {
+    consumer: harbourVesselConsumer,
+    version: 'v1',
+    start: { kind: 'start' },
+  });
+
+  expect(read).toStrictEqual({
+    ok: true,
+    value: {
+      kind: 'open',
+      from: 0,
+      tail: 2,
+      entries: [{ batch: 1, changes: JSON.stringify([large]) }],
+    },
+  });
+});
+
+test('it measures one entry past the page and loads only the entries that it serves', async () => {
   const storeDirectory = await mkdtemp(join(tmpdir(), 'pepys-feed-page-'));
 
   onTestFinished(() => rm(storeDirectory, { recursive: true, force: true }));
@@ -30,8 +70,9 @@ test('it reads into memory only the entries that it serves, when entries are lar
 
   await writeCurrentVersion(storeDirectory, harbourVesselConsumer, 'v1');
 
-  const changesLength = z.object({ changes: z.string().default('') });
+  const loadedRow = z.object({ changes: z.string().default(''), size: z.number().optional() });
   let loadedBytes = 0;
+  let measuredEntries = 0;
 
   const store: StoreReader = {
     ...reader,
@@ -44,7 +85,10 @@ test('it reads into memory only the entries that it serves, when entries are lar
               transformQuery: (args) => args.node,
               transformResult: (args) => {
                 for (const row of args.result.rows) {
-                  loadedBytes += changesLength.parse(row).changes.length;
+                  const loaded = loadedRow.parse(row);
+
+                  loadedBytes += loaded.changes.length;
+                  measuredEntries += loaded.size === undefined ? 0 : 1;
                 }
 
                 return Promise.resolve(args.result);
@@ -66,4 +110,5 @@ test('it reads into memory only the entries that it serves, when entries are lar
 
   expect(served.map((entry) => entry.batch)).toStrictEqual([1, 2]);
   expect(loadedBytes).toBeLessThanOrEqual(FEED_PAGE_BYTES);
+  expect(measuredEntries).toBe(3);
 });
