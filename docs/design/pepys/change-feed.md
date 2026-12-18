@@ -123,8 +123,6 @@ What the API answers:
 How it runs:
 
 - A feed sits under `/rpc/`, so a deployment that keeps `/rpc` private keeps its feeds private too.
-  The API sends no cross-origin header on a feed, because a web page that the owner opens must not
-  read it.
 - The deployment check refuses a name in `feeds` that no consumer has, and a query named `feeds`.
 - An open live read holds no read transaction on the consumer file between its reads.
 - The published `@durable-streams/client` reads a feed from `-1` and then live over SSE. The tests
