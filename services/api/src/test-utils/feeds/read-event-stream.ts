@@ -20,7 +20,7 @@ export function readEventStream(response: Response): EventStreamReader {
   return {
     next: async () => {
       while (!buffer.includes('\n\n')) {
-        const chunk = await reader.read();
+        const chunk: ReadableStreamReadResult<Uint8Array> = await reader.read();
 
         if (chunk.done) {
           return null;

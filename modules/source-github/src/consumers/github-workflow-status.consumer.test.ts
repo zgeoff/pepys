@@ -56,7 +56,9 @@ function setupTest() {
 
   // Keeps each upserted row, as the host does, so the next fact reads it.
   const apply = (fact: unknown): unknown => {
-    const operations = JSON.parse(applyFact(JSON.stringify(fact)));
+    const operations: { upsert: { github_workflow_status: { id: string } } }[] = JSON.parse(
+      applyFact(JSON.stringify(fact)),
+    );
 
     for (const operation of operations) {
       const row = operation.upsert.github_workflow_status;

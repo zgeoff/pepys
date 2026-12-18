@@ -79,7 +79,9 @@ test('it gives the Durable Streams client every message from -1, then each entry
 
   const session = await stream({ url: ctx.url, offset: '-1', live: 'sse', json: true });
 
-  ctx.stack.defer(() => session.cancel());
+  ctx.stack.defer(() => {
+    session.cancel();
+  });
 
   session.subscribeJson((batch) => {
     received.push(...batch.items);

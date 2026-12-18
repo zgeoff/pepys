@@ -218,7 +218,7 @@ test('it rebuilds exactly the rows of the consumer file from the messages read f
     contentType: answer.headers.get('content-type'),
     offset: answer.headers.get('stream-next-offset'),
     upToDate: answer.headers.get('stream-up-to-date'),
-    copy: [...copy.entries()].toSorted(),
+    copy: [...copy.entries()].toSorted((left, right) => left[0].localeCompare(right[0])),
   }).toStrictEqual({
     status: 200,
     contentType: 'application/json',
