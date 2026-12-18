@@ -46,5 +46,9 @@ function parseStart(values: readonly string[]): FeedStart | null {
     return { kind: 'now' };
   }
 
-  return offsetPattern.test(value) ? { kind: 'at', batch: Number(value) } : null;
+  if (!offsetPattern.test(value) || !Number.isSafeInteger(Number(value))) {
+    return null;
+  }
+
+  return { kind: 'at', batch: Number(value) };
 }

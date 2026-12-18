@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkDeployment, defineDeployment } from '@pepys/kit';
+import type { StoreReader } from '@pepys/kit';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { createApp } from '../../app/create-app.ts';
@@ -37,6 +38,12 @@ interface FeedApp {
   // aborts the signal that stops the feeds, as stopping the server does
   stopServer: () => void;
 
+  // what the app logged as an error
+  logged: { message: string; error: unknown }[];
+
+  // makes every later read of the store throw
+  breakStore: () => void;
+
   get: (path: string, init?: RequestInit) => Promise<Response>;
   seedVersion: (version: VesselVersion) => Promise<void>;
   makeCurrent: (version: string) => Promise<void>;
@@ -52,9 +59,24 @@ export async function startFeedApp(stack: AsyncDisposableStack): Promise<FeedApp
 
   stack.defer(() => rm(storeDirectory, { recursive: true, force: true }));
 
-  const store = createStoreReader({ storeDirectory });
+  const reader = createStoreReader({ storeDirectory });
 
-  stack.defer(() => store.close());
+  stack.defer(() => reader.close());
+
+  let broken = false;
+
+  const store: StoreReader = {
+    ...reader,
+    withConsumers: (consumers, work, options) => {
+      if (broken) {
+        throw new Error('store boom');
+      }
+
+      return reader.withConsumers(consumers, work, options);
+    },
+  };
+
+  const logged: FeedApp['logged'] = [];
 
   const checked = checkDeployment(
     defineDeployment({ name: 'harbour', plugins: [harbourPlugin], feeds: ['harbour_vessel'] }),
@@ -67,7 +89,9 @@ export async function startFeedApp(stack: AsyncDisposableStack): Promise<FeedApp
   const stopped = new AbortController();
 
   const app = createApp(buildQueryContext(store, checked.value), {
-    logError: () => {},
+    logError: (message, error) => {
+      logged.push({ message, error });
+    },
     oauth: null,
     feeds: { clock, stopped: stopped.signal },
   });
@@ -76,6 +100,10 @@ export async function startFeedApp(stack: AsyncDisposableStack): Promise<FeedApp
 
   return {
     clock,
+    logged,
+    breakStore: () => {
+      broken = true;
+    },
     stopServer: () => {
       stopped.abort();
     },

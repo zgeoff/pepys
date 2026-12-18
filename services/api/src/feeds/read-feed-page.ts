@@ -2,11 +2,13 @@ import type { ConsumerDeclaration, Result, StoreReader, StoreReaderFailure } fro
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { FEED_PAGE_ENTRIES } from './constants.ts';
-import { pickFeedEntries } from './pick-feed-entries.ts';
+import { pickFeedBatches } from './pick-feed-batches.ts';
 import type { FeedPage, FeedStart } from './types.ts';
 
 const tailRow = z.object({ tail: z.number() });
 const tailRowsSchema = z.object({ rows: z.array(tailRow).length(1) });
+const sizeRow = z.object({ batch: z.number(), size: z.number() });
+const sizeRowsSchema = z.object({ rows: z.array(sizeRow) });
 const entryRow = z.object({ batch: z.number(), changes: z.string() });
 const entryRowsSchema = z.object({ rows: z.array(entryRow) });
 
@@ -39,14 +41,24 @@ export function readFeedPage(
       return { kind: 'open', from, tail, entries: [] };
     }
 
-    const result = await sql`
-      select batch, changes from ${table}
+    // Sizes first, so that the byte limit applies before any entry is read into memory.
+    const sizeResult = await sql`
+      select batch, length(changes) as size from ${table}
       where batch > ${from} order by batch limit ${FEED_PAGE_ENTRIES}
     `.execute(db);
 
-    const rows = entryRowsSchema.parse(result).rows;
+    const lastBatch = pickFeedBatches(sizeRowsSchema.parse(sizeResult).rows).at(-1);
 
-    return { kind: 'open', from, tail, entries: pickFeedEntries(rows) };
+    if (lastBatch === undefined) {
+      return { kind: 'open', from, tail, entries: [] };
+    }
+
+    const result = await sql`
+      select batch, changes from ${table}
+      where batch > ${from} and batch <= ${lastBatch} order by batch
+    `.execute(db);
+
+    return { kind: 'open', from, tail, entries: entryRowsSchema.parse(result).rows };
   });
 }
 

@@ -65,7 +65,7 @@ export function createApp(context: QueryContext, dependencies: AppDependencies) 
 
       route.server?.timeout(route.request, 0);
 
-      return handleFeedRequest(route.request, context, feeds);
+      return handleFeedRequest(route.request, context, feeds, dependencies.logError);
     })
     .all('/rpc/*', { parse: 'none' }, async (route) => {
       const result = await rpc.handle(route.request, { prefix: '/rpc', context });

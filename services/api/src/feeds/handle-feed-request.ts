@@ -10,14 +10,36 @@ import { readFeedPage } from './read-feed-page.ts';
 import { streamFeedEvents } from './stream-feed-events.ts';
 import type { FeedPage, FeedQuery, FeedRuntime } from './types.ts';
 
-const feedPrefix = '/rpc/feeds/';
+const feedFailure = 'the /rpc/feeds read failed';
+
+type FeedErrorLog = (message: string, error: unknown) => void;
 
 // The answer to a request for `/rpc/feeds/<consumer>[/<version>]`: the consumer's path sends the
-// reader to the current stream, and a stream path reads that stream.
+// reader to the current stream, and a stream path reads that stream. A store error is logged, and
+// the reader gets a bare 500, as on /rpc.
 export async function handleFeedRequest(
   request: Request,
   context: QueryContext,
   runtime: FeedRuntime,
+  logError: FeedErrorLog,
+): Promise<Response> {
+  try {
+    return await answerFeedRequest(request, context, { ...runtime, logError });
+  } catch (error) {
+    logError(feedFailure, error);
+
+    return buildTextResponse(500, 'Internal Server Error');
+  }
+}
+
+const feedPrefix = '/rpc/feeds/';
+
+type FeedHandlerRuntime = FeedRuntime & { logError: FeedErrorLog };
+
+async function answerFeedRequest(
+  request: Request,
+  context: QueryContext,
+  runtime: FeedHandlerRuntime,
 ): Promise<Response> {
   const url = new URL(request.url);
 
@@ -89,11 +111,9 @@ async function redirectToCurrent(
     return buildUnavailableResponse(consumer);
   }
 
-  const base = url.pathname.endsWith('/') ? url.pathname : `${url.pathname}/`;
-
   return new Response(null, {
     status: 307,
-    headers: { location: `${base}${encodeURIComponent(result.value)}${url.search}` },
+    headers: { location: `${url.pathname}/${encodeURIComponent(result.value)}${url.search}` },
   });
 }
 
@@ -102,7 +122,7 @@ function buildUnavailableResponse(consumer: ConsumerDeclaration): Response {
 }
 
 interface FeedStreamTarget {
-  runtime: FeedRuntime;
+  runtime: FeedHandlerRuntime;
   context: QueryContext;
   consumer: ConsumerDeclaration;
   version: string;
@@ -170,17 +190,31 @@ function buildLiveResponse(
     signal: AbortSignal.any([request.signal, target.runtime.stopped]),
   });
 
-  return buildEventResponse(toEventStream(events));
+  return buildEventResponse(toEventStream(events, target.runtime.logError));
 }
 
 const textEncoder = new TextEncoder();
 
 // Reads the next event only when the connection can take it, and ends the generator when the
-// client cancels.
-function toEventStream(events: AsyncGenerator<string>): ReadableStream<Uint8Array> {
+// client cancels. A store error ends the read after the events already sent, and is logged: the
+// reader reconnects from the offset it reached.
+function toEventStream(
+  events: AsyncGenerator<string>,
+  logError: FeedErrorLog,
+): ReadableStream<Uint8Array> {
   return new ReadableStream<Uint8Array>({
     pull: async (controller) => {
-      const next = await events.next();
+      let next: IteratorResult<string>;
+
+      try {
+        next = await events.next();
+      } catch (error) {
+        logError(feedFailure, error);
+
+        controller.close();
+
+        return;
+      }
 
       if (next.done === true) {
         controller.close();

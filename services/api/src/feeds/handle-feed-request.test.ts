@@ -123,6 +123,7 @@ test('it answers 410 for an offset past the tail', async () => {
 test.each([
   ['an offset of the wrong length', 'offset=12', /16 digits/u],
   ['an offset with a comma', 'offset=000000000000001,', /16 digits/u],
+  ['an offset above the largest safe integer', 'offset=9999999999999999', /16 digits/u],
   ['an empty offset', 'offset=', /16 digits/u],
   ['two offsets', 'offset=-1&offset=-1', /16 digits/u],
   ['long-poll as the live value', 'offset=-1&live=long-poll', /sse/u],
@@ -471,4 +472,50 @@ test('it ends a live read when the client goes', async () => {
   const end = await events.next();
 
   expect(end).toBeNull();
+});
+
+test.each([
+  ['the consumer path', '/rpc/feeds/harbour_vessel'],
+  ['a catch-up read', '/rpc/feeds/harbour_vessel/v1?offset=-1'],
+  ['a live read', '/rpc/feeds/harbour_vessel/v1?offset=-1&live=sse'],
+])('it logs a store error of %s and answers a bare 500', async (_title, path) => {
+  const ctx = await setupTest();
+
+  await ctx.seedVersion({ version: 'v1' });
+  await ctx.makeCurrent('v1');
+
+  ctx.breakStore();
+
+  const answer = await ctx.get(path);
+
+  expect({
+    status: answer.status,
+    text: await answer.text(),
+    logged: ctx.logged.map((entry) => entry.message),
+  }).toStrictEqual({
+    status: 500,
+    text: 'Internal Server Error',
+    logged: ['the /rpc/feeds read failed'],
+  });
+});
+
+test('it logs a store error that ends a live read, and closes the stream cleanly', async () => {
+  const ctx = await setupTest();
+
+  await ctx.seedVersion({ version: 'v1' });
+  await ctx.makeCurrent('v1');
+
+  const answer = await ctx.get('/rpc/feeds/harbour_vessel/v1?offset=-1&live=sse');
+
+  const events = readEventStream(answer);
+
+  const caughtUp = await ctx.readEvent(events);
+
+  ctx.breakStore();
+
+  const ended = await ctx.readEvent(events);
+
+  expect(caughtUp).toContain('"upToDate":true');
+  expect(ended).toBeNull();
+  expect(ctx.logged.map((entry) => entry.message)).toStrictEqual(['the /rpc/feeds read failed']);
 });

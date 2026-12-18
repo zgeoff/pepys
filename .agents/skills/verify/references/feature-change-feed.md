@@ -14,7 +14,8 @@ its own copy of the consumer's rows, and then stays connected to get each new ch
 - live read: a read with `live=sse` stays open and sends each new message and a control event after
   it.
 - closed stream: a read of a version that isn't current lists nothing and says the stream closed.
-  Can't be driven: the local run never swaps a consumer's version.
+  Drive the answer with a version that isn't current, as the second command does. The close of a
+  live read at a swap can't be driven: the local run never swaps a consumer's version.
 - refusals: a consumer the deployment doesn't name, a malformed offset and `PUT` get an error.
 
 ## How a user reaches it
@@ -26,10 +27,11 @@ its own copy of the consumer's rows, and then stays connected to get each new ch
 ```wringer
 bun verify http request --path /rpc/feeds/ledger_account --no-auth
 bun verify http request --path '/rpc/feeds/ledger_account/none?offset=-1' --no-auth
-bun verify http request --path '/rpc/feeds/ledger_account?offset=bad' --no-auth
+bun verify http request --path '/rpc/feeds/ledger_account/none?offset=bad' --no-auth
 bun verify http request --path /rpc/feeds/github_pull_request --no-auth
 ```
 
+- The consumer's path redirects before it reads the offset, so give a refusal a version in the path.
 - Follow the `Location` of the first request, then read it with `?offset=-1`, `?offset=now` and an
   offset from a response's `Stream-Next-Offset`.
 - The ledger's facts are seeded, so its stream holds them from the start of the run. For a live
