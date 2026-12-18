@@ -53,7 +53,9 @@ transaction. It then atomically replaces the current link. If the host stops aft
 and before replacing the link, it repairs the missing or stale link the next time it reconciles
 under the writer lock. It uses the recorded current version for the repair. Publish only one
 consumer in each swap. The host can publish some consumers in a deployment before a later one fails.
-A query can resolve one consumer before its swap and another after its swap.
+A query can resolve one consumer before its swap and another after its swap. A
+[change feed](../reads/change-feed.md) stream ends at the swap, and its reader starts again on the
+new version.
 
 Run `pepys preview` to compare rows without publishing. When the current link stays on one version,
 the host reads that version's rows and offsets together and uses those offsets to limit replay into
