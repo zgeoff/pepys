@@ -56,12 +56,18 @@ function setupTest() {
 
   // Keeps each upserted row, as the host does, so the next fact reads it.
   const apply = (fact: unknown): unknown => {
-    const operations: { upsert: { github_workflow_status: { id: string } } }[] = JSON.parse(
-      applyFact(JSON.stringify(fact)),
-    );
+    const operations: unknown = JSON.parse(applyFact(JSON.stringify(fact)));
+
+    if (!Array.isArray(operations)) {
+      throw new TypeError('applyFact did not return a list of operations');
+    }
 
     for (const operation of operations) {
-      const row = operation.upsert.github_workflow_status;
+      const row: unknown = operation?.upsert?.github_workflow_status;
+
+      if (typeof row !== 'object' || row === null || !('id' in row) || typeof row.id !== 'string') {
+        throw new Error('applyFact returned an operation with no workflow status row');
+      }
 
       rows.set(row.id, JSON.stringify(row));
     }

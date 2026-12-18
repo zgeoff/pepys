@@ -11,7 +11,7 @@ export function readEventStream(response: Response): EventStreamReader {
     throw new Error('the response has no body to read events from');
   }
 
-  const reader = body.getReader();
+  const reader: { read: () => Promise<{ done: boolean; value?: Uint8Array }> } = body.getReader();
 
   const decoder = new TextDecoder();
 
@@ -20,7 +20,7 @@ export function readEventStream(response: Response): EventStreamReader {
   return {
     next: async () => {
       while (!buffer.includes('\n\n')) {
-        const chunk: ReadableStreamReadResult<Uint8Array> = await reader.read();
+        const chunk = await reader.read();
 
         if (chunk.done) {
           return null;
