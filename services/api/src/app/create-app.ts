@@ -6,6 +6,8 @@ import type { Access } from '@zgeoff/mcp-auth';
 import { createMCPHTTPApp } from '@zgeoff/mcp-auth/elysia';
 import { Elysia } from 'elysia';
 import { z } from 'zod';
+import { handleFeedRequest } from '../feeds/handle-feed-request.ts';
+import type { FeedRuntime } from '../feeds/types.ts';
 import type { GrantScope } from '../oauth/constants.ts';
 import { answerMCPRequest } from '../oauth/http/answer-mcp-request.ts';
 import type { MCPServedOptions } from '../oauth/http/start-mcp-http-server.ts';
@@ -18,9 +20,18 @@ interface AppDependencies {
 
   // The OAuth server's routes, which guard /mcp; null serves /rpc alone.
   oauth: MCPServedOptions | null;
+
+  // The clock and the stop signal of the feed routes. A deployment with `feeds` needs it.
+  feeds?: FeedRuntime;
 }
 
 export function createApp(context: QueryContext, dependencies: AppDependencies) {
+  const feeds = dependencies.feeds;
+
+  if (context.deployment.feeds.length > 0 && feeds === undefined) {
+    throw new Error('the deployment serves feeds, so createApp needs the feeds dependency');
+  }
+
   const router = createRouter(context.deployment.queries);
 
   // A contract's own status has no effect in oRPC v2: the handler's map gives each code its HTTP
@@ -45,11 +56,22 @@ export function createApp(context: QueryContext, dependencies: AppDependencies) 
     return server;
   });
 
-  const app = new Elysia().all('/rpc/*', { parse: 'none' }, async (route) => {
-    const result = await rpc.handle(route.request, { prefix: '/rpc', context });
+  // A feed stays open between reads, so the server's idle timeout would close a quiet one.
+  const app = new Elysia()
+    .all('/rpc/feeds/*', { parse: 'none' }, (route) => {
+      if (feeds === undefined) {
+        return new Response('no feed has this name', { status: 404 });
+      }
 
-    return result.matched ? result.response : new Response('not found', { status: 404 });
-  });
+      route.server?.timeout(route.request, 0);
+
+      return handleFeedRequest(route.request, context, feeds);
+    })
+    .all('/rpc/*', { parse: 'none' }, async (route) => {
+      const result = await rpc.handle(route.request, { prefix: '/rpc', context });
+
+      return result.matched ? result.response : new Response('not found', { status: 404 });
+    });
 
   const oauth = dependencies.oauth;
 
