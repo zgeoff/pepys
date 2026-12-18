@@ -36,6 +36,8 @@ test('it builds the files of the github, ledger, dock, telemetry and logbook con
     'modules/source-github/src/generated/github-ref.sql',
     'modules/source-github/src/generated/github-deploy-boundary.ts',
     'modules/source-github/src/generated/github-deploy.sql',
+    'modules/source-github/src/generated/github-workflow-status-boundary.ts',
+    'modules/source-github/src/generated/github-workflow-status.sql',
     'testing/ledger-plugin/src/generated/ledger-account-boundary.ts',
     'testing/ledger-plugin/src/generated/ledger-account.sql',
     'testing/testing/src/dock/generated/dock-berth-boundary.ts',
