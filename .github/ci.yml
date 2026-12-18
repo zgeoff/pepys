@@ -15,3 +15,6 @@ slow-tests:
   e2e: always
   # the release build of the host ships, so every passed run stores one
   host-build: always
+  # the feed route's conformance run reads the API, the kit's deployment check and the store reader
+  feed-conformance:
+    run-when-changed: [services/api/**, libs/kit/**, adapters/store-turso/**, bun.lock]

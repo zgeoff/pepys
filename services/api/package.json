@@ -43,8 +43,11 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@durable-streams/client": "catalog:",
+    "@durable-streams/server-conformance-tests": "catalog:",
     "@orpc/client": "catalog:",
     "@pepys/testing": "workspace:*",
-    "@zgeoff/testing": "catalog:"
+    "@zgeoff/testing": "catalog:",
+    "vitest": "catalog:"
   }
 }

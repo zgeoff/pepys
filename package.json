@@ -14,6 +14,8 @@
     ],
     "catalog": {
       "@commitlint/cli": "21.3.0",
+      "@durable-streams/client": "0.2.7",
+      "@durable-streams/server-conformance-tests": "0.3.7",
       "@impz/client": "8.25.0",
       "@impz/testing": "8.25.0",
       "@msw/data": "1.1.9",
@@ -67,6 +69,7 @@
       "type-fest": "6.0.3",
       "typebox": "1.4.8",
       "typescript": "7.0.2",
+      "vitest": "4.1.12",
       "xstate": "5.33.5",
       "zod": "4.6.7"
     }
@@ -87,6 +90,7 @@
     "schema:check": "bun scripts/generate-schema.ts --check",
     "schema:generate": "bun scripts/generate-schema.ts",
     "test": "rig unit",
+    "test:feed-conformance": "bun services/api/src/test-utils/feed-fixture/run-feed-conformance.ts",
     "test:e2e": "bun test --timeout=15000 --path-ignore-patterns='research/**' --preload ./apps/cli/e2e/start-stack.ts ./apps/cli/e2e ./services/ingest/e2e",
     "test:e2e:rust": "bun scripts/e2e/run-with-stack.ts cargo nextest run --profile e2e --locked --no-tests=fail && bun run test:e2e:outside",
     "test:e2e:outside": "bun scripts/outside-install/run-outside-deployment.ts",
