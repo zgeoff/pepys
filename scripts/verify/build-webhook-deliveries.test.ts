@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { buildGithubDelivery } from '../../apps/cli/e2e/fixtures/build-github-delivery.ts';
 import { buildGithubReleaseDelivery } from '../../apps/cli/e2e/fixtures/build-github-release-delivery.ts';
 import { buildGithubReviewDelivery } from '../../apps/cli/e2e/fixtures/build-github-review-delivery.ts';
+import { buildGithubWorkflowRunDelivery } from '../../apps/cli/e2e/fixtures/build-github-workflow-run-delivery.ts';
 import { buildWebhookDeliveries } from './build-webhook-deliveries.ts';
 
 test('it builds one opened pull request per count, numbered up from the first', () => {
@@ -145,6 +146,63 @@ test.each([
     tag: row.tag,
     at: '2026-10-02T09:00:00Z',
     count: row.count,
+  });
+
+  expect(built).toMatchObject({ ok: false });
+});
+
+test('it builds a finished workflow run with the run number and conclusion', () => {
+  const built = buildWebhookDeliveries({
+    event: 'ran',
+    number: 31,
+    conclusion: 'failure',
+    at: '2026-10-04T08:09:00Z',
+    count: 1,
+  });
+
+  expect(built).toStrictEqual({
+    ok: true,
+    deliveries: [
+      buildGithubWorkflowRunDelivery({
+        deliveryID: 'verify-ran-31-2026-10-04T08:09:00Z',
+        runNumber: 31,
+        conclusion: 'failure',
+        completedAt: '2026-10-04T08:09:00Z',
+      }),
+    ],
+  });
+});
+
+test('it builds a finished workflow run on the branch it is given', () => {
+  const built = buildWebhookDeliveries({
+    event: 'ran',
+    number: 32,
+    conclusion: 'success',
+    branch: 'fix-tides',
+    at: '2026-10-04T08:19:00Z',
+    count: 1,
+  });
+
+  expect(built).toStrictEqual({
+    ok: true,
+    deliveries: [
+      buildGithubWorkflowRunDelivery({
+        deliveryID: 'verify-ran-32-2026-10-04T08:19:00Z',
+        runNumber: 32,
+        conclusion: 'success',
+        completedAt: '2026-10-04T08:19:00Z',
+        branch: 'fix-tides',
+      }),
+    ],
+  });
+});
+
+test('it refuses a workflow run with no conclusion', () => {
+  const built = buildWebhookDeliveries({
+    event: 'ran',
+    number: 31,
+    at: '2026-10-04T08:09:00Z',
+    count: 1,
   });
 
   expect(built).toMatchObject({ ok: false });

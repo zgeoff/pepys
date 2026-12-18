@@ -14,6 +14,7 @@ import type { RunningStack } from '@pepys/stack/with-stack';
 import { waitFor } from '@zgeoff/testing';
 import { logbookSource } from 'logbook-plugin';
 import { buildGithubDelivery } from './fixtures/build-github-delivery.ts';
+import { buildGithubWorkflowRunDelivery } from './fixtures/build-github-workflow-run-delivery.ts';
 import { e2eReadConsumers } from './fixtures/e2e-read-consumers.ts';
 import { e2eSecrets } from './fixtures/e2e-secrets.ts';
 import { readLaggingConsumers } from './fixtures/read-lagging-consumers.ts';
@@ -131,7 +132,40 @@ async function runDeployment(options: DeploymentOptions): Promise<void> {
     botBody: 'Updates the kit. Release notes: https://github.com/acme/kit/releases/tag/v1.9.0',
   });
 
-  for (const delivery of [opened, synchronized, opened, outOfOrder, bumpOpened, bumpEdited]) {
+  // Acme/Harbour's main workflow passes in run 25 and fails in run 26. Run 27 is on another branch,
+  // and run 24 arrives after both, so neither changes the row.
+  const runPassed = buildGithubWorkflowRunDelivery({
+    deliveryID: 'github-run-delivery-1',
+    runNumber: 25,
+    conclusion: 'success',
+    completedAt: '2026-10-04T09:00:00Z',
+  });
+
+  const runFailed = buildGithubWorkflowRunDelivery({
+    deliveryID: 'github-run-delivery-2',
+    runNumber: 26,
+    conclusion: 'failure',
+    completedAt: '2026-10-04T09:09:00Z',
+  });
+
+  const runOnBranch = buildGithubWorkflowRunDelivery({
+    deliveryID: 'github-run-delivery-3',
+    runNumber: 27,
+    conclusion: 'success',
+    completedAt: '2026-10-04T09:19:00Z',
+    branch: 'fix-tides',
+  });
+
+  const runLate = buildGithubWorkflowRunDelivery({
+    deliveryID: 'github-run-delivery-4',
+    runNumber: 24,
+    conclusion: 'failure',
+    completedAt: '2026-10-04T08:50:00Z',
+  });
+
+  const deliveries = [opened, synchronized, opened, outOfOrder, bumpOpened, bumpEdited];
+
+  for (const delivery of [...deliveries, runPassed, runFailed, runOnBranch, runLate]) {
     await writeGithubDelivery(webhookURL, delivery);
   }
 

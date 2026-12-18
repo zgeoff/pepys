@@ -4,6 +4,8 @@
 
 - [pull-request-delivery](feature-pull-request-delivery.md): Turn a pull request's GitHub webhooks
   and its release into its delivery: merge, release and deploy
+- [workflow-status](feature-workflow-status.md): Keep each workflow's newest push and scheduled
+  result on the default branch, and when it began to fail
 
 ## Telemetry
 

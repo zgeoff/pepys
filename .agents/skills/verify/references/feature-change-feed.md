@@ -1,8 +1,9 @@
 # change-feed
 
-The API serves the change log of a consumer that the deployment names, here `ledger_account` and
-`logbook_voyage`, as a stream at `/rpc/feeds/<consumer>`. A program reads it from the start to build
-its own copy of the consumer's rows, and then stays connected to get each new change.
+The API serves the change log of a consumer that the deployment names, here `ledger_account`,
+`logbook_voyage` and `github_workflow_status`, as a stream at `/rpc/feeds/<consumer>`. A program
+reads it from the start to build its own copy of the consumer's rows, and then stays connected to
+get each new change.
 
 ## Sub-features
 
