@@ -59,6 +59,7 @@ test('it gives the checked plug-in of a module that exports one', () => {
         mcp: { tools: [], kinds: [], fields: {} },
         entityKinds: [],
         linkTypes: [],
+        feeds: [],
         settings: {},
       },
       plugins: [plugin],

@@ -131,6 +131,7 @@ test('it accepts a deployment and gives what each process works from', () => {
       mcp: { tools: [], kinds: [], fields: {} },
       entityKinds: ['ledger:till', 'roster:clerk'],
       linkTypes: [servedBy],
+      feeds: [],
       settings: { ledger: { currency: 'AUD' } },
     },
   });
@@ -693,6 +694,19 @@ test.each<[string, () => Deployment, DeploymentFailure]>([
       ],
     }),
     { kind: 'reserved-query-name', query: 'get_entity' },
+  ],
+  [
+    'a query named feeds, the first segment of the feed routes',
+    () => ({
+      name: 'harbour',
+      plugins: [definePlugin({ name: 'ledger', queries: [buildStubQuery({ name: 'feeds' })] })],
+    }),
+    { kind: 'reserved-query-name', query: 'feeds' },
+  ],
+  [
+    'a feed for a consumer that no plug-in brings',
+    () => ({ name: 'harbour', plugins: [], feeds: ['ledger_till'] }),
+    { kind: 'unknown-feed', consumer: 'ledger_till' },
   ],
   [
     'a table named as a table of the host',
@@ -1359,4 +1373,35 @@ test('it accepts a sender route on a path with no sender of its own', () => {
   };
 
   expect(checkDeployment(deployment).ok).toBe(true);
+});
+
+test('it carries the consumers whose change log the deployment serves as a feed', () => {
+  const consumer = defineConsumer({
+    name: 'ledger_till',
+    entry: new URL('consumers/ledger-till.ts', import.meta.url),
+    input: { mode: 'scope', scopeKind: 'ledger:till', streams: ['facts.ledger.till'] },
+    tables: {},
+    entityViews: [],
+    reads: [],
+    links: [],
+  });
+
+  const family = defineFactFamily({
+    stream: 'facts.ledger.till',
+    api: 'ledger/1',
+    entityKind: 'ledger:till',
+    types: {},
+  });
+
+  const plugin = definePlugin({
+    name: 'ledger',
+    sources: [defineSource({ name: 'till', families: [family] })],
+    consumers: [consumer],
+  });
+
+  const checked = checkDeployment({ name: 'harbour', plugins: [plugin], feeds: ['ledger_till'] });
+
+  invariant(checked.ok);
+
+  expect(checked.value.feeds).toStrictEqual(['ledger_till']);
 });
