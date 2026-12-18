@@ -64,6 +64,24 @@ export interface GithubDeployRow {
   deployed_at: string;
 }
 
+export interface GithubWorkflowStatusRow {
+  id: EntityID;
+  repository_id: EntityID;
+  repository: string;
+  workflow_path: string;
+  event: string;
+  state: string;
+  run_id: number;
+  run_number: number;
+  run_attempt: number;
+  run_url: string;
+  head_sha: string;
+  run_started_at: string;
+  completed_at: string;
+  last_passing_sha: string | null;
+  failing_since: string | null;
+}
+
 export interface LedgerAccountRow {
   id: EntityID;
   name: string | null;
@@ -98,6 +116,7 @@ export interface DB {
   github_release: GithubReleaseRow;
   github_commit: GithubCommitRow;
   github_deploy: GithubDeployRow;
+  github_workflow_status: GithubWorkflowStatusRow;
   ledger_account: LedgerAccountRow;
   ledger_entry: LedgerEntryRow;
   dock_berth: DockBerthRow;
