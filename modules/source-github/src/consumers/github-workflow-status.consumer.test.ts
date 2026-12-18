@@ -62,14 +62,18 @@ function setupTest() {
       throw new TypeError('applyFact did not return a list of operations');
     }
 
-    for (const operation of operations) {
-      const row: unknown = operation?.upsert?.github_workflow_status;
+    const list: unknown[] = operations;
 
-      if (typeof row !== 'object' || row === null || !('id' in row) || typeof row.id !== 'string') {
-        throw new Error('applyFact returned an operation with no workflow status row');
+    for (const operation of list) {
+      const upsert: unknown = Object.getOwnPropertyDescriptor(operation, 'upsert')?.value;
+      const row: unknown = Object.getOwnPropertyDescriptor(upsert, 'github_workflow_status')?.value;
+      const id: unknown = Object.getOwnPropertyDescriptor(row, 'id')?.value;
+
+      if (typeof id !== 'string') {
+        throw new TypeError('applyFact returned an operation with no workflow status row');
       }
 
-      rows.set(row.id, JSON.stringify(row));
+      rows.set(id, JSON.stringify(row));
     }
 
     return operations;
