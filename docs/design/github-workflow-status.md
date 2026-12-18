@@ -3,8 +3,8 @@
 pepys stores a fact for each finished GitHub Actions run, and no consumer reads them, so nobody can
 ask pepys whether a repo's default branch is passing. A new consumer in the GitHub plug-in keeps the
 newest result of each workflow on each repo's default branch, in one row for push runs and one for
-scheduled runs. Its first reader is the program in zgeoff/cloud that files work when a repo's main
-branch breaks. That program reads the rows through the [change feed](./pepys/change-feed.md).
+scheduled runs. Its first reader is the boxxy plug-in in zgeoff/hq that reports a repo's broken main
+branch. That plug-in reads the rows through the [change feed](./pepys/change-feed.md).
 
 ## Shape
 
