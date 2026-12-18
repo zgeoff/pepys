@@ -1,6 +1,7 @@
 # 0017: The change feed lives in the store and speaks Durable Streams
 
 - Date: 2026-10-22
+- Updated: 2026-12-18
 - Decided by: the owner
 - Status: decided
 
@@ -9,7 +10,8 @@
 The store commits each consumer's batch and the corresponding change log in the same transaction.
 The API serves the feed as State Protocol messages over the
 [read side of Durable Streams](https://durablestreams.com/building-a-server). Verify the API with
-the protocol's conformance tests. Each consumer swap starts a new stream generation with a snapshot.
+the protocol's conformance tests. Each consumer swap starts a new stream, which opens with a
+snapshot once the host trims the change log.
 
 ## Why
 

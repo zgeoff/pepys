@@ -1,61 +1,182 @@
 # Change feed
 
-- **Status:** partly built. Each consumer file holds its change log. Serving it over Durable
-  Streams, generations, trimming and the live wake are not built.
+- **Decision records:** [0017](../../decisions/0017-change-feed-in-the-store.md),
+  [0024](../../decisions/0024-v1-scope.md)
 
-Clients read the change feed to learn which rows changed. Each consumer file holds a change log,
-written in the same transaction as the batch it describes, and the API serves each change log over
-the read side of the Durable Streams protocol. A dashboard can then hold a live local copy of a
-table through TanStack DB, and an agent can tail "waiting on me" over plain HTTP. A replay rebuilds
-every row exactly. The change log can differ from the live run's log because replay can group facts
-into different batches. Every file the host rebuilds, by `pepys up` or by a restore, therefore
-starts a new generation of its stream, and no reader ever reads two histories of one file.
+A program that reacts to the owner's data has to query pepys again and again to see what changed.
+The API serves each consumer's change log as a stream over HTTP. A program reads the log from the
+start to build its own copy of the rows, then gets each new change within 2 seconds. The host writes
+the change log already, in the same transaction as the rows it describes. This design adds the API
+route that serves it.
 
-## The change log
+## Shape
 
-The host writes one row to the consumer file's change log table for each batch that changes rows or
-links. The host numbers these entries from 1 across all the consumer's streams and stores the
-batch's changes as State Protocol messages. Each message holds a type, a key and an operation of
-insert, update or delete, with a new value for inserts and updates and an old value for updates and
-row deletes.
+```mermaid
+flowchart LR
+  host -->|rows and change log, one transaction| file[(consumer file)]
+  file -->|entries after the offset| api[API feed route]
+  api -->|past changes, then live ones| reader[feed reader]
+```
 
-The host writes the change log row in the batch's own transaction, so a change exists exactly when
-the writes it describes exist. That removes any need for producer IDs, epochs or duplicate checks
-between the store and the feed.
+## Contracts
 
-The host logs an insert for a new key and an update when an existing key's value changes. The State
-Protocol leaves an insert on an existing key and an update on a missing key undefined, and clients
-of pepys never meet those cases.
+A reader asks for the consumer's current stream, then reads it from the start:
 
-## Serving the protocol
+```http
+GET /rpc/feeds/github_release
+→ 307
+  Location: /rpc/feeds/github_release/3f9c1a
 
-The API implements the read side of Durable Streams over the change log: a catch-up read from an
-offset, where `-1` means the start and `now` means the tail; long-poll; and server-sent events. Each
-response carries the next offset and whether the reader has reached the tail, and each response from
-a closed stream marks the stream as closed. Clients only read, so the production API serves no
-stream creation, append or producer headers.
+GET /rpc/feeds/github_release/3f9c1a?offset=-1
+→ 200
+  Content-Type: application/json
+  Stream-Next-Offset: 0000000000000412
+  Stream-Up-To-Date: true
 
-The Durable Streams repository ships server conformance tests. The API passes their read tests, so
-TypeScript clients and TanStack DB work against it. Each read test creates and fills its own stream
-with PUT and POST, so the conformance check mounts a write path in its own test app. The production
-entry never mounts that write path. The
-[conformance spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/durable-streams-conformance/README.md)
-ran the read tests against a minimal server built this way.
+[
+  {
+    "type": "github_release",
+    "key": "[\"github:release:88\"]",
+    "value": { "id": "github:release:88", "tag": "v1.4.0" },
+    "headers": { "operation": "insert" }
+  }
+]
+```
 
-Live readers wait on a signal from the host, which it sends over a local socket after each commit.
+Then it stays connected from the offset it reached:
 
-## Generations
+```http
+GET /rpc/feeds/github_release/3f9c1a?offset=0000000000000412&live=sse
+→ 200
+  Content-Type: text/event-stream
 
-`pepys up` swaps a consumer's whole file, change log included. The generation of a consumer's stream
-is a number that the host increments at each swap, a rollback included, and at each restore. A
-restore keeps the [consumer version](../../architecture/store/consumer-versions.md), so the
-generation cannot be the version. A newly built file's change log opens with a snapshot: a
-snapshot-start message, every row as an insert, and a snapshot-end message. The old generation's
-stream closes. A reader that sees the close asks the API for the current generation and reads it
-from the start; a new reader does the same. The tables are small, so a full snapshot costs little,
-and no reader ever needs a diff across versions.
+event: data
+data: [{"type":"github_release","key":"[\"github:release:89\"]", …}]
 
-## Retention
+event: control
+data: {"streamNextOffset":"0000000000000413","upToDate":true}
+```
 
-The host trims change log rows older than the latest snapshot. A reader that falls behind the
-trimmed range gets the protocol's gone response and restarts from the snapshot.
+When `pepys up` makes another version current, the stream ends, and the reader starts again:
+
+```http
+event: control
+data: {"streamNextOffset":"0000000000000413","streamClosed":true}
+
+GET /rpc/feeds/github_release
+→ 307
+  Location: /rpc/feeds/github_release/b27e04
+```
+
+```ts
+// kit module
+interface Deployment {
+  // …existing fields
+
+  // the consumers whose change log the API serves; none when left out
+  readonly feeds?: readonly string[];
+}
+
+interface CheckedDeployment {
+  // …existing fields
+  readonly feeds: readonly string[];
+}
+
+type DeploymentFailure =
+  // …existing members
+  { kind: 'unknown-feed'; consumer: string };
+```
+
+- The last part of a stream's path is the consumer version of the file it reads.
+- An offset is the `batch` of the last change log entry the reader has, padded to 16 digits. `-1`
+  means the start, and `now` means the tail, which is the newest entry.
+- A message is the State Protocol message that the host stored, unchanged. Its `type` is the table,
+  or `link`. Its `key` is a JSON list as text, and its `value` is the whole row.
+
+## Constraints
+
+A reader can rely on these facts:
+
+- A reader that applies every message from `-1` to the tail holds exactly the rows of the consumer
+  file at that tail.
+- A response holds whole change log entries, in `batch` order.
+- The API sends a keep-alive at least once a minute on a quiet live read, so a reader can tell a
+  quiet feed from a dead one.
+- A live reader gets an entry within 2 seconds of the host's commit.
+- A stream closes when its version stops being current. The closing response may leave out the
+  entries of the stream's last second.
+- A reader that sees its stream close drops its copy, goes back to the consumer's path, and reads
+  the new stream from `-1`. It acts on the rows only once it has reached the new tail, because the
+  new stream repeats every past change.
+
+The API answers each request like this:
+
+| Request                                                | Answer                                                                |
+| ------------------------------------------------------ | --------------------------------------------------------------------- |
+| a consumer missing from `feeds`                        | `404`                                                                 |
+| a consumer in `feeds` with no current version          | `503`                                                                 |
+| a stream whose version isn't current, or never existed | `200`, no messages, the reader's own offset and `Stream-Closed: true` |
+| an offset past the tail                                | `410`                                                                 |
+| a malformed offset, or a `live` value other than `sse` | `400`, with the accepted values in the message                        |
+| `PUT`, `POST` or `DELETE` on a stream                  | `405`                                                                 |
+
+Build and run the feed within these limits:
+
+- A feed sits under `/rpc/`, so it stays private when the owner keeps `/rpc` private.
+- The deployment check refuses a name in `feeds` that no consumer has, and a query named `feeds`.
+- An open live read holds no read transaction on the consumer file between its reads.
+- The published client of [Durable Streams](https://durablestreams.com), `@durable-streams/client`,
+  reads a feed from `-1` and then live over SSE. The tests of the Durable Streams conformance suite
+  for JSON catch-up reads, offsets and SSE pass against the production route's own code. They run as
+  a slow test on `main`.
+
+## Decisions
+
+- **The feed is in v1.** A program that acts on a change can't rely on querying on demand.
+  [0024](../../decisions/0024-v1-scope.md)
+- **The feed speaks Durable Streams, over the change log in the store.**
+  [0017](../../decisions/0017-change-feed-in-the-store.md)
+
+## Designer's calls and assumptions
+
+- **A stream opens with a snapshot only once the host trims the change log.** A snapshot is every
+  row as an insert, at the start of a stream. The host trims nothing today, and a file that
+  `pepys up` builds replays every fact, so its change log already holds every row.
+  [0017](../../decisions/0017-change-feed-in-the-store.md) says the same.
+- **The API checks the file for new entries once a second.** A signal from the host over a local
+  socket would be faster, but it adds a connection between two processes that share only files
+  today.
+- **The owner names each feed in the deployment.** `/rpc` serves only declared queries, and a feed
+  shows every column of every table in its consumer.
+- **Assumes the API sees a real `pepys up` on its next read.** The store reader's tests cover a swap
+  made by moving the link by hand. Before you build the route, run `pepys up` while the host holds
+  the file open, and check that the API's next read opens the new one. When it doesn't, fix the
+  store reader first.
+
+## Accepted risks
+
+- **A closed stream opens again when the owner rolls back to its version.** A reader never notices,
+  because it always starts from the consumer's path.
+- **A reader can miss changes when the owner restores the event log.** The rebuilt file can have the
+  same version and different offsets. A reader is affected when it stays connected, or keeps its
+  offset, through the restore. The owner runs a restore by hand, and restarts each reader to put it
+  right.
+- **The change log grows without a limit.** The owner sees more disk use on the store's volume, and
+  slower first reads. Trimming the log puts both right.
+
+## Builder decides
+
+- How many entries one response holds.
+- When the API ends a live read so that the reader reconnects.
+- The caching headers, and which conformance tests fall under the three groups above. An earlier
+  [spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/durable-streams-conformance/README.md)
+  ran the read tests.
+- The names of internal modules, and the wording of each error.
+
+## Out of scope
+
+- Trimming the change log, and the snapshot that a trimmed stream opens with.
+- A generation number that tells a restored file from the one it replaces.
+- A wake-up from the host, and long-poll reads.
+- A feed on the public route, or one that checks who reads it.
+  [0027](../../decisions/0027-rpc-stays-off-the-public-route.md) keeps `/rpc` private.
