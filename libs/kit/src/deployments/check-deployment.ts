@@ -34,6 +34,7 @@ export function checkDeployment(
     ...collectCoercedFieldFailures(parts),
     ...collectConsumerFailures(deployment.plugins, parts),
     ...collectMissingConsumers(deployment.plugins, parts),
+    ...collectUnknownFeeds(deployment, parts),
     ...settings.failures,
     ...collectMCPFailures(deployment),
   ];
@@ -56,6 +57,7 @@ export function checkDeployment(
       queries: deployment.plugins.flatMap((plugin) => plugin.queries),
       entityKinds: [...new Set(deployment.plugins.flatMap((plugin) => plugin.entityKinds))],
       linkTypes: collectUniqueLinkTypes(deployment.plugins),
+      feeds: deployment.feeds ?? [],
       settings: settings.values,
     },
   };
@@ -311,7 +313,8 @@ function collectSharedSenderVariables(parts: DeploymentParts): DeploymentFailure
   return failures;
 }
 
-const coreQueryNames: ReadonlySet<string> = new Set(['get_entity', 'neighbourhood']);
+// `feeds` is the first segment of the feed routes, which share `/rpc/` with the queries
+const coreQueryNames: ReadonlySet<string> = new Set(['get_entity', 'neighbourhood', 'feeds']);
 const reservedTableNames: ReadonlySet<string> = new Set(hostTableNames);
 
 function collectReservedNames(
@@ -567,6 +570,14 @@ function collectMissingConsumers(
   }
 
   return failures;
+}
+
+function collectUnknownFeeds(deployment: Deployment, parts: DeploymentParts): DeploymentFailure[] {
+  const names: ReadonlySet<string> = new Set(parts.consumers.map((owned) => owned.item.name));
+
+  return (deployment.feeds ?? [])
+    .filter((consumer) => !names.has(consumer))
+    .map((consumer) => ({ kind: 'unknown-feed', consumer }));
 }
 
 function collectUniqueLinkTypes(plugins: readonly Plugin[]): LinkTypeDeclaration[] {

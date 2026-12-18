@@ -3,11 +3,14 @@ import { join } from 'node:path';
 import { checkDeployment } from '@pepys/kit';
 import type { Deployment } from '@pepys/kit';
 import { makeShutdownHandler } from '@pepys/schema';
+import { systemClock } from '@zgeoff/std';
+import type { Clock } from '@zgeoff/std';
 import { match } from 'ts-pattern';
 import { checkMCPTools } from '../app/check-mcp-tools.ts';
 import { createApp } from '../app/create-app.ts';
 import { readAPIConfig } from '../config/read-api-config.ts';
 import type { APIConfig, MCPConfig } from '../config/read-api-config.ts';
+import type { FeedRuntime } from '../feeds/types.ts';
 import { runClients } from '../oauth/admin/run-clients.ts';
 import { runGrants } from '../oauth/admin/run-grants.ts';
 import { runPasskeys } from '../oauth/admin/run-passkeys.ts';
@@ -28,6 +31,9 @@ interface ServeAPIOptions {
 
   // false leaves SIGINT and SIGTERM to the caller, who stops the API through the returned function
   exitOnSignal?: boolean;
+
+  // the clock of the feeds' one-second check and keep-alive; the system clock when left out
+  clock?: Clock;
 }
 
 // The API process of a deployment, or one admin command on the OAuth server's database. It exits
@@ -68,17 +74,29 @@ export async function serveAPI(options: ServeAPIOptions): Promise<() => Promise<
   }
 
   const store = createStoreReader({ storeDirectory: config.value.storeDirectory });
+
+  const stopFeeds = new AbortController();
+
   const context = buildQueryContext(store, checked.value);
+
+  const feeds: FeedRuntime = {
+    clock: options.clock ?? systemClock,
+    stopped: stopFeeds.signal,
+  };
+
   let stopServer: () => Promise<void>;
 
   try {
-    stopServer = await startServer(context, config.value);
+    stopServer = await startServer(context, config.value, feeds);
   } catch (error) {
     console.error('the api failed to start', error);
     process.exit(1);
   }
 
+  // a live feed read ends first, or the server would wait for it
   const stop = async (): Promise<void> => {
+    stopFeeds.abort();
+
     await stopServer();
 
     await store.close();
@@ -131,11 +149,15 @@ function runAdminCommand(
     .exhaustive();
 }
 
-async function startServer(context: QueryContext, config: APIConfig): Promise<() => Promise<void>> {
+async function startServer(
+  context: QueryContext,
+  config: APIConfig,
+  feeds: FeedRuntime,
+): Promise<() => Promise<void>> {
   await checkMCPTools(createMCPRouter(context), context);
 
   if (config.mcp === null) {
-    const app = createApp(context, { logError, oauth: null });
+    const app = createApp(context, { logError, oauth: null, feeds });
 
     app.listen({ hostname: config.host, port: config.port });
     console.log(`api listening on ${config.host}:${app.server?.port}`);
@@ -145,7 +167,7 @@ async function startServer(context: QueryContext, config: APIConfig): Promise<()
     };
   }
 
-  const server = await startOAuthServer(context, config, config.mcp);
+  const server = await startOAuthServer(context, config, config.mcp, feeds);
 
   console.log(`api listening on ${server.listening}, serving /mcp at ${server.origin}/mcp`);
 
@@ -156,7 +178,12 @@ function logError(message: string, error: unknown): void {
   console.error(message, error);
 }
 
-function startOAuthServer(context: QueryContext, config: APIConfig, mcp: MCPConfig) {
+function startOAuthServer(
+  context: QueryContext,
+  config: APIConfig,
+  mcp: MCPConfig,
+  feeds: FeedRuntime,
+) {
   mkdirSync(mcp.authDirectory, { recursive: true });
 
   return startMCPHTTPServer({
@@ -166,8 +193,9 @@ function startOAuthServer(context: QueryContext, config: APIConfig, mcp: MCPConf
     allowedHosts: mcp.allowedHosts,
     trustForwardedFrom: mcp.trustForwardedFrom,
     dbPath: join(mcp.authDirectory, AUTH_DB_FILE),
+    keepOpen: (request) => new URL(request.url).pathname.startsWith('/rpc/feeds/'),
     serviceTokensFile: mcp.serviceTokensFile,
-    createServedApp: (oauth) => createApp(context, { logError, oauth }),
+    createServedApp: (oauth) => createApp(context, { logError, oauth, feeds }),
 
     // A log shipper matches the `pepys security ` prefix of these lines.
     printSecurity: (line) => {

@@ -123,6 +123,27 @@ jobs:
       - name: Rust end-to-end tests
         run: bun run test:e2e:rust
 
+  # The Durable Streams conformance tests that read a JSON stream, against the API's feed route.
+  # They run under Node, which the runner has, and take seconds, so the job has no Rust build.
+  feed-conformance:
+    needs: [pick-tests, checks]
+    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['feed-conformance'] }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Conformance tests
+        run: bun run test:feed-conformance
+
   # The release build of the host, stored under the commit SHA. host-release attaches this build
   # and never builds the host again. The `always` entry in .github/ci.yml means every passed run
   # has one. Fourteen days of retention covers a rerun and deletes a build that no release took. A rerun of
@@ -222,7 +243,7 @@ jobs:
   # that the run tested. release-please opens or updates the release PR on every passed run, the
   # job merges it once its checks pass, and the run of the merge tags it.
   release:
-    needs: [pick-tests, checks, rust, e2e, host-build, pack]
+    needs: [pick-tests, checks, rust, e2e, feed-conformance, host-build, pack]
     if: >-
       ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled') }}
@@ -260,7 +281,7 @@ jobs:
   # run's commit. A run whose commit holds no such tag fails when the newest release lacks its
   # `SHA256SUMS`. Nothing builds the host again: a missing stored build fails the job.
   host-release:
-    needs: [pick-tests, checks, rust, e2e, host-build, pack, release]
+    needs: [pick-tests, checks, rust, e2e, feed-conformance, host-build, pack, release]
     if: >-
       ${{ !cancelled() && github.event_name == 'push' && needs.release.result == 'success' &&
       needs.host-build.result == 'success' && !contains(needs.*.result, 'failure') &&

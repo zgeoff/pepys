@@ -157,17 +157,19 @@ export function createVerifyRegistry(): Wringer {
     .action({
       name: 'send-webhook',
       summary:
-        'Send a signed GitHub delivery to ingest: a pull request opened (--count opens that many from --number up), reviewed or merged, or a release published',
+        'Send a signed GitHub delivery to ingest: a pull request opened (--count opens that many from --number up), reviewed or merged, a release published, or a workflow run of Acme/Harbour finished (--number is its run number)',
       effect: 'write',
       targets: ['local'],
       input: z.strictObject({
-        event: z.enum(['opened', 'reviewed', 'merged', 'released']),
+        event: z.enum(['opened', 'reviewed', 'merged', 'released', 'ran']),
         number: z.number().int().min(1).max(9999).optional(),
         title: z.string().min(1).optional(),
         tag: z
           .string()
           .regex(/^v\d+\.\d+\.\d+$/u, 'Write a tag as v<major>.<minor>.<patch>.')
           .optional(),
+        conclusion: z.string().min(1).optional(),
+        branch: z.string().min(1).optional(),
         at: timeSchema,
         count: z.number().int().min(1).max(200).default(1),
       }),
@@ -418,6 +420,12 @@ export function createVerifyRegistry(): Wringer {
           "Turn a pull request's GitHub webhooks and its release into its delivery: merge, release and deploy",
       },
       {
+        name: 'workflow-status',
+        area: 'GitHub',
+        summary:
+          "Keep each workflow's newest push and scheduled result on the default branch, and when it began to fail",
+      },
+      {
         name: 'session-model-requests',
         area: 'Telemetry',
         summary:
@@ -432,6 +440,11 @@ export function createVerifyRegistry(): Wringer {
         name: 'host-restart-recovery',
         area: 'Host',
         summary: 'Restart the host while facts arrive, and see it resume from its saved offset',
+      },
+      {
+        name: 'change-feed',
+        area: 'Queries',
+        summary: "Follow a consumer's change log from the start and live, and see it end at a swap",
       },
       {
         name: 'mcp-queries',

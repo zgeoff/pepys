@@ -68,7 +68,8 @@ See [Entities and links](reads/entities-and-links.md) for cross-source links and
 happens when a store is missing.
 
 Call typed queries at `/rpc` and the deployment's selected tools at `/mcp`. See
-[Access](reads/access.md) for how to restrict RPC and choose what agents can read.
+[Access](reads/access.md) for how to restrict RPC and choose what agents can read. To follow a
+consumer's changes as they commit, read its [change feed](reads/change-feed.md) under `/rpc/feeds/`.
 
 ## Explore with MCP
 

@@ -27,6 +27,7 @@ export const localTools = [
 export const e2eDeployment = defineDeployment({
   name: 'e2e',
   plugins,
+  feeds: ['ledger_account', 'logbook_voyage', 'github_workflow_status'],
   mcp: {
     tools: localTools,
     kinds: plugins.flatMap((plugin) => plugin.entityKinds),

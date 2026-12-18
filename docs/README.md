@@ -25,6 +25,8 @@
   evidence from each source into shared query results.
 - [Query snapshots](./architecture/reads/query-snapshots.md) — Check which snapshots queries read
   and what happens when a consumer is missing.
+- [Change feed](./architecture/reads/change-feed.md) — Follow a consumer's change log from the start
+  to the tail and live, and see what ends a stream.
 - [Access](./architecture/reads/access.md) — Check how ingest verifies senders, how MCP checks read
   access, and where the deployment restricts RPC.
 
@@ -40,9 +42,6 @@
 - [Links](./design/pepys/links.md)
 - [Enrichment](./design/pepys/enrichment.md)
 - [Search](./design/pepys/search.md)
-- [Change feed](./design/pepys/change-feed.md) — how a program follows a table's changes over HTTP.
-- [GitHub workflow status](./design/github-workflow-status.md) — the newest result of each workflow
-  on a repo's default branch.
 - [History](./design/pepys/history.md)
 - [GitHub tables for six more kinds](./design/github-tables.md) — the consumers, tables, aliases and
   links of repositories, reviews, review comments, review threads, issue comments and issues.

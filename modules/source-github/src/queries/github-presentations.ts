@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { githubDeployConsumer } from '../github-deploy-consumer.ts';
 import { githubPullRequestConsumer } from '../github-pull-request-consumer.ts';
 import { githubReleaseConsumer } from '../github-release-consumer.ts';
+import { githubWorkflowStatusConsumer } from '../github-workflow-status-consumer.ts';
 
 const payload = z.object({ body: z.string().nullable().optional() });
 
@@ -48,6 +49,20 @@ export const githubPresentations = [
       draft: row.is_draft,
       prerelease: row.is_prerelease,
       publishedAt: row.published_at,
+    }),
+    fields: {},
+  }),
+  definePresentation({
+    consumer: githubWorkflowStatusConsumer,
+    kind: 'github:workflow_status',
+    search: ['repository', 'workflow_path'],
+    summary: (row) => ({
+      repository: row.repository,
+      workflow: row.workflow_path,
+      event: row.event,
+      state: row.state,
+      completedAt: row.completed_at,
+      failingSince: row.failing_since,
     }),
     fields: {},
   }),

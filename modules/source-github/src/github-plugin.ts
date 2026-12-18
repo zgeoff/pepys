@@ -1,6 +1,7 @@
 import { definePlugin } from '@pepys/kit';
 import { githubSettings } from './github-settings.ts';
 import { githubSource } from './github-source.ts';
+import { githubWorkflowStatusConsumer } from './github-workflow-status-consumer.ts';
 import { deliveryTool } from './queries/delivery-tool.ts';
 import { githubDeliveryConsumers } from './queries/github-delivery-consumers.ts';
 import { githubPresentations } from './queries/github-presentations.ts';
@@ -12,7 +13,7 @@ export const githubPlugin = definePlugin({
   name: 'github',
   settings: githubSettings,
   sources: [githubSource],
-  consumers: [...githubDeliveryConsumers],
+  consumers: [...githubDeliveryConsumers, githubWorkflowStatusConsumer],
   presentations: githubPresentations,
   tools: [deliveryTool],
   queries: [pullRequestDeliveryQuery],

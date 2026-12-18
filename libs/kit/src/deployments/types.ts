@@ -39,6 +39,10 @@ export interface Deployment<Plugins extends readonly Plugin[] = readonly Plugin[
   readonly plugins: Plugins;
   readonly mcp?: MCPExposure;
 
+  // The consumers whose change log the API serves as a feed under `/rpc/feeds/`; none when left
+  // out. A feed shows every column of every table of its consumer, so the owner names each one.
+  readonly feeds?: readonly string[];
+
   // Literals by plug-in name: the deployment file reads no environment. A value left out takes the
   // plug-in's default.
   readonly settings?: Readonly<Record<string, Readonly<Record<string, SettingValue>>>> | undefined;
@@ -63,6 +67,7 @@ export interface CheckedDeployment {
   readonly queries: readonly AnyQueryDefinition[];
   readonly entityKinds: readonly EntityKind[];
   readonly linkTypes: readonly LinkTypeDeclaration[];
+  readonly feeds: readonly string[];
 
   // the checked settings of each plug-in that declares some, with the defaults filled in
   readonly settings: Readonly<Record<string, Readonly<Record<string, SettingValue>>>>;
@@ -92,6 +97,9 @@ export type DeploymentFailure =
   | { kind: 'missing-consumer'; consumer: string; query: string }
   | { kind: 'missing-stream'; stream: DeclaredStreamName; consumer: string }
   | { kind: 'reserved-query-name'; query: string }
+
+  // a name in `feeds` that no consumer of the deployment has
+  | { kind: 'unknown-feed'; consumer: string }
   | { kind: 'reserved-table-name'; table: string; consumer: string }
   | { kind: 'scope-reads'; consumer: string }
   | { kind: 'reserved-source-name'; source: string }

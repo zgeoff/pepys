@@ -9,10 +9,10 @@
         "consumers": [
           {
             "name": "github_pull_request",
-            "module": "04691e908cb4e904b33296cd26394ca6c10e7aff10f2f37b29330219c6656ae2",
-            "path": "github_pull_request/04691e908cb4e904b33296cd26394ca6c10e7aff10f2f37b29330219c6656ae2.wasm",
+            "module": "2ee503c062ab5c7760877ca85c4a1e270b935840ed4cfb3b2b67cf6d5e3e9b31",
+            "path": "github_pull_request/2ee503c062ab5c7760877ca85c4a1e270b935840ed4cfb3b2b67cf6d5e3e9b31.wasm",
             "pins": {},
-            "version": "b8843619ba0df9efd7c048e265ae2047a59ba1bc7e3988ff4b2cb68a7375a7f2",
+            "version": "2a9ffd4f0f1853c6c3889e2d9581dafc8150d2f44538ee5bef4ca51c6a347cce",
             "manifest": {
               "name": "github_pull_request",
               "input": {
@@ -147,10 +147,10 @@
           },
           {
             "name": "github_release",
-            "module": "40ee415e7173124ff45e34be4f0939a5fe2cdcb5d00996c407efd19fbe5f511c",
-            "path": "github_release/40ee415e7173124ff45e34be4f0939a5fe2cdcb5d00996c407efd19fbe5f511c.wasm",
+            "module": "45ceaa95dd5fd597a88edaa1bb94f58d82e2a1453ae15a2af98d706807e66389",
+            "path": "github_release/45ceaa95dd5fd597a88edaa1bb94f58d82e2a1453ae15a2af98d706807e66389.wasm",
             "pins": {},
-            "version": "37fd07587382c2774d4a6eeed7551e1c1f6fec72801e64dc61f52798d7ca467f",
+            "version": "1c04132ca6441d2d1ed1b8df765a7fcf828de12fe98c5f56fada1f04e59d79ef",
             "manifest": {
               "name": "github_release",
               "input": {
@@ -235,10 +235,10 @@
           },
           {
             "name": "github_ref",
-            "module": "5d2aaf3a6fe30583c4ff6403afd579af1ac95b45f74315ba215ceb2846746897",
-            "path": "github_ref/5d2aaf3a6fe30583c4ff6403afd579af1ac95b45f74315ba215ceb2846746897.wasm",
+            "module": "74b205373c961c1a4353a4b72b389624685f53c32103590bee74642753bc4061",
+            "path": "github_ref/74b205373c961c1a4353a4b72b389624685f53c32103590bee74642753bc4061.wasm",
             "pins": {},
-            "version": "e6fcaf5147b19751b616250d7cfe5c11ecff8f3953cb29bd19e8469706c81645",
+            "version": "d48f854ce6329bf13fb5eff8664e713a8179b4d869d35e0d61f5dbc6ca5216e8",
             "manifest": {
               "name": "github_ref",
               "input": {
@@ -276,10 +276,10 @@
           },
           {
             "name": "github_deploy",
-            "module": "420fdf5b15a9c495d8f615b121e04949d10a496a8571de55cec6c42884526b4f",
-            "path": "github_deploy/420fdf5b15a9c495d8f615b121e04949d10a496a8571de55cec6c42884526b4f.wasm",
+            "module": "304063d89cee48a197b8ba0c2448a437266498202761d8950eae04a3cf00cdf9",
+            "path": "github_deploy/304063d89cee48a197b8ba0c2448a437266498202761d8950eae04a3cf00cdf9.wasm",
             "pins": {},
-            "version": "c0abd90d86488d526fe6e9aa620f3a5d95a9dbe3cb422343e2c0658f65c16c37",
+            "version": "b7db8dd3f3b5ac25d64a9b5de8f9ee07486f3dbec389cb05e74121c6f9859e26",
             "manifest": {
               "name": "github_deploy",
               "input": {
@@ -339,11 +339,107 @@
             }
           },
           {
-            "name": "ledger_account",
-            "module": "846b0342e2a7d178d151228dd02646f549a6112a828cda5b7a285b2fab033e4a",
-            "path": "ledger_account/846b0342e2a7d178d151228dd02646f549a6112a828cda5b7a285b2fab033e4a.wasm",
+            "name": "github_workflow_status",
+            "module": "e188c083183cc8d60ef99957249507d77699a658905865941591a8a3c8112a43",
+            "path": "github_workflow_status/e188c083183cc8d60ef99957249507d77699a658905865941591a8a3c8112a43.wasm",
             "pins": {},
-            "version": "fa46b79cc555ac2557d5842de10724578f84794f365327ad0e19694cae9ebe62",
+            "version": "1755615eb448ca0221f6dedf4e0917ed6d5d7e2ab8f2697dde021da69b67ee71",
+            "manifest": {
+              "name": "github_workflow_status",
+              "input": {
+                "mode": "fact",
+                "streams": ["facts.github.workflow_run"]
+              },
+              "exports": {
+                "init": "github_workflow_status_init",
+                "apply": "github_workflow_status_apply_fact"
+              },
+              "imports": [
+                {
+                  "kind": "row",
+                  "table": "github_workflow_status",
+                  "length": "readGithubWorkflowStatusLength",
+                  "into": "readGithubWorkflowStatusInto"
+                }
+              ],
+              "tables": {
+                "github_workflow_status": {
+                  "columns": {
+                    "id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "repository_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "repository": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "workflow_path": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "event": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "state": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "run_id": {
+                      "kind": "integer",
+                      "nullable": false
+                    },
+                    "run_number": {
+                      "kind": "integer",
+                      "nullable": false
+                    },
+                    "run_attempt": {
+                      "kind": "integer",
+                      "nullable": false
+                    },
+                    "run_url": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "head_sha": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "run_started_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    },
+                    "completed_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    },
+                    "last_passing_sha": {
+                      "kind": "text",
+                      "nullable": true
+                    },
+                    "failing_since": {
+                      "kind": "timestamp",
+                      "nullable": true
+                    }
+                  },
+                  "primaryKey": ["id"],
+                  "indexes": [["repository_id"]]
+                }
+              },
+              "links": [],
+              "schema": "CREATE TABLE \"github_workflow_status\" (\n  \"id\" TEXT NOT NULL,\n  \"repository_id\" TEXT NOT NULL,\n  \"repository\" TEXT NOT NULL,\n  \"workflow_path\" TEXT NOT NULL,\n  \"event\" TEXT NOT NULL,\n  \"state\" TEXT NOT NULL,\n  \"run_id\" INTEGER NOT NULL,\n  \"run_number\" INTEGER NOT NULL,\n  \"run_attempt\" INTEGER NOT NULL,\n  \"run_url\" TEXT NOT NULL,\n  \"head_sha\" TEXT NOT NULL,\n  \"run_started_at\" TEXT NOT NULL,\n  \"completed_at\" TEXT NOT NULL,\n  \"last_passing_sha\" TEXT,\n  \"failing_since\" TEXT,\n  PRIMARY KEY (\"id\")\n);\n\nCREATE INDEX \"github_workflow_status_repository_id_idx\" ON \"github_workflow_status\" (\"repository_id\");\n\nCREATE VIEW \"entity\" AS\nSELECT\n  \"id\" AS \"id\",\n  'github:workflow_status' AS \"kind\",\n  \"workflow_path\" AS \"title\",\n  \"run_url\" AS \"url\",\n  NULL AS \"actor\",\n  \"completed_at\" AS \"updated_at\"\nFROM \"github_workflow_status\";\n"
+            }
+          },
+          {
+            "name": "ledger_account",
+            "module": "23a0f68c4700ac7d9aa487a0eac3ff83615ab1afea7030136e3feb3c185e3930",
+            "path": "ledger_account/23a0f68c4700ac7d9aa487a0eac3ff83615ab1afea7030136e3feb3c185e3930.wasm",
+            "pins": {},
+            "version": "16888d522c3094ce2252f5d1236127ac8c30fdaf67b7ae69debb497c877755b0",
             "manifest": {
               "name": "ledger_account",
               "input": {
@@ -441,10 +537,10 @@
           },
           {
             "name": "dock_berth",
-            "module": "7b83de5ff7e6180e6d03edcc1f609051942af7a37e835894b0de25bf6e58f4dd",
-            "path": "dock_berth/7b83de5ff7e6180e6d03edcc1f609051942af7a37e835894b0de25bf6e58f4dd.wasm",
+            "module": "9e51d66b27a0f5808231c4d533b5da7b2db58830084fce0bf97531683a8caad3",
+            "path": "dock_berth/9e51d66b27a0f5808231c4d533b5da7b2db58830084fce0bf97531683a8caad3.wasm",
             "pins": {},
-            "version": "f6eed42d4ae9b9a50f0e46d3dfb4d630cdace83d2f9173577ff20ed1f3703d01",
+            "version": "ee1c2c98959ebbc5ccfb755d4a35534fc9c1276f7f7078196a4ca5b13e7cddfb",
             "manifest": {
               "name": "dock_berth",
               "input": {

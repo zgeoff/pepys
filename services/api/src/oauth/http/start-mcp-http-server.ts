@@ -50,6 +50,10 @@ interface MCPHTTPServerOptions {
   // Receives one `pepys security {json}` line per sign-in outcome or refused token.
   readonly printSecurity: (line: string) => void;
 
+  // Whether the server leaves a request's connection open while it is quiet, such as a feed that
+  // waits for its next change. Bun closes any other connection after 10 seconds without a byte.
+  readonly keepOpen?: (request: Request) => boolean;
+
   // The time the security log's windows and the auth core's own stamps run
   // on; the system clock when unset.
   readonly clock?: Clock;
@@ -131,7 +135,13 @@ export async function startMCPHTTPServer(options: MCPHTTPServerOptions): Promise
     hostname: options.host,
     port: options.port,
     maxRequestBodySize: MAX_REQUEST_BODY_BYTES,
-    fetch: handleRequest,
+    fetch: (request, bunServer) => {
+      if (options.keepOpen?.(request) === true) {
+        bunServer.timeout(request, 0);
+      }
+
+      return handleRequest(request);
+    },
   });
 
   const port = server.port ?? options.port;

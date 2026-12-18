@@ -82,3 +82,4 @@ Keep `/rpc` off the public proxy or tunnel and restrict direct access to the API
 only MCP and the OAuth routes. Set `PEPYS_API_PUBLIC_URL` with `PEPYS_AUTH_DIR` to serve those
 routes beside `/rpc` on the same listener. Anyone who can reach the listener can call RPC because it
 dispatches queries without a credential and bypasses the OAuth adapter's `Host` and `Origin` checks.
+The [change feed](change-feed.md) sits under `/rpc/feeds/`, so the same rule keeps it private.

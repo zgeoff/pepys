@@ -565,3 +565,23 @@ test('it answers /mcp with 404 when the API serves no OAuth routes', async () =>
 
   expect(answered.status).toBe(404);
 });
+
+test('it refuses to build an app for a deployment with feeds and no feed runtime', async () => {
+  const stack = new AsyncDisposableStack();
+
+  onTestFinished(() => stack.disposeAsync());
+
+  const store = await createTestStore({ plugins: [harbourPlugin] });
+
+  stack.defer(() => store[Symbol.asyncDispose]());
+
+  const checked = checkDeployment(
+    defineDeployment({ name: 'harbour', plugins: [harbourPlugin], feeds: ['harbour_vessel'] }),
+  );
+
+  invariant(checked.ok);
+
+  expect(() =>
+    createApp(buildQueryContext(store.reader, checked.value), { logError: () => {}, oauth: null }),
+  ).toThrow(/feeds dependency/u);
+});

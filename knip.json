@@ -42,7 +42,12 @@
       "bun": false
     },
     "services/api": {
-      "entry": ["src/**/*.test.ts", "src/test-utils/*/consumers/*.consumer.ts"],
+      "entry": [
+        "src/**/*.test.ts",
+        "src/test-utils/*/consumers/*.consumer.ts",
+        "src/test-utils/feed-fixture/conformance.vitest.ts",
+        "src/test-utils/feed-fixture/vitest.config.ts"
+      ],
       "bun": false
     },
     "libs/kit": {

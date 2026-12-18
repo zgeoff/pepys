@@ -57,6 +57,9 @@ const pullRequest = await api.get_entity({ id: 'github:pull_request:9001' });
 
 - **[Typed queries](../../docs/architecture/overview.md#query-answers-and-access):** Use
   `DeploymentClient` to type a client that calls core and plug-in queries at `/rpc`.
+- **[Change feeds](../../docs/architecture/reads/change-feed.md):** List a consumer in the
+  deployment's `feeds` to serve its change log at `/rpc/feeds/<consumer>` as a Durable Streams
+  stream that a program reads from the start and then live.
 - **[MCP tools](../../docs/architecture/reads/access.md#choose-what-agents-can-read):** Set
   `PEPYS_API_PUBLIC_URL` and `PEPYS_AUTH_DIR` to serve selected tools at `/mcp` behind the API's own
   OAuth server.
