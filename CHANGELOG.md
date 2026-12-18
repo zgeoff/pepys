@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.1](https://github.com/zgeoff/pepys/compare/v0.6.0...v0.6.1) (2026-12-18)
+
+### Bug Fixes
+
+- **deps:** update wasmtime to 51.0.2 for three advisories
+  ([#504](https://github.com/zgeoff/pepys/issues/504))
+  ([55802cb](https://github.com/zgeoff/pepys/commit/55802cb65e6ac1f346b732f3a3ed3253f6434e1d))
+
 ## [0.6.0](https://github.com/zgeoff/pepys/compare/v0.5.3...v0.6.0) (2026-12-16)
 
 ### ⚠ BREAKING CHANGES
