@@ -77,9 +77,9 @@ two processes that share only files today.
 On a quiet connection the API sends a control event at least once a minute, so a reader can tell a
 quiet feed from a dead one. The API ends a connection after a few minutes, and the reader connects
 again from its offset. A live read ends when the client goes or the server stops. Bun closes a
-connection after 10 seconds without a byte, so each server that serves the API lifts that limit for
-requests under `/rpc/feeds/`. Keep the lift in any new way of serving the API, or a quiet feed drops
-its reader each time.
+connection that sends no byte for a short while, so each server that serves the API lifts that limit
+for requests under `/rpc/feeds/`. Keep the lift in any new way of serving the API, or a quiet feed
+drops its reader each time.
 
 The check, the keep-alive and the connection's time limit all use the injected clock, so a test
 moves time and never sleeps.
