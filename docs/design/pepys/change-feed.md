@@ -125,9 +125,10 @@ How it runs:
 - A feed sits under `/rpc/`, so a deployment that keeps `/rpc` private keeps its feeds private too.
 - The deployment check refuses a name in `feeds` that no consumer has, and a query named `feeds`.
 - An open live read holds no read transaction on the consumer file between its reads.
-- The published `@durable-streams/client` reads a feed from `-1` and then live over SSE. The tests
-  of the Durable Streams conformance suite for JSON catch-up reads, offsets and SSE pass against the
-  production route's own code. They run as a slow test on `main`.
+- The published client of [Durable Streams](https://durablestreams.com), `@durable-streams/client`,
+  reads a feed from `-1` and then live over SSE. The tests of the Durable Streams conformance suite
+  for JSON catch-up reads, offsets and SSE pass against the production route's own code. They run as
+  a slow test on `main`.
 
 ## Decisions
 

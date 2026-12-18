@@ -1,9 +1,9 @@
 # GitHub workflow status
 
 pepys stores a fact for each finished GitHub Actions run, and no consumer reads them, so nobody can
-ask pepys whether a repo's default branch is passing. A new consumer in the GitHub plug-in keeps one
-row for each workflow of each repo, with the result of its newest run on the default branch. The
-red-main listener in zgeoff/cloud is its first reader, through the
+ask pepys whether a repo's default branch is passing. A new consumer in the GitHub plug-in keeps the
+newest result of each workflow on each repo's default branch, in one row for push runs and one for
+scheduled runs. The red-main listener in zgeoff/cloud is its first reader, through the
 [change feed](./pepys/change-feed.md).
 
 ## Shape
@@ -66,11 +66,12 @@ github_workflow_status
   skips, so a passing push doesn't show that those jobs pass. One row per workflow would turn green
   too early.
 - **A run started by hand doesn't count.** A person can start a run with only some of its jobs.
-- **Assumes GitHub sends pepys `workflow_run` events for every repo the owner wants to follow.** The
-  ingest rules accept the event, and nothing shows that production receives it. Before deploying the
-  consumer, the builder compares the repos in the stream's newest production facts with the repos
-  that cloud lists for boxxy. When the stream is empty or a repo is missing, the builder asks the
-  owner to turn on the "Workflow run" event of the GitHub App, or to install the App on that repo.
+- **Assumes GitHub sends pepys `workflow_run` events for every repo the owner wants to follow.**
+  pepys's [source sync](../architecture/facts/source-sync.md) accepts the event, and nothing shows
+  that production receives it. Before deploying the consumer, the builder compares the repos in the
+  stream's newest production facts with the repos that cloud lists for boxxy. When the stream is
+  empty or a repo is missing, the builder asks the owner to turn on the "Workflow run" event of the
+  GitHub App, or to install the App on that repo.
 
 ## Accepted risks
 

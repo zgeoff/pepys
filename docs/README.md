@@ -41,8 +41,8 @@
 - [Enrichment](./design/pepys/enrichment.md)
 - [Search](./design/pepys/search.md)
 - [Change feed](./design/pepys/change-feed.md) — how a program follows a table's changes over HTTP.
-- [GitHub workflow status](./design/github-workflow-status.md) — one row for each workflow's newest
-  result on a repo's default branch.
+- [GitHub workflow status](./design/github-workflow-status.md) — the newest result of each workflow
+  on a repo's default branch.
 - [History](./design/pepys/history.md)
 - [GitHub tables for six more kinds](./design/github-tables.md) — the consumers, tables, aliases and
   links of repositories, reviews, review comments, review threads, issue comments and issues.
