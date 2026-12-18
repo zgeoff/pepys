@@ -211,11 +211,18 @@ function toState(conclusion: unknown): string | undefined {
 }
 
 // GitHub gives a path such as `.github/workflows/main.yml@refs/heads/main` for a run of a workflow
-// that a ref named, so the same workflow keeps one row across refs.
+// that a ref named, so the same workflow keeps one row across refs. Only an `@` after the file
+// extension starts a ref: one in the file name, as in `ship@eu.yml`, belongs to the name.
 function stripRef(path: string): string {
-  const at = path.indexOf('@');
+  for (const extension of ['.yml@', '.yaml@']) {
+    const at = path.indexOf(extension);
 
-  return at === -1 ? path : path.slice(0, at);
+    if (at !== -1) {
+      return path.slice(0, at + extension.length - 1);
+    }
+  }
+
+  return path;
 }
 
 function isEntityID(text: string): text is EntityID {

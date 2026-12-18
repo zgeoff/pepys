@@ -1,12 +1,12 @@
 import { defineConsumer, defineTable } from '@pepys/kit';
-import { workflowRunFamily } from '../families/workflow-run-family.ts';
+import { workflowRunFamily } from './families/workflow-run-family.ts';
 
 // One row for each workflow of a repo and each of its push runs and its scheduled runs, with the
 // newest result of the repo's default branch. A scheduled run can run jobs that a push run skips,
 // so the two events keep a row each.
 export const githubWorkflowStatusConsumer = defineConsumer({
   name: 'github_workflow_status',
-  entry: new URL('github-workflow-status.consumer.ts', import.meta.url),
+  entry: new URL('consumers/github-workflow-status.consumer.ts', import.meta.url),
   input: { mode: 'fact', streams: [workflowRunFamily.stream] },
   tables: {
     github_workflow_status: defineTable({

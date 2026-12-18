@@ -6,8 +6,8 @@ import type { DeploymentClient } from '@pepys/api';
 import { checkDeployment, defineDeployment } from '@pepys/kit';
 import { createTestStore } from '@pepys/testing';
 import invariant from 'tiny-invariant';
-import { githubPlugin } from '../github-plugin.ts';
-import { githubSource } from '../github-source.ts';
+import { githubPlugin } from './github-plugin.ts';
+import { githubSource } from './github-source.ts';
 
 async function setupTest() {
   const deployment = defineDeployment({ name: 'harbour', plugins: [githubPlugin] });

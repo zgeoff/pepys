@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { githubDeployConsumer } from '../github-deploy-consumer.ts';
 import { githubPullRequestConsumer } from '../github-pull-request-consumer.ts';
 import { githubReleaseConsumer } from '../github-release-consumer.ts';
-import { githubWorkflowStatusConsumer } from '../workflow-status/github-workflow-status-consumer.ts';
+import { githubWorkflowStatusConsumer } from '../github-workflow-status-consumer.ts';
 
 const payload = z.object({ body: z.string().nullable().optional() });
 
