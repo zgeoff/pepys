@@ -6,8 +6,8 @@
 A program that reacts to the owner's data has to query pepys again and again to see what changed.
 The API serves each consumer's change log as a stream over HTTP. A program reads the log from the
 start to build its own copy of the rows, then gets each new change within 2 seconds. The host writes
-the change log already, in the same transaction as the rows it describes. This design adds the part
-that serves it.
+the change log already, in the same transaction as the rows it describes. This design adds the API
+route that serves it.
 
 ## Shape
 
@@ -95,13 +95,13 @@ type DeploymentFailure =
 
 ## Constraints
 
-What a reader can rely on:
+A reader can rely on these facts:
 
 - A reader that applies every message from `-1` to the tail holds exactly the rows of the consumer
   file at that tail.
 - A response holds whole change log entries, in `batch` order.
-- A quiet live read sends a keep-alive at least once a minute, so a reader can tell a quiet feed
-  from a dead one.
+- The API sends a keep-alive at least once a minute on a quiet live read, so a reader can tell a
+  quiet feed from a dead one.
 - A live reader gets an entry within 2 seconds of the host's commit.
 - A stream closes when its version stops being current. The closing response may leave out the
   entries of the stream's last second.
@@ -109,20 +109,20 @@ What a reader can rely on:
   the new stream from `-1`. It acts on the rows only once it has reached the new tail, because the
   new stream repeats every past change.
 
-What the API answers:
+The API answers each request like this:
 
 | Request                                                | Answer                                                                |
 | ------------------------------------------------------ | --------------------------------------------------------------------- |
-| a consumer that `feeds` doesn't name                   | `404`                                                                 |
-| a named consumer with no current version               | `503`                                                                 |
+| a consumer missing from `feeds`                        | `404`                                                                 |
+| a consumer in `feeds` with no current version          | `503`                                                                 |
 | a stream whose version isn't current, or never existed | `200`, no messages, the reader's own offset and `Stream-Closed: true` |
 | an offset past the tail                                | `410`                                                                 |
-| a malformed offset, or a `live` value other than `sse` | `400`, and the message names what it takes                            |
+| a malformed offset, or a `live` value other than `sse` | `400`, with the accepted values in the message                        |
 | `PUT`, `POST` or `DELETE` on a stream                  | `405`                                                                 |
 
-How it runs:
+Build and run the feed within these limits:
 
-- A feed sits under `/rpc/`, so a deployment that keeps `/rpc` private keeps its feeds private too.
+- A feed sits under `/rpc/`, so it stays private when the owner keeps `/rpc` private.
 - The deployment check refuses a name in `feeds` that no consumer has, and a query named `feeds`.
 - An open live read holds no read transaction on the consumer file between its reads.
 - The published client of [Durable Streams](https://durablestreams.com), `@durable-streams/client`,
@@ -143,26 +143,26 @@ How it runs:
   row as an insert, at the start of a stream. The host trims nothing today, and a file that
   `pepys up` builds replays every fact, so its change log already holds every row.
   [0017](../../decisions/0017-change-feed-in-the-store.md) says the same.
-- **The API checks the file for new entries once a second.** The other option is a signal from the
-  host over a local socket, which would be faster and adds a connection between two processes that
-  share only files today.
-- **A deployment names its feeds.** `/rpc` serves only declared queries, and a feed shows every
-  column of every table in its consumer.
+- **The API checks the file for new entries once a second.** A signal from the host over a local
+  socket would be faster, but it adds a connection between two processes that share only files
+  today.
+- **The owner names each feed in the deployment.** `/rpc` serves only declared queries, and a feed
+  shows every column of every table in its consumer.
 - **Assumes the API sees a real `pepys up` on its next read.** The store reader's tests cover a swap
-  made by moving the link by hand. Before building the route, the builder runs `pepys up` while the
-  host holds the file open, and checks that the API's next read opens the new one. When it doesn't,
-  the builder fixes the store reader first.
+  made by moving the link by hand. Before you build the route, run `pepys up` while the host holds
+  the file open, and check that the API's next read opens the new one. When it doesn't, fix the
+  store reader first.
 
 ## Accepted risks
 
 - **A closed stream opens again when the owner rolls back to its version.** A reader never notices,
   because it always starts from the consumer's path.
 - **A reader can miss changes when the owner restores the event log.** The rebuilt file can have the
-  same version and different offsets. It reaches a reader that stays connected, or keeps its offset,
-  through the restore. The owner runs a restore by hand, and puts each reader right by restarting
-  it.
-- **The change log grows without a limit.** It reaches the owner as disk use on the store's volume
-  and slower first reads. Trimming puts it right.
+  same version and different offsets. A reader is affected when it stays connected, or keeps its
+  offset, through the restore. The owner runs a restore by hand, and restarts each reader to put it
+  right.
+- **The change log grows without a limit.** The owner sees more disk use on the store's volume, and
+  slower first reads. Trimming the log puts both right.
 
 ## Builder decides
 

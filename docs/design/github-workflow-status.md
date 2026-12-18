@@ -3,8 +3,8 @@
 pepys stores a fact for each finished GitHub Actions run, and no consumer reads them, so nobody can
 ask pepys whether a repo's default branch is passing. A new consumer in the GitHub plug-in keeps the
 newest result of each workflow on each repo's default branch, in one row for push runs and one for
-scheduled runs. The red-main listener in zgeoff/cloud is its first reader, through the
-[change feed](./pepys/change-feed.md).
+scheduled runs. Its first reader is the program in zgeoff/cloud that files work when a repo's main
+branch breaks. That program reads the rows through the [change feed](./pepys/change-feed.md).
 
 ## Shape
 
@@ -68,16 +68,16 @@ github_workflow_status
 - **A run started by hand doesn't count.** A person can start a run with only some of its jobs.
 - **Assumes GitHub sends pepys `workflow_run` events for every repo the owner wants to follow.**
   pepys's [source sync](../architecture/facts/source-sync.md) accepts the event, and nothing shows
-  that production receives it. Before deploying the consumer, the builder compares the repos in the
-  stream's newest production facts with the repos that cloud lists for boxxy. When the stream is
-  empty or a repo is missing, the builder asks the owner to turn on the "Workflow run" event of the
-  GitHub App, or to install the App on that repo.
+  that production receives it. Before you deploy the consumer, compare the repos in the stream's
+  newest production facts with the repos that cloud lists for boxxy. When the stream is empty or a
+  repo is missing, ask the owner to turn on the "Workflow run" event of the GitHub App, or to
+  install the App on that repo.
 
 ## Accepted risks
 
 - **A late event leaves `last_passing_sha` or `failing_since` a little wrong.** The row ignores an
-  older run that arrives after a newer one, so either column can miss it. It reaches a reader as a
-  longer list of commits to look through, and the next passing run corrects both.
+  older run that arrives after a newer one, so either column can miss it. A reader then has a longer
+  list of commits to look through, and the next passing run corrects both.
 - **A row shows an old result after GitHub drops an event.** The hourly recovery pull fetches a
   failed delivery, and the workflow's next run corrects the row.
 - **A workflow that is deleted or renamed while it fails stays `failing`.** A reader sees an old

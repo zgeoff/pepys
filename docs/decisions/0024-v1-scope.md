@@ -28,8 +28,8 @@ networks and accept requests without a credential. See
   builds consumers and starts a deployment with one command. The host deploys consumer versions.
   Deployment owners build their own container images. For the v1 deployment, use Garage and s2-lite
   and take bucket backups.
-- The API serves the change feed of each consumer that the deployment names, so a program can act on
-  a change as it happens.
+- The API serves the change feed of each consumer that the deployment's owner names, so a program
+  can act on a change as it happens.
 - In v1, leave out Gmail, enrichment, compaction, search, link extraction, manual and agent links,
   entity history, champion and challenger, the lake, and snapshot and restore features. Build the
   rest of the [auth design](https://github.com/zgeoff/pepys/blob/030102b/docs/design/pepys/auth.md)
