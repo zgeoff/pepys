@@ -42,8 +42,6 @@
 - [Links](./design/pepys/links.md)
 - [Enrichment](./design/pepys/enrichment.md)
 - [Search](./design/pepys/search.md)
-- [GitHub workflow status](./design/github-workflow-status.md) — the newest result of each workflow
-  on a repo's default branch.
 - [History](./design/pepys/history.md)
 - [GitHub tables for six more kinds](./design/github-tables.md) — the consumers, tables, aliases and
   links of repositories, reviews, review comments, review threads, issue comments and issues.
