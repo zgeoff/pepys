@@ -108,7 +108,8 @@
     "@stylistic/eslint-plugin",
     "@zgeoff/agent-hooks",
     "@zgeoff/diet",
-    "@scriptc/runtime-wasm32-wasi"
+    "@scriptc/runtime-wasm32-wasi",
+    "tsrs"
   ],
   "ignoreIssues": {
     "apps/cli/e2e/**": ["unlisted"]
