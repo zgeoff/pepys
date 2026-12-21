@@ -133,9 +133,7 @@ docs/
   lints the files you changed, typechecks, runs their related tests and runs the docs checks. It
   also runs the repo's own jobs. Fix what it reports. Run the docs checks when a skill you load says
   to.
-- A bare `bun run lint` or `bun run typecheck` refuses outside CI. To check your work before a push,
-  lint named files with `bun run lint <file>...`. No package has its own `typecheck` script, so
-  leave the typecheck to the pre-push hook.
+- Before a push, you may run `bun run lint` and `bun run typecheck` over the whole repo.
 - Leave `bun run lint:full`, the type-aware pass with the type check, to CI. It can run out of
   memory on a small host.
 - `cargo clippy --workspace --all-targets -- -D warnings` and `cargo nextest run` are the local Rust
