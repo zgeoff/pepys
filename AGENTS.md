@@ -123,12 +123,19 @@ docs/
 
 ## Commands
 
-- `bun run typecheck`, `bun run lint`, `bun run boundaries` and `bun run test:related` are the local
-  checks. Run `bun run test:related` locally: `bun run test` runs the whole suite, which rig refuses
-  outside CI unless `RIG_ALLOW_WIDE_RUN=1` is set. To run one test file with `bun test <path>`, run
-  it from the repo root: the root `bunfig.toml` holds the test preload.
-- `bun run lint:full` adds the type-aware pass and the type check. It runs in CI only, so never run
-  it locally.
+- Rerun the test files you're working on with `bun test <path>`, from the repo root, because the
+  root `bunfig.toml` holds the test preload. The pre-push hook runs the related tests of the files
+  you push, so don't run `bun run test:related` by hand first. Leave folders, lanes and whole suites
+  to CI, because on a small host they are slow and can time out tests your change didn't break. rig
+  refuses `bun run test` outside CI.
+- `bun run format` fixes formatting.
+- lefthook fixes the staged files before a commit. Before a push, it runs the chex baseline, which
+  lints the files you changed, typechecks, runs their related tests and runs the docs checks. It
+  also runs the repo's own jobs. Fix what it reports. Run the docs checks when a skill you load says
+  to.
+- Before a push, you may run `bun run lint` and `bun run typecheck` over the whole repo.
+- Leave `bun run lint:full`, the type-aware pass with the type check, to CI. It can run out of
+  memory on a small host.
 - `cargo clippy --workspace --all-targets -- -D warnings` and `cargo nextest run` are the local Rust
   checks; `bacon` runs clippy on every save. CI also runs `cargo fmt --check`, `cargo shear`,
   `cargo deny check` and `cargo test --doc`, because nextest skips doctests.
