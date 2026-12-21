@@ -130,8 +130,9 @@ docs/
   refuses `bun run test` outside CI.
 - `bun run format` fixes formatting.
 - lefthook fixes the staged files before a commit. Before a push, it runs the chex baseline, which
-  lints the files you changed, typechecks, runs their related tests and runs the docs checks, then
-  the repo's own jobs. Fix what it reports. Run the docs checks when a skill you load says to.
+  lints the files you changed, typechecks, runs their related tests and runs the docs checks. It
+  also runs the repo's own jobs. Fix what it reports. Run the docs checks when a skill you load says
+  to.
 - A bare `bun run lint` or `bun run typecheck` refuses outside CI. To check your work before a push,
   lint named files with `bun run lint <file>...`. No package has its own `typecheck` script, so
   leave the typecheck to the pre-push hook.
