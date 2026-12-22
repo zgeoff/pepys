@@ -72,12 +72,9 @@ test('#get_entity answers NOT_FOUND for a release that GitHub deleted', async ()
     },
   ]);
 
-  const error = await ctx.client.get_entity({ id: 'github:release:5' }).then(
-    () => null,
-    (error_: unknown) => error_,
-  );
-
-  expect(error).toMatchObject({ code: 'NOT_FOUND' });
+  await expect(ctx.client.get_entity({ id: 'github:release:5' })).rejects.toMatchObject({
+    code: 'NOT_FOUND',
+  });
 });
 
 test('#neighbourhood leaves a release that GitHub deleted out of its entities', async () => {

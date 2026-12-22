@@ -11,6 +11,7 @@ import { createStoreReader } from '@pepys/api';
 import { createFactBatchSender } from '@pepys/kit/send';
 import { stopProcessGroup } from '@pepys/stack/stop-process-group';
 import type { RunningStack } from '@pepys/stack/with-stack';
+import { toSettledResult } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { logbookSource } from 'logbook-plugin';
 import { buildGithubDelivery } from './fixtures/build-github-delivery.ts';
@@ -349,24 +350,23 @@ async function waitUntilCaughtUp(options: CaughtUpOptions): Promise<void> {
   const store = createStoreReader({ storeDirectory: options.storeDirectory });
 
   // a stopped task never catches up, so the wait ends at the first error, which a test reports
-  const failure = await waitFor(
-    async () => {
-      if (options.stop.aborted || hasHostError(options.hostErrors.text)) {
-        return;
-      }
+  const caughtUp = await toSettledResult(
+    waitFor(
+      async () => {
+        if (options.stop.aborted || hasHostError(options.hostErrors.text)) {
+          return;
+        }
 
-      throwIfStartEnded(options.start);
+        throwIfStartEnded(options.start);
 
-      const lagging = await readLaggingConsumers(store, options.stack, e2eReadConsumers);
+        const lagging = await readLaggingConsumers(store, options.stack, e2eReadConsumers);
 
-      if (lagging.length > 0) {
-        throw new Error(`still behind: ${lagging.join(', ')}`);
-      }
-    },
-    { intervalMs: 200, timeoutMs: 60_000, label: 'pepys start to catch up' },
-  ).then(
-    () => null,
-    (error: unknown) => (error instanceof Error ? error : new Error(String(error))),
+        if (lagging.length > 0) {
+          throw new Error(`still behind: ${lagging.join(', ')}`);
+        }
+      },
+      { intervalMs: 200, timeoutMs: 60_000, label: 'pepys start to catch up' },
+    ),
   );
 
   await store.close();
@@ -374,8 +374,8 @@ async function waitUntilCaughtUp(options: CaughtUpOptions): Promise<void> {
 
   options.stop.throwIfAborted();
 
-  if (failure !== null && !hasHostError(options.hostErrors.text)) {
-    throw failure;
+  if (caughtUp.status === 'rejected' && !hasHostError(options.hostErrors.text)) {
+    throw caughtUp.reason;
   }
 }
 

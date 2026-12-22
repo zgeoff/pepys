@@ -299,6 +299,7 @@
       "name": "@pepys/stack",
       "version": "0.0.0",
       "dependencies": {
+        "@zgeoff/std": "catalog:",
         "@zgeoff/testing": "catalog:",
         "tiny-invariant": "catalog:",
       },
