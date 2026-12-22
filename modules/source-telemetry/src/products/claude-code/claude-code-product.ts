@@ -12,7 +12,7 @@ export const claudeCodeProduct = defineTelemetryProduct({
   timeAttribute: 'event.timestamp',
   sequenceAttribute: 'event.sequence',
 
-  // An event with no key of its own is keyed by its session and sequence. `api_request` and
+  // An event with no key of its own is keyed by its session, sequence and time. `api_request` and
   // `api_error` can share a request ID; the event name in the fact ID keeps the two apart.
   events: {
     api_request: { key: findRequestKey },

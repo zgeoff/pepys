@@ -111,7 +111,7 @@ function buildFact(
 
   const key =
     (isListed ? product.events[event]?.key?.(record) : undefined) ??
-    findSequenceKey(record, product.sequenceAttribute, agentSession);
+    findSequenceKey(record, product.sequenceAttribute, agentSession, at);
 
   return {
     type: `telemetry.${product.name}.${isListed ? event : 'unlisted'}`,
@@ -197,12 +197,14 @@ function toNanoseconds(value: unknown): bigint | undefined {
   return typeof value === 'string' && /^\d+$/u.test(value) ? BigInt(value) : undefined;
 }
 
-// The product's own session ID and the event's number in it, such as `s-c-1:42`; the `s-` keeps
-// the key apart from a hash key.
+// The product's own session ID, the event's number and its time, such as
+// `s-c-1:42:2026-11-11T02:20:00.000Z`. Claude Code numbers from 0 again when it resumes a session,
+// so the number alone repeats. The `s-` keeps the key apart from a hash key.
 function findSequenceKey(
   record: LogRecord,
   sequenceAttribute: string | null,
   agentSession: string | undefined,
+  at: string,
 ): string | undefined {
   const sequence = sequenceAttribute === null ? undefined : record.attributes[sequenceAttribute];
   const text = toText(sequence);
@@ -211,7 +213,7 @@ function findSequenceKey(
     return undefined;
   }
 
-  return `s-${agentSession}:${text}`;
+  return `s-${agentSession}:${text}:${at}`;
 }
 
 // What the product wrote: its own session ID, the event name, the time, the body, and the

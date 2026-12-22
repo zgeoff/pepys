@@ -1,8 +1,8 @@
 import { defineConsumer, defineTable } from '@pepys/kit';
 import { logRecordFamily } from './log-record-family.ts';
 
-// Fact mode: one row comes from exactly one fact, and the row's key comes from the fact's ID, so
-// the order of the facts changes nothing.
+// Fact mode: one row comes from exactly one fact, and the row's key comes from the fact's ID and
+// time, so the order of the facts changes nothing.
 export const telemetryModelRequestConsumer = defineConsumer({
   name: 'telemetry_model_request',
   entry: new URL('consumers/telemetry-model-request.consumer.ts', import.meta.url),
@@ -10,7 +10,8 @@ export const telemetryModelRequestConsumer = defineConsumer({
   tables: {
     telemetry_model_request: defineTable({
       columns: {
-        // `telemetry:model_request:<product>.<event>:<key>`
+        // `telemetry:model_request:<product>.<event>:<key>`; a key made of a session and a sequence
+        // always ends with the event's time, also when the fact's ID holds none
         id: { kind: 'entityID' },
 
         // The join key: `telemetry:session:<atc session ID>`, or the agent's own session ID when

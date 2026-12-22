@@ -134,10 +134,12 @@ function shouldTakeAlias(
 }
 
 const releaseURLStart = 'https://github.com/';
+const renovateURLStart = 'https://redirect.github.com/';
 const releaseURLEnds = [' ', '\n', '\r', '\t', ')', ']', '>', '"', "'", '`', '#', '?'];
 
 // One row per `https://github.com/<owner>/<name>/releases/tag/<tag>` URL in the body of a pull
-// request whose author is a bot, each once, with the tag percent-decoded.
+// request whose author is a bot, each once, with the tag percent-decoded. Renovate writes the same
+// URL on `redirect.github.com`, so that GitHub adds no backlink to the release.
 function collectReleaseBumps(
   pullRequestID: GithubReleaseBumpRow['pull_request_id'],
   pullRequest: unknown,
@@ -150,8 +152,9 @@ function collectReleaseBumps(
 
   const bumps: GithubReleaseBumpRow[] = [];
   const seen: string[] = [];
+  const text = body.split(renovateURLStart).join(releaseURLStart);
 
-  for (const part of body.split(releaseURLStart).slice(1)) {
+  for (const part of text.split(releaseURLStart).slice(1)) {
     const bump = parseReleaseURLPath(part);
 
     if (bump === undefined || seen.includes(`${bump.repository}\n${bump.tag}`)) {

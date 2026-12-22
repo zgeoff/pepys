@@ -108,24 +108,36 @@ test.each([
     fact: ['telemetry.claude_code.tool_result', 'claude_code.tool_result:t-c-1:toolu_04'],
   },
   {
-    row: 'a user prompt, by its session and sequence',
+    row: 'a user prompt, by its session, sequence and time',
     record: { 'event.name': 'user_prompt', 'event.sequence': 3, prompt_length: '18' },
-    fact: ['telemetry.claude_code.user_prompt', 'claude_code.user_prompt:s-c-1:3'],
+    fact: [
+      'telemetry.claude_code.user_prompt',
+      'claude_code.user_prompt:s-c-1:3:2026-11-11T02:20:00.000Z',
+    ],
   },
   {
-    row: 'a tool decision, by its session and sequence',
+    row: 'a tool decision, by its session, sequence and time',
     record: { 'event.name': 'tool_decision', 'event.sequence': 11, tool_name: 'Bash' },
-    fact: ['telemetry.claude_code.tool_decision', 'claude_code.tool_decision:s-c-1:11'],
+    fact: [
+      'telemetry.claude_code.tool_decision',
+      'claude_code.tool_decision:s-c-1:11:2026-11-11T02:20:00.000Z',
+    ],
   },
   {
-    row: 'an unlisted event, by its session and sequence',
+    row: 'an unlisted event, by its session, sequence and time',
     record: { 'event.name': 'hook_registered', 'event.sequence': 0 },
-    fact: ['telemetry.claude_code.unlisted', 'claude_code.hook_registered:s-c-1:0'],
+    fact: [
+      'telemetry.claude_code.unlisted',
+      'claude_code.hook_registered:s-c-1:0:2026-11-11T02:20:00.000Z',
+    ],
   },
   {
-    row: 'a request with no request ID, by its session and sequence',
+    row: 'a request with no request ID, by its session, sequence and time',
     record: { 'event.name': 'api_request', 'event.sequence': 5, model: 'opus' },
-    fact: ['telemetry.claude_code.api_request', 'claude_code.api_request:s-c-1:5'],
+    fact: [
+      'telemetry.claude_code.api_request',
+      'claude_code.api_request:s-c-1:5:2026-11-11T02:20:00.000Z',
+    ],
   },
 ])('it keys $row', (row) => {
   const ctx = setupTest();
@@ -207,6 +219,30 @@ test('it keeps one fact ID for a record delivered twice', () => {
   const body = buildLogsExport('claude_code', { 'atc.session.id': 's-9' }, [record, record]);
 
   expect(new Set(ctx.read(body).facts.map((fact) => fact.event)).size).toBe(1);
+});
+
+test('it gives two IDs to two prompts that share a number in a resumed session', () => {
+  const ctx = setupTest();
+
+  const body = buildLogsExport('claude_code', {}, [
+    {
+      'event.name': 'user_prompt',
+      'session.id': 'c-1',
+      'event.sequence': 3,
+      'event.timestamp': '2026-11-11T02:20:00.000Z',
+    },
+    {
+      'event.name': 'user_prompt',
+      'session.id': 'c-1',
+      'event.sequence': 3,
+      'event.timestamp': '2026-11-11T04:45:00.000Z',
+    },
+  ]);
+
+  expect(ctx.read(body).facts.map((fact) => fact.event)).toStrictEqual([
+    'claude_code.user_prompt:s-c-1:3:2026-11-11T02:20:00.000Z',
+    'claude_code.user_prompt:s-c-1:3:2026-11-11T04:45:00.000Z',
+  ]);
 });
 
 test('it keeps both a request and its error when they share a request ID', () => {

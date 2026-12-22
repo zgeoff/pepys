@@ -46,8 +46,8 @@ export function applyFact(factJSON: string): string {
   return JSON.stringify(mapFact(factJSON));
 }
 
-// The host calls it once per fact ID, so a copy never gets here, and the row's key comes from the
-// fact's ID, so the order of the facts changes nothing.
+// The host calls it once per fact ID, and the row's key comes from the fact's ID and time, so the
+// order of the facts changes nothing.
 function mapFact(factJSON: string): TelemetryModelRequestOperation[] {
   const fact = parseTelemetryModelRequestFact(factJSON);
   const type = fact === undefined ? undefined : parseFactType(fact.type);
@@ -68,7 +68,7 @@ function mapFact(factJSON: string): TelemetryModelRequestOperation[] {
     {
       upsert: {
         telemetry_model_request: {
-          id: toTelemetryModelRequestID(fact.id.slice(factIDPrefix.length)),
+          id: toTelemetryModelRequestID(buildRowKey(fact.id.slice(factIDPrefix.length), fact.at)),
           session_id: session,
           agent_session: fields.agent_session,
           product: type.product,
@@ -88,4 +88,12 @@ function mapFact(factJSON: string): TelemetryModelRequestOperation[] {
       },
     },
   ];
+}
+
+const sequenceKeyMark = '.api_request:s-';
+
+// The log holds sequence keys in two forms, with the event's time at the end and without it. Both
+// forms of one event give one row, so an export that is sent again never counts a request twice.
+function buildRowKey(event: string, at: string): string {
+  return event.includes(sequenceKeyMark) && !event.endsWith(`:${at}`) ? `${event}:${at}` : event;
 }

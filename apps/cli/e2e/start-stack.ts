@@ -130,7 +130,8 @@ async function runDeployment(options: DeploymentOptions): Promise<void> {
     title: 'Bump the harbour kit',
     updatedAt: '2026-10-03T10:00:00Z',
     number: 13,
-    botBody: 'Updates the kit. Release notes: https://github.com/acme/kit/releases/tag/v1.9.0',
+    botBody:
+      'Updates the kit. Release notes: https://redirect.github.com/acme/kit/releases/tag/v1.9.0',
   });
 
   // Acme/Harbour's main workflow passes in run 25 and fails in run 26. Run 27 is on another branch,
@@ -280,6 +281,40 @@ async function writeLogs(url: string, issuer: TestIdentityIssuer): Promise<void>
                   { key: 'cache_creation_tokens', value: { intValue: 30 } },
                   { key: 'output_tokens', value: { intValue: 210 } },
                   { key: 'duration_ms', value: { intValue: 4100 } },
+                ],
+              },
+
+              // two requests with no request ID share a number, as in a resumed session
+              {
+                timeUnixNano: '1794370860000000000',
+                observedTimeUnixNano: '1794370860500000000',
+                body: { stringValue: 'claude_code.api_request' },
+                attributes: [
+                  { key: 'event.name', value: { stringValue: 'api_request' } },
+                  { key: 'event.sequence', value: { intValue: 5 } },
+                  { key: 'session.id', value: { stringValue: 'c-harbour' } },
+                  { key: 'event.timestamp', value: { stringValue: '2026-11-11T02:21:00.000Z' } },
+                  { key: 'model', value: { stringValue: 'model-small' } },
+                  { key: 'input_tokens', value: { intValue: 34 } },
+                  { key: 'cache_read_tokens', value: { intValue: 0 } },
+                  { key: 'cache_creation_tokens', value: { intValue: 0 } },
+                  { key: 'output_tokens', value: { intValue: 9 } },
+                ],
+              },
+              {
+                timeUnixNano: '1794370920000000000',
+                observedTimeUnixNano: '1794370920500000000',
+                body: { stringValue: 'claude_code.api_request' },
+                attributes: [
+                  { key: 'event.name', value: { stringValue: 'api_request' } },
+                  { key: 'event.sequence', value: { intValue: 5 } },
+                  { key: 'session.id', value: { stringValue: 'c-harbour' } },
+                  { key: 'event.timestamp', value: { stringValue: '2026-11-11T02:22:00.000Z' } },
+                  { key: 'model', value: { stringValue: 'model-small' } },
+                  { key: 'input_tokens', value: { intValue: 56 } },
+                  { key: 'cache_read_tokens', value: { intValue: 0 } },
+                  { key: 'cache_creation_tokens', value: { intValue: 0 } },
+                  { key: 'output_tokens', value: { intValue: 9 } },
                 ],
               },
             ],
