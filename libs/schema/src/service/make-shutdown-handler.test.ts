@@ -24,3 +24,19 @@ test('it logs a failed stop and exits with 1', async () => {
   expect(logError).toHaveBeenCalledExactlyOnceWith('shutdown failed', failure);
   expect(exit).toHaveBeenCalledExactlyOnceWith(1);
 });
+
+test('it exits with 1 when logging a failed stop throws', async () => {
+  const exit = mock<(code: number) => void>();
+
+  const shutdown = makeShutdownHandler({
+    stop: () => Promise.reject(new Error('the store did not close')),
+    logError: () => {
+      throw new Error('the log is closed');
+    },
+    exit,
+  });
+
+  await expect(shutdown()).rejects.toThrow('the log is closed');
+
+  expect(exit).toHaveBeenCalledExactlyOnceWith(1);
+});

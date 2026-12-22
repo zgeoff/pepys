@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { checkDeployment } from '@pepys/kit';
 import type { Deployment } from '@pepys/kit';
 import { makeShutdownHandler } from '@pepys/schema';
-import { systemClock } from '@zgeoff/std';
+import { ignoreRejection, systemClock } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import { match } from 'ts-pattern';
 import { checkMCPTools } from '../app/check-mcp-tools.ts';
@@ -114,7 +114,7 @@ export async function serveAPI(options: ServeAPIOptions): Promise<() => Promise<
 
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.on(signal, () => {
-      void shutdown();
+      ignoreRejection(shutdown(), 'it logs a failed stop and exits 1');
     });
   }
 

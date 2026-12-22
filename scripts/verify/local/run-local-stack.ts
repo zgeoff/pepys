@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { serveAPI } from '@pepys/api';
 import { serveIngest } from '@pepys/ingest';
 import { StackInterruptedError } from '@pepys/stack/stack-interrupted-error';
-import { systemClock } from '@zgeoff/std';
+import { ignoreRejection, systemClock } from '@zgeoff/std';
 import { e2eDeployment } from '../../../apps/cli/e2e/fixtures/e2e-deployment.ts';
 import { startE2EStack } from '../../../apps/cli/e2e/fixtures/start-e2e-stack.ts';
 import { createHostProcess } from './create-host-process.ts';
@@ -104,8 +104,8 @@ async function runParts(
       stderr: 'pipe',
     });
 
-    void copyOutput(child.stdout, hostLog);
-    void copyOutput(child.stderr, hostLog);
+    ignoreRejection(copyOutput(child.stdout, hostLog), 'a failed copy loses only lines of the log');
+    ignoreRejection(copyOutput(child.stderr, hostLog), 'a failed copy loses only lines of the log');
 
     return child;
   });

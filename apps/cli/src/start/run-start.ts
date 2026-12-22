@@ -1,6 +1,7 @@
 import { serveAPI } from '@pepys/api';
 import { serveIngest } from '@pepys/ingest';
 import type { Deployment } from '@pepys/kit';
+import { ignoreRejection } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import { createActor, toPromise } from 'xstate';
 import type { Actor } from 'xstate';
@@ -148,7 +149,7 @@ async function runParts(
       const result = await runUntilStop(starting, stopRequest);
 
       if (result.isStopped) {
-        void stopLateStarter(starting);
+        ignoreRejection(stopLateStarter(starting), 'it catches every failure of the late part');
         break;
       }
 
@@ -254,7 +255,10 @@ function superviseParts(
   const actor = createActor(startMachine, { input: { stopParts: () => stopParts(parts) } });
 
   for (const part of parts) {
-    void watchPart(actor, part, stderr);
+    ignoreRejection(
+      watchPart(actor, part, stderr),
+      'it rejects only when other code reaps the child, and none does',
+    );
   }
 
   actor.start();
@@ -279,7 +283,10 @@ async function watchPart(
 
   // a part that ends because this process stopped it is no news
   if (actor.getSnapshot().matches('running')) {
-    stderr.write(`pepys start: ${part.name} ${line}\n`);
-    actor.send({ type: 'part-ended' });
+    try {
+      stderr.write(`pepys start: ${part.name} ${line}\n`);
+    } finally {
+      actor.send({ type: 'part-ended' });
+    }
   }
 }
