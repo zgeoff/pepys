@@ -18,8 +18,11 @@ async function runShutdown(steps: ShutdownSteps): Promise<void> {
   try {
     await steps.stop();
   } catch (error: unknown) {
-    steps.logError('shutdown failed', error);
-    steps.exit(1);
+    try {
+      steps.logError('shutdown failed', error);
+    } finally {
+      steps.exit(1);
+    }
 
     return;
   }

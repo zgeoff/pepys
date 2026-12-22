@@ -283,7 +283,10 @@ async function watchPart(
 
   // a part that ends because this process stopped it is no news
   if (actor.getSnapshot().matches('running')) {
-    stderr.write(`pepys start: ${part.name} ${line}\n`);
-    actor.send({ type: 'part-ended' });
+    try {
+      stderr.write(`pepys start: ${part.name} ${line}\n`);
+    } finally {
+      actor.send({ type: 'part-ended' });
+    }
   }
 }
