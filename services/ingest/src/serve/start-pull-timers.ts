@@ -1,4 +1,5 @@
 import type { Logger } from '@pepys/kit';
+import { ignoreRejection } from '@zgeoff/std';
 import { match } from 'ts-pattern';
 import type { ResumedPull } from '../pull/cursors/read-saved-cursors.ts';
 import type { PullRun, PullRunner } from '../pull/make-pull-runner.ts';
@@ -51,7 +52,7 @@ export function startPullTimers(
     };
 
     return setInterval(() => {
-      void runOnce();
+      ignoreRejection(runOnce(), 'it logs its own failure, unless the stop has begun');
     }, pull.intervalMs);
   });
 

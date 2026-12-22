@@ -1,3 +1,5 @@
+import { ignoreRejection } from '@zgeoff/std';
+
 // One chain of turns per source, for the whole process: the promise that settles when every run
 // that asked for the source's lock so far has ended.
 export type SourceLocks = Map<string, Promise<void>>;
@@ -29,7 +31,7 @@ export async function withSourceLock<Value>(
 
     // A run that stops while it waits ends before the runs ahead of it, so the entry stays until
     // those runs end too.
-    void removeEndedTurn(locks, source, turn);
+    ignoreRejection(removeEndedTurn(locks, source, turn), 'a turn never rejects');
   }
 }
 

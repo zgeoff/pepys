@@ -1,7 +1,7 @@
 import { DEFAULT_PATHS, openMCPAuth } from '@zgeoff/mcp-auth';
 import type { MCPAuth, Requester } from '@zgeoff/mcp-auth';
 import type { MCPHTTPAppOptions } from '@zgeoff/mcp-auth/elysia';
-import { systemClock } from '@zgeoff/std';
+import { ignoreRejection, systemClock } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import type { Server } from 'bun';
 import { AUTH_TABLES } from '../auth-tables.ts';
@@ -173,7 +173,7 @@ export async function startMCPHTTPServer(options: MCPHTTPServerOptions): Promise
   });
 
   const removeExpiredTimer = setInterval(() => {
-    void runRemoveExpired(auth);
+    ignoreRejection(runRemoveExpired(auth), 'it logs its own failure');
   }, REMOVE_EXPIRED_INTERVAL_MS);
 
   const stopReloads =

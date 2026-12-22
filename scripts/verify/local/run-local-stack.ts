@@ -94,8 +94,13 @@ async function runParts(
 
   const hostLogPath = join(run.runDirectory, 'host.log');
   const hostLog = createWriteStream(hostLogPath, { flags: 'a' });
+  const copies: Promise<void>[] = [];
 
-  cleanup.defer(() => closeWriteStream(hostLog));
+  cleanup.defer(async () => {
+    await Promise.all(copies);
+
+    await closeWriteStream(hostLog);
+  });
 
   const host = createHostProcess(() => {
     const child = Bun.spawn([started.hostBinary, 'run', '--up'], {
@@ -104,8 +109,7 @@ async function runParts(
       stderr: 'pipe',
     });
 
-    void copyOutput(child.stdout, hostLog);
-    void copyOutput(child.stderr, hostLog);
+    copies.push(copyOutput(child.stdout, hostLog), copyOutput(child.stderr, hostLog));
 
     return child;
   });

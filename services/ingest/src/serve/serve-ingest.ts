@@ -2,7 +2,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { checkDeployment, createLogger, listReceiveRoutes } from '@pepys/kit';
 import type { Deployment, SourceDefinition, StreamName } from '@pepys/kit';
 import { makeShutdownHandler } from '@pepys/schema';
-import { toTagged } from '@zgeoff/std';
+import { ignoreRejection, toTagged } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import { readIngestConfig } from '../config/read-ingest-config.ts';
 import { createS2FactLog } from '../fact-log/s2/create-s2-fact-log.ts';
@@ -81,7 +81,7 @@ export async function serveIngest(options: ServeIngestOptions): Promise<() => Pr
 
     for (const signal of ['SIGINT', 'SIGTERM'] as const) {
       process.on(signal, () => {
-        void shutdown();
+        ignoreRejection(shutdown(), 'it logs a failed stop and exits 1');
       });
     }
   }

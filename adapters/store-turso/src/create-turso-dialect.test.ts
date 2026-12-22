@@ -170,17 +170,17 @@ test('it lets a running transaction finish when the database is destroyed', asyn
     dialect: createTursoDialect({ database: () => connect(ctx.path) }),
   });
 
-  const destroyed = Promise.withResolvers<void>();
+  const destroying: Promise<void>[] = [];
 
   const rows = await db.transaction().execute(async (transaction) => {
     await transaction.selectFrom('item').select('id').execute();
 
-    void db.destroy().then(destroyed.resolve);
+    destroying.push(db.destroy());
 
     return transaction.selectFrom('item').select('id').execute();
   });
 
-  await destroyed.promise;
+  await Promise.all(destroying);
 
   expect(rows).toStrictEqual([]);
 });

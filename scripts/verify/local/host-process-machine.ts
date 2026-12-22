@@ -1,3 +1,4 @@
+import { ignoreRejection } from '@zgeoff/std';
 import { assign, setup } from 'xstate';
 
 interface HostProcessContext {
@@ -32,9 +33,11 @@ export const hostProcessMachine = setup({
     spawnChild: assign((args) => {
       const child = args.context.spawnHost();
 
-      void watchExit(child, (exitCode) => {
+      const watching = watchExit(child, (exitCode) => {
         args.self.send({ type: 'exited', exitCode });
       });
+
+      ignoreRejection(watching, 'the exit promise of a child process never rejects');
 
       return { child, starts: args.context.starts + 1 };
     }),
