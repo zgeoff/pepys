@@ -89,7 +89,7 @@ test.each([
 ])('#checkMCPTools refuses a plug-in query whose output is $shape', async (row) => {
   const ctx = await setupTest();
 
-  expect(ctx.checkQueryOutput(row.kind)).rejects.toThrow(
+  await expect(ctx.checkQueryOutput(row.kind)).rejects.toThrow(
     /harbour_tide lists no output schema of type object/u,
   );
 });
@@ -99,7 +99,7 @@ test('#checkMCPTools refuses a core tool whose output is an array', async () => 
 
   const output = z.array(z.string());
 
-  expect(ctx.checkTool(output, ctx.allHints)).rejects.toThrow(
+  await expect(ctx.checkTool(output, ctx.allHints)).rejects.toThrow(
     /get_entity lists no output schema of type object/u,
   );
 });
@@ -114,7 +114,7 @@ test.each([
 
   const annotations = ctx.withoutHint(row.missing);
 
-  expect(ctx.checkTool(z.object({}), annotations)).rejects.toThrow(
+  await expect(ctx.checkTool(z.object({}), annotations)).rejects.toThrow(
     new RegExp(`get_entity must list the MCP annotation ${row.missing}`, 'u'),
   );
 });
@@ -124,7 +124,7 @@ test('#checkMCPTools refuses a tool that sets a hint the wrong way', async () =>
 
   const annotations = { ...ctx.allHints, openWorldHint: true };
 
-  expect(ctx.checkTool(z.object({}), annotations)).rejects.toThrow(
+  await expect(ctx.checkTool(z.object({}), annotations)).rejects.toThrow(
     /get_entity must list the MCP annotation openWorldHint as false/u,
   );
 });

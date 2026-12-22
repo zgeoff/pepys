@@ -102,7 +102,7 @@ async function setupTest() {
 test('it asks which configured sender owns a shared session ID', async () => {
   const ctx = await setupTest();
 
-  expect(ctx.usage()).rejects.toThrow('Choose a sender: bay, hill');
+  await expect(ctx.usage()).rejects.toThrow('Choose a sender: bay, hill');
 });
 
 test('it aggregates only the chosen sender over all groups before paging', async () => {
@@ -169,7 +169,7 @@ test('it excludes the end instant across UTC precisions', async () => {
     until: '2026-09-01T12:12:00Z',
   });
 
-  expect(before).rejects.toThrow('No data from configured senders');
+  await expect(before).rejects.toThrow('No data from configured senders');
 });
 
 test('it resumes requests with equal timestamps by ID', async () => {

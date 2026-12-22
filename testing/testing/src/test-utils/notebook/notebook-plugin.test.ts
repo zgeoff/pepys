@@ -102,5 +102,5 @@ test('#notebookCountQuery throws for a note with no row, beside another note', a
 
   const answering = ctx.store.query(notebookCountQuery, { id: 'notebook:note:absent' });
 
-  expect(answering).rejects.toThrowWithMessage(NoResultError, 'no result');
+  await expect(answering).rejects.toThrowWithMessage(NoResultError, 'no result');
 });

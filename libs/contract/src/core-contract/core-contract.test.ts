@@ -56,12 +56,14 @@ test.each([
   { depthLimit: 1, entityLimit: 50, minimumConfidence: 1.2 },
 ])(
   'it refuses a neighbourhood with depth limit $depthLimit, entity limit $entityLimit and minimum confidence $minimumConfidence',
-  (row) => {
+  async (row) => {
     const ctx = setupTest();
 
-    expect(call(ctx.neighbourhood, { id: 'harbour:vessel:7', ...row })).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
-    });
+    await expect(call(ctx.neighbourhood, { id: 'harbour:vessel:7', ...row })).rejects.toMatchObject(
+      {
+        code: 'BAD_REQUEST',
+      },
+    );
   },
 );
 
@@ -73,10 +75,10 @@ test('it answers with an output whose IDs are entity IDs', async () => {
   expect(result.unresolved).toStrictEqual([toTagged<EntityID>('harbour:vessel:7')]);
 });
 
-test('it refuses an output with an ID that is no entity ID', () => {
+test('it refuses an output with an ID that is no entity ID', async () => {
   const ctx = setupTest();
 
-  expect(call(ctx.unresolved, { id: 'vessel-7' })).rejects.toMatchObject({
+  await expect(call(ctx.unresolved, { id: 'vessel-7' })).rejects.toMatchObject({
     code: 'INTERNAL_SERVER_ERROR',
   });
 });

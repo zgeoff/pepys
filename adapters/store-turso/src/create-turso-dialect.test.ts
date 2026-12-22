@@ -118,7 +118,7 @@ test('it refuses a write on a read-only connection', async () => {
 
   ctx.stack.defer(() => reader.destroy());
 
-  expect(
+  await expect(
     reader.insertInto('item').values({ id: 1, kind: 'pr', number: 1 }).execute(),
   ).rejects.toThrow();
 });

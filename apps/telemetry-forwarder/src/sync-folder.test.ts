@@ -29,5 +29,5 @@ test('it resolves for a folder, and leaves its files in place', async () => {
 test('it rejects for a folder that does not exist', async () => {
   const ctx = await setupTest();
 
-  expect(syncFolder(join(ctx.folder, 'missing'))).rejects.toThrow();
+  await expect(syncFolder(join(ctx.folder, 'missing'))).rejects.toThrow();
 });

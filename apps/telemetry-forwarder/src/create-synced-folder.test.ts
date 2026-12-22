@@ -65,7 +65,7 @@ test('it rejects when a file has the name of a folder above', async () => {
 
   await Bun.write(join(ctx.folder, 'state'), 'a file');
 
-  expect(createSyncedFolder(join(ctx.folder, 'state', 'spool'), 0o700)).rejects.toThrow();
+  await expect(createSyncedFolder(join(ctx.folder, 'state', 'spool'), 0o700)).rejects.toThrow();
 });
 
 test('it syncs every folder up to the root when the folders exist, since an earlier process can stop before its syncs', async () => {
