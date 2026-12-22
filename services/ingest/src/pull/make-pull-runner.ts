@@ -4,7 +4,6 @@ import type { BatchAppender } from '../fact-log/make-batch-appender.ts';
 import type { ResyncMarks } from '../receive/resync-marks/create-resync-marks.ts';
 import { writeBatch } from '../receive/write-batch.ts';
 import type { StreamTurns } from '../receive/write-batch.ts';
-import type { IngestFetch } from '../types.ts';
 import { pickBatchPlan } from '../utils/pick-batch-plan.ts';
 import { buildCursorRecord } from './cursors/build-cursor-record.ts';
 import { cursorStream } from './cursors/cursor-stream.ts';
@@ -41,7 +40,7 @@ interface PullRunnerDependencies {
   clock: Clock;
 
   // what a pull's `fetch` sends every call to an outside API through
-  fetch: IngestFetch;
+  fetch: (request: Request) => Promise<Response>;
   logger: Logger;
 }
 

@@ -1,18 +1,21 @@
 import { promisify } from 'node:util';
 import { brotliDecompress, gunzip, inflate, inflateRaw, zstdDecompress } from 'node:zlib';
-import type { IngestFetch } from '../types.ts';
+
+type Fetch = (request: Request) => Promise<Response>;
 
 // Bun's `fetch` resolves with whatever it could decode of a compressed body that is cut short but
 // framed correctly, so a pull would store part of a page and save the cursor past the rest. This one
 // decodes each compressed body itself, and rejects for a body that is cut short.
-export function makeStrictFetch(send: IngestFetch): (request: Request) => Promise<Response> {
+export function makeStrictFetch(send: Fetch): Fetch {
   return async (request) => {
     // Bun asks for no compression when `decompress` is false, so ask for what it asks for otherwise
     if (!request.headers.has('accept-encoding')) {
       request.headers.set('accept-encoding', 'gzip, deflate, br, zstd');
     }
 
-    const response = await send(request, { decompress: false });
+    // Bun reads `decompress` off the request too, but only as a property set after it is built. There
+    // it holds for a `send` that passes nothing but the request on to `fetch`.
+    const response = await send(Object.assign(request, { decompress: false }));
 
     const decode = findDecoder(response.headers.get('content-encoding'));
 
@@ -27,19 +30,9 @@ export function makeStrictFetch(send: IngestFetch): (request: Request) => Promis
     // a HEAD, a 204 or a 304 answer names an encoding and holds no body
     const decoded = sent.length === 0 ? null : await decodeBody(decode, sent);
 
-    const answer = new Response(decoded, {
-      status: response.status,
-      statusText: response.statusText,
-      headers: response.headers,
-    });
+    const answer = new Response(decoded, response);
 
-    // a new Response has neither, and a pull may resolve a relative link against the URL
-    Object.defineProperties(answer, {
-      url: { value: response.url },
-      redirected: { value: response.redirected },
-    });
-
-    return answer;
+    return setOrigin(answer, response.url, response.redirected);
   };
 }
 
@@ -72,4 +65,16 @@ async function decodeBody(decode: Decoder, sent: Uint8Array): Promise<Uint8Array
   const decoded = await decode(sent);
 
   return new Uint8Array(decoded);
+}
+
+// A new Response has neither value, nor does its clone, and a pull may resolve a relative link against
+// the URL.
+function setOrigin(answer: Response, url: string, redirected: boolean): Response {
+  const clone = answer.clone.bind(answer);
+
+  return Object.defineProperties(answer, {
+    url: { value: url },
+    redirected: { value: redirected },
+    clone: { value: () => setOrigin(clone(), url, redirected) },
+  });
 }

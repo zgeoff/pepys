@@ -52,6 +52,53 @@ test.each([
   await expect(ctx.strictFetch(new Request(url))).rejects.toThrow('unexpected end of file');
 });
 
+test('it decodes for a caller that passes only the request on', async () => {
+  const ctx = setupTest();
+  const strictFetch = makeStrictFetch((request) => fetch(request));
+  const url = ctx.serve(Bun.gzipSync('low\nhigh\nebb\n'), 'gzip');
+
+  const response = await strictFetch(new Request(url));
+  const text = await response.text();
+
+  expect(text).toBe('low\nhigh\nebb\n');
+});
+
+test('it rejects a body that is cut short for a caller that passes only the request on', async () => {
+  const ctx = setupTest();
+  const strictFetch = makeStrictFetch((request) => fetch(request));
+  const url = ctx.serve(Bun.gzipSync('low\nhigh\nebb\n').slice(0, -5), 'gzip');
+
+  await expect(strictFetch(new Request(url))).rejects.toThrow('unexpected end of file');
+});
+
+test('it keeps the final URL and the redirected flag on a clone, and on a clone of a clone', async () => {
+  const ctx = setupTest();
+  const url = ctx.serve(Bun.gzipSync('low\nhigh\nebb\n'), 'gzip');
+
+  const server = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: () => Response.redirect(url),
+  });
+
+  onTestFinished(() => server.stop(true));
+
+  const response = await ctx.strictFetch(new Request(server.url.href));
+
+  const clone = response.clone();
+  const second = clone.clone();
+
+  const text = await second.text();
+
+  expect([clone.url, clone.redirected, second.url, second.redirected, text]).toStrictEqual([
+    url,
+    true,
+    url,
+    true,
+    'low\nhigh\nebb\n',
+  ]);
+});
+
 test('it asks for the encodings that Bun asks for by default', async () => {
   const ctx = setupTest();
 

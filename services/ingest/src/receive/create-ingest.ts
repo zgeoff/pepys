@@ -5,7 +5,6 @@ import type { FactLog } from '../fact-log/fact-log.ts';
 import { makeBatchAppender } from '../fact-log/make-batch-appender.ts';
 import { makePullRunner } from '../pull/make-pull-runner.ts';
 import type { PullRunner } from '../pull/make-pull-runner.ts';
-import type { IngestFetch } from '../types.ts';
 import { buildFailureAnswer } from './answers/build-failure-answer.ts';
 import { makeIgnoredRouteHandler, makeReceiveHandler } from './make-receive-handler.ts';
 import type { ReceiveDependencies } from './make-receive-handler.ts';
@@ -26,7 +25,7 @@ export interface IngestOptions {
   clock: Clock;
 
   // the `fetch` that a source's pulls send every call to an outside API through
-  fetch: IngestFetch;
+  fetch: (request: Request) => Promise<Response>;
 
   // Defaults to a logger that writes to stderr. A source's `read` and `pull` get it as `log`.
   logger?: Logger | undefined;
