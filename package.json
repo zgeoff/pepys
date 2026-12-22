@@ -48,7 +48,7 @@
       "@zgeoff/mcp-auth": "0.5.5",
       "@zgeoff/oxlint-config": "0.16.13",
       "@zgeoff/rig": "0.3.21",
-      "@zgeoff/std": "0.8.2",
+      "@zgeoff/std": "0.8.3",
       "@zgeoff/testing": "0.5.8",
       "elysia": "2.0.0-rc.7",
       "exact-mirror": "1.2.8",
