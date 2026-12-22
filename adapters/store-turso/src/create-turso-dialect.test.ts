@@ -156,7 +156,7 @@ test('it rolls back the writes of a failed transaction', async () => {
 
       throw new Error('abandon the transaction');
     }),
-  ).rejects.toStrictEqual(new Error('abandon the transaction'));
+  ).rejects.toThrowWithMessage(Error, /abandon the transaction/u);
 
   const rows = await db.selectFrom('item').select('id').execute();
 
