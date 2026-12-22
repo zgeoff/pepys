@@ -282,7 +282,7 @@ test('it refuses a stream whose tail the log cannot find', async () => {
   });
 });
 
-test('it fails with the error of an append the log throws, without a retry', () => {
+test('it fails with the error of an append the log throws, without a retry', async () => {
   const ctx = setupTest();
 
   const appendBatch = mock(ctx.log.appendBatch).mockRejectedValueOnce(
@@ -296,5 +296,5 @@ test('it fails with the error of an append the log throws, without a retry', () 
     retryDelayMs: 0,
   })(ctx.stream, [buildTestFact('event:test:1')]);
 
-  expect(stored).rejects.toThrow('the token cannot append');
+  await expect(stored).rejects.toThrow('the token cannot append');
 });

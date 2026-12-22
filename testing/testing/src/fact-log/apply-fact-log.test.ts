@@ -264,7 +264,9 @@ test('it refuses the same record again after a call that a consumer refused', as
 
   const second = applyFactLog(ctx.store, ctx.log, ctx.deployment);
 
-  expect(second).rejects.toMatchObject({ failure: { kind: 'entry', consumer: 'notebook_note' } });
+  await expect(second).rejects.toMatchObject({
+    failure: { kind: 'entry', consumer: 'notebook_note' },
+  });
 });
 
 test('it throws for a log that lacks a stream a consumer reads', async () => {
@@ -273,7 +275,7 @@ test('it throws for a log that lacks a stream a consumer reads', async () => {
   const log = createMemoryFactLog({ streams: [ctx.noteStream], clock: systemClock });
   const applied = applyFactLog(ctx.store, log, ctx.deployment);
 
-  expect(applied).rejects.toThrowWithMessage(Error, /facts\.ledger\.account/u);
+  await expect(applied).rejects.toThrowWithMessage(Error, /facts\.ledger\.account/u);
 });
 
 test('it throws for a store that createTestStore did not make', async () => {
@@ -281,5 +283,5 @@ test('it throws for a store that createTestStore did not make', async () => {
 
   const applied = applyFactLog({ ...ctx.store }, ctx.log, ctx.deployment);
 
-  expect(applied).rejects.toThrowWithMessage(Error, /createTestStore/u);
+  await expect(applied).rejects.toThrowWithMessage(Error, /createTestStore/u);
 });

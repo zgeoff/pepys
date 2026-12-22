@@ -10,6 +10,7 @@
     "./stop-process-group": "./stop-process-group.ts"
   },
   "dependencies": {
+    "@zgeoff/std": "catalog:",
     "@zgeoff/testing": "catalog:",
     "tiny-invariant": "catalog:"
   }

@@ -15,16 +15,16 @@ test('it reads none on a host with no PID namespace link', async () => {
   expect(namespace).toBe('none');
 });
 
-test('it throws when the link exists but cannot be read', () => {
-  expect(
+test('it throws when the link exists but cannot be read', async () => {
+  await expect(
     readPIDNamespace(() =>
       Promise.reject(Object.assign(new Error('permission denied'), { code: 'EACCES' })),
     ),
   ).rejects.toThrow('permission denied');
 });
 
-test('it throws on a link that names no PID namespace', () => {
-  expect(readPIDNamespace(() => Promise.resolve('net:[4026531840]'))).rejects.toThrow(
+test('it throws on a link that names no PID namespace', async () => {
+  await expect(readPIDNamespace(() => Promise.resolve('net:[4026531840]'))).rejects.toThrow(
     'unexpected PID namespace link: net:[4026531840]',
   );
 });

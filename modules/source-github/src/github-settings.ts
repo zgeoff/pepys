@@ -8,7 +8,7 @@ export const githubSettings = {
       .string()
       .includes('<environment>')
       .refine((pattern) => pattern.split('<environment>').length === 2, {
-        message: 'the pattern holds <environment> once',
+        error: 'the pattern holds <environment> once',
       }),
   }),
   defaults: { deployTagPattern: 'deployed/<environment>' },

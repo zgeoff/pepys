@@ -89,5 +89,5 @@ test('#createSpoolAppender rejects when the spool folder cannot be made', async 
 
   await ctx.append('first\n');
 
-  expect(blocked('second\n')).rejects.toThrow();
+  await expect(blocked('second\n')).rejects.toThrow();
 });

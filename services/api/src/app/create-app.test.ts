@@ -223,12 +223,8 @@ test('it serves get_entity at /rpc by an alias', async () => {
 test('it answers 400 for a get_entity with an empty ID', async () => {
   const ctx = await setupTest();
 
-  const error = await ctx.client.get_entity({ id: '' }).then(
-    () => null,
-    (error_: unknown) => error_,
-  );
+  await expect(ctx.client.get_entity({ id: '' })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
 
-  expect(error).toMatchObject({ code: 'BAD_REQUEST' });
   expect(ctx.statuses).toStrictEqual([400]);
 });
 
@@ -306,24 +302,20 @@ test('it serves a plug-in query at /rpc by its name', async () => {
 test('it answers 404 for an entity no row holds', async () => {
   const ctx = await setupTest();
 
-  const error = await ctx.client.get_entity({ id: 'harbour:vessel:404' }).then(
-    () => null,
-    (error_: unknown) => error_,
-  );
+  await expect(ctx.client.get_entity({ id: 'harbour:vessel:404' })).rejects.toMatchObject({
+    code: 'NOT_FOUND',
+  });
 
-  expect(error).toMatchObject({ code: 'NOT_FOUND' });
   expect(ctx.statuses).toStrictEqual([404]);
 });
 
 test('it answers 400 for a neighbourhood whose depth limit fails the input schema', async () => {
   const ctx = await setupTest();
 
-  const error = await ctx.client.neighbourhood({ id: 'harbour:voyage:12', depthLimit: 0 }).then(
-    () => null,
-    (error_: unknown) => error_,
-  );
+  await expect(
+    ctx.client.neighbourhood({ id: 'harbour:voyage:12', depthLimit: 0 }),
+  ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
 
-  expect(error).toMatchObject({ code: 'BAD_REQUEST' });
   expect(ctx.statuses).toStrictEqual([400]);
 });
 
@@ -332,12 +324,10 @@ test('it answers 503 for a plug-in query whose consumer has no current version',
 
   ctx.store.reader.markDown('harbour_voyage');
 
-  const error = await ctx.client.harbour_voyage_count({ vessel: 'harbour:vessel:7' }).then(
-    () => null,
-    (error_: unknown) => error_,
-  );
+  await expect(
+    ctx.client.harbour_voyage_count({ vessel: 'harbour:vessel:7' }),
+  ).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
 
-  expect(error).toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
   expect(ctx.statuses).toStrictEqual([503]);
 });
 

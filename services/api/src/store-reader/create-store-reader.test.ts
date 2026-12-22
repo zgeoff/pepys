@@ -352,7 +352,7 @@ test('it refuses a write to an attached file', async () => {
 
   await writeCurrentVersion(ctx.storeDirectory, harbourVesselConsumer, 'v1');
 
-  expect(
+  await expect(
     ctx.store.withConsumers([harbourVesselConsumer], (db) => seedVesselDeletion(db)),
   ).rejects.toThrow(/readonly/u);
 });
@@ -402,7 +402,7 @@ test.each(['entity', 'link_effective', 'ENTITY', 'Link_Effective'])(
 
     await writeCurrentVersion(ctx.storeDirectory, harbourVesselConsumer, 'v1');
 
-    expect(
+    await expect(
       ctx.store.withConsumers([harbourVesselConsumer], (db) =>
         sql`select id from ${sql.raw(view)}`.execute(db),
       ),

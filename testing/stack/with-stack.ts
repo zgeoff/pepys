@@ -1,3 +1,4 @@
+import { toSettledResult } from '@zgeoff/std';
 import { claimFreePorts } from '@zgeoff/testing/process';
 import { $ } from 'bun';
 import invariant from 'tiny-invariant';
@@ -198,12 +199,9 @@ async function waitForGarageRPC(runGarage: RunGarage, stop: AbortSignal): Promis
   while (Date.now() < deadline) {
     stop.throwIfAborted();
 
-    const answered = await runGarage(['status']).then(
-      () => true,
-      () => false,
-    );
+    const answer = await toSettledResult(runGarage(['status']));
 
-    if (answered) {
+    if (answer.status === 'fulfilled') {
       return;
     }
 

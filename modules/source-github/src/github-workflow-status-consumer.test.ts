@@ -97,10 +97,7 @@ test('#get_entity answers NOT_FOUND for a run that changes nothing', async () =>
     },
   ]);
 
-  const error = await ctx.client.get_entity({ id: ctx.rowID }).then(
-    () => null,
-    (error_: unknown) => error_,
-  );
-
-  expect(error).toMatchObject({ code: 'NOT_FOUND' });
+  await expect(ctx.client.get_entity({ id: ctx.rowID })).rejects.toMatchObject({
+    code: 'NOT_FOUND',
+  });
 });

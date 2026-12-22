@@ -118,5 +118,5 @@ test('it throws an error that is no refusal', async () => {
     },
   ]);
 
-  expect(running).rejects.toThrowWithMessage(Error, /no such table/u);
+  await expect(running).rejects.toThrowWithMessage(Error, /no such table/u);
 });

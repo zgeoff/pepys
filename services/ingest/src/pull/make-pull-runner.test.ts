@@ -508,6 +508,58 @@ test('it gives a pull the fetch that ingest runs on', async () => {
   expect(requested).toStrictEqual(['https://almanac.example/tides']);
 });
 
+// A loopback server, because Bun decodes a body in its transport, which a mocked answer skips.
+test('it stores nothing and saves no cursor for a pull whose compressed answer is cut short', async () => {
+  const ctx = setupTest();
+  const log = createMemoryFactLog({ streams: [ctx.tide, cursorStream], clock: systemClock });
+  const whole = Bun.gzipSync('tide-1\ntide-2\ntide-3\n');
+
+  const server = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: () => new Response(whole.slice(0, -13), { headers: { 'content-encoding': 'gzip' } }),
+  });
+
+  onTestFinished(() => server.stop(true));
+
+  const ingest = ctx.createIngest(log, {
+    almanac: {
+      recovery: {
+        intervalMs: null,
+        pull: async (_cursor, context) => {
+          const response = await context.fetch(new Request(server.url.href));
+          const text = await response.text();
+
+          return {
+            kind: 'batch',
+            batch: {
+              facts: text
+                .split('\n')
+                .filter(Boolean)
+                .map((line) => ({
+                  stream: ctx.tide,
+                  blobs: [],
+                  fact: buildTestFact(`event:almanac:${line}`),
+                })),
+            },
+            cursor: 'page-2',
+            isDone: true,
+          };
+        },
+      },
+    },
+  });
+
+  const run = ingest.runPull('almanac', 'recovery', null, new AbortController().signal);
+
+  await expect(run).rejects.toThrow('unexpected end of file');
+
+  const facts = await ctx.readFacts(log, ctx.tide);
+  const cursors = await ctx.readFacts(log, cursorStream);
+
+  expect([facts, cursors]).toStrictEqual([[], []]);
+});
+
 test('it gives a pull the time of a clock whose now reads its own state', async () => {
   const tideClock = {
     ...createFakeClock({ startMs: 0 }),

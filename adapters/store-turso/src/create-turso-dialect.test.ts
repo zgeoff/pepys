@@ -118,7 +118,7 @@ test('it refuses a write on a read-only connection', async () => {
 
   ctx.stack.defer(() => reader.destroy());
 
-  expect(
+  await expect(
     reader.insertInto('item').values({ id: 1, kind: 'pr', number: 1 }).execute(),
   ).rejects.toThrow();
 });
@@ -150,21 +150,16 @@ test('it rolls back the writes of a failed transaction', async () => {
 
   ctx.stack.defer(() => db.destroy());
 
-  const failure = await db
-    .transaction()
-    .execute(async (transaction) => {
+  await expect(
+    db.transaction().execute(async (transaction) => {
       await transaction.insertInto('item').values({ id: 1, kind: 'pr', number: 1 }).execute();
 
       throw new Error('abandon the transaction');
-    })
-    .then(
-      () => null,
-      (error: unknown) => error,
-    );
+    }),
+  ).rejects.toStrictEqual(new Error('abandon the transaction'));
 
   const rows = await db.selectFrom('item').select('id').execute();
 
-  expect(failure).toStrictEqual(new Error('abandon the transaction'));
   expect(rows).toStrictEqual([]);
 });
 

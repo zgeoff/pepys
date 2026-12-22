@@ -244,7 +244,7 @@ test('it serves /rpc under a Host header the OAuth routes refuse', async () => {
     body: JSON.stringify({ json: { id: 'harbour:vessel:404' } }),
   });
 
-  expect(answered.json()).resolves.toMatchObject({ json: { code: 'NOT_FOUND' } });
+  await expect(answered.json()).resolves.toMatchObject({ json: { code: 'NOT_FOUND' } });
 });
 
 test('it refuses /mcp under a Host header it does not serve and writes it as bad_host', async () => {
@@ -327,7 +327,7 @@ test.each([
   ['0.0.0.0', null],
   ['0.0.0.0', 'http://localhost:8414'],
   ['192.168.1.10', null],
-])('it refuses to listen on %p with the public URL %p', (host, publicURL) => {
+])('it refuses to listen on %p with the public URL %p', async (host, publicURL) => {
   const temporaryDirectory = setupTempDir('pepys-mcp-http-');
 
   const started = startHarbourMCPServer({
@@ -336,7 +336,7 @@ test.each([
     dbPath: join(temporaryDirectory.path, 'mcp-auth.db'),
   });
 
-  expect(started).rejects.toThrow(/needs an https public URL/u);
+  await expect(started).rejects.toThrow(/needs an https public URL/u);
 });
 
 test('it listens beyond loopback behind an https public URL', async () => {
@@ -547,5 +547,5 @@ test.each([
     serviceTokensFile,
   });
 
-  expect(started).rejects.toThrow(/service.token file/u);
+  await expect(started).rejects.toThrow(/service.token file/u);
 });

@@ -9,14 +9,14 @@ type OpenPage = Extract<FeedPage, { kind: 'open' }>;
 export function buildCatchUpResponse(page: OpenPage): Response {
   const end = page.entries.at(-1)?.batch ?? page.from;
 
-  const headers = new Headers({
+  const headers: Record<string, string> = {
     'content-type': 'application/json',
     'stream-next-offset': formatOffset(end),
     'cache-control': 'no-store',
-  });
+  };
 
   if (end >= page.tail) {
-    headers.set('stream-up-to-date', 'true');
+    headers['stream-up-to-date'] = 'true';
   }
 
   return new Response(formatFeedBody(page.entries), { status: 200, headers });

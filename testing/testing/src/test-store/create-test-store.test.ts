@@ -208,7 +208,7 @@ test('it refuses a batch with a fact ID that the envelope parser refuses, and st
     },
   ]);
 
-  expect(applied).rejects.toMatchObject({
+  await expect(applied).rejects.toMatchObject({
     failure: { kind: 'refused-facts', reason: expect.stringContaining('not a fact ID') },
   });
 
@@ -248,7 +248,7 @@ test('it refuses a link of a kind that the link type does not allow, as the host
     },
   ]);
 
-  expect(applied).rejects.toMatchObject({
+  await expect(applied).rejects.toMatchObject({
     failure: {
       kind: 'bad-link',
       problem: {
@@ -456,7 +456,7 @@ test.each([
     },
   ]);
 
-  expect(applied).rejects.toMatchObject({
+  await expect(applied).rejects.toMatchObject({
     failure: { kind: 'bad-row', table: 'notebook_note', reason: row.reason },
   });
 
@@ -578,10 +578,10 @@ test('it keeps nothing that a query handler changes', async () => {
   ]);
 });
 
-test('it refuses a deployment that the kit check refuses', () => {
+test('it refuses a deployment that the kit check refuses', async () => {
   const twice = definePlugin({ name: 'ledger', consumers: [ledgerAccountConsumer] });
 
-  expect(createTestStore({ plugins: [ledgerPlugin, twice] })).rejects.toThrow(
+  await expect(createTestStore({ plugins: [ledgerPlugin, twice] })).rejects.toThrow(
     /the deployment is invalid/u,
   );
 });

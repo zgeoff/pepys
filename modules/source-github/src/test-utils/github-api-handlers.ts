@@ -76,14 +76,14 @@ export const githubAPIHandlers = [
 
     const page = newestFirst.slice(start, start + deliveryPageSize);
     const nextStart = start + deliveryPageSize;
-
-    const headers = new Headers({ 'content-type': 'application/json' });
+    const headers: Record<string, string> = { 'content-type': 'application/json' };
 
     if (nextStart < newestFirst.length) {
       const next = new URL(url);
 
       next.searchParams.set('cursor', `${nextStart}`);
-      headers.set('link', `<${next.href}>; rel="next"`);
+
+      headers['link'] = `<${next.href}>; rel="next"`;
     }
 
     const items = page.map((delivery) => formatDeliveryJSON(delivery, {}));

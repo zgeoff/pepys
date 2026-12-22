@@ -94,7 +94,7 @@ test('it keeps the enrolled passkeys when it enrolls without reset', async () =>
   await ctx.seed.passkey();
   await ctx.runPasskeys({ kind: 'enroll', reset: false });
 
-  expect(ctx.auth.passkeys.list()).resolves.toHaveLength(1);
+  await expect(ctx.auth.passkeys.list()).resolves.toHaveLength(1);
 });
 
 test('it removes every passkey on reset', async () => {

@@ -159,7 +159,7 @@ test('it refreshes a migrated grant with its refresh token', async () => {
 
   const tokens = await readJSONRecord(refreshed);
 
-  expect(auth.verify(String(tokens['access_token']))).resolves.toMatchObject({
+  await expect(auth.verify(String(tokens['access_token']))).resolves.toMatchObject({
     grantID: grant.grantID,
   });
 });
@@ -179,7 +179,7 @@ test('it lists each live legacy grant once, with its last use, and not the revok
 
   const auth = await ctx.openAuth(now);
 
-  expect(auth.grants.list()).resolves.toIncludeSameMembers(
+  await expect(auth.grants.list()).resolves.toIncludeSameMembers(
     legacy.grants.map((grant) => ({
       grantID: grant.grantID,
       clientID: grant.clientID,
