@@ -157,7 +157,7 @@ test("it serves the GitHub plug-in's delivery query for the stored pull request"
   });
 });
 
-test('it serves the model request of an OTLP export with a proven sender through the telemetry query', async () => {
+test('it serves the model requests of an OTLP export with a proven sender through the telemetry query', async () => {
   const ctx = setupTest();
 
   const answer = await ctx.api.telemetry_session_model_requests({
@@ -178,6 +178,32 @@ test('it serves the model request of an OTLP export with a proven sender through
         output_tokens: 210,
         cost_usd: 0.4,
         at: '2026-11-11T02:20:00.000Z',
+      },
+      {
+        id: toTagged<EntityID>(
+          'telemetry:model_request:claude_code.api_request:s-c-harbour:5:2026-11-11T02:21:00.000Z',
+        ),
+        product: 'claude_code',
+        model: 'model-small',
+        input_tokens: 34,
+        cache_read_tokens: 0,
+        cache_creation_tokens: 0,
+        output_tokens: 9,
+        cost_usd: null,
+        at: '2026-11-11T02:21:00.000Z',
+      },
+      {
+        id: toTagged<EntityID>(
+          'telemetry:model_request:claude_code.api_request:s-c-harbour:5:2026-11-11T02:22:00.000Z',
+        ),
+        product: 'claude_code',
+        model: 'model-small',
+        input_tokens: 56,
+        cache_read_tokens: 0,
+        cache_creation_tokens: 0,
+        output_tokens: 9,
+        cost_usd: null,
+        at: '2026-11-11T02:22:00.000Z',
       },
     ],
   });
@@ -204,8 +230,8 @@ test('it refuses with 401 an OTLP export with the bearer secret and no proven se
 
   expect(response.status).toBe(401);
 
-  // the preload stored one record, from the export with a proven sender
+  // the preload stored three records, from the export with a proven sender
   const tail = await ctx.readTelemetryTail();
 
-  expect(tail.tail.seqNum).toBe(1);
+  expect(tail.tail.seqNum).toBe(3);
 });

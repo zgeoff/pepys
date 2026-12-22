@@ -9,10 +9,10 @@
         "consumers": [
           {
             "name": "github_pull_request",
-            "module": "2ee503c062ab5c7760877ca85c4a1e270b935840ed4cfb3b2b67cf6d5e3e9b31",
-            "path": "github_pull_request/2ee503c062ab5c7760877ca85c4a1e270b935840ed4cfb3b2b67cf6d5e3e9b31.wasm",
+            "module": "86f69eeaf93404c53803972c2d3891eccf8f64c0f77fcfa2f1bdba6273f619e6",
+            "path": "github_pull_request/86f69eeaf93404c53803972c2d3891eccf8f64c0f77fcfa2f1bdba6273f619e6.wasm",
             "pins": {},
-            "version": "2a9ffd4f0f1853c6c3889e2d9581dafc8150d2f44538ee5bef4ca51c6a347cce",
+            "version": "3b51819cc99eb941b2d2f86c9937e0eae03dbf1f6acc4bbfb539c7d9035a4b54",
             "manifest": {
               "name": "github_pull_request",
               "input": {
@@ -340,10 +340,10 @@
           },
           {
             "name": "github_workflow_status",
-            "module": "e188c083183cc8d60ef99957249507d77699a658905865941591a8a3c8112a43",
-            "path": "github_workflow_status/e188c083183cc8d60ef99957249507d77699a658905865941591a8a3c8112a43.wasm",
+            "module": "058bfaaf11a81928ce9e78844138fd9fed72cb4072e6b91e0850bce65f20ebe9",
+            "path": "github_workflow_status/058bfaaf11a81928ce9e78844138fd9fed72cb4072e6b91e0850bce65f20ebe9.wasm",
             "pins": {},
-            "version": "1755615eb448ca0221f6dedf4e0917ed6d5d7e2ab8f2697dde021da69b67ee71",
+            "version": "6823440dbb183b19367b86463ea470c37c8d0ac6b0d44be95f4ced3d9adb9673",
             "manifest": {
               "name": "github_workflow_status",
               "input": {
