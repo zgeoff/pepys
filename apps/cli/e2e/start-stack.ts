@@ -375,7 +375,7 @@ async function waitUntilCaughtUp(options: CaughtUpOptions): Promise<void> {
   options.stop.throwIfAborted();
 
   if (caughtUp.status === 'rejected' && !hasHostError(options.hostErrors.text)) {
-    throw caughtUp.reason;
+    throw caughtUp.reason instanceof Error ? caughtUp.reason : new Error(String(caughtUp.reason));
   }
 }
 
