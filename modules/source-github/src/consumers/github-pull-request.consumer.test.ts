@@ -523,10 +523,11 @@ test('it upserts one bump row per release URL in the body of a bot pull request'
 });
 
 test.each([
-  { urlTag: 'kit/v1.2.0', tag: 'kit/v1.2.0' },
-  { urlTag: '@acme/kit@1.2.0', tag: '@acme/kit@1.2.0' },
-  { urlTag: '%40acme%2Fkit%401.2.0', tag: '@acme/kit@1.2.0' },
-])('it upserts a bump row for the release tag $urlTag', (row) => {
+  { host: 'github.com', urlTag: 'kit/v1.2.0', tag: 'kit/v1.2.0' },
+  { host: 'github.com', urlTag: '@acme/kit@1.2.0', tag: '@acme/kit@1.2.0' },
+  { host: 'github.com', urlTag: '%40acme%2Fkit%401.2.0', tag: '@acme/kit@1.2.0' },
+  { host: 'redirect.github.com', urlTag: 'v1.2.0', tag: 'v1.2.0' },
+])('it upserts a bump row for the release tag $urlTag on $host', (row) => {
   setupTest();
 
   const pullRequest = {
@@ -537,7 +538,7 @@ test.each([
     html_url: 'https://github.example/acme/harbour/pull/16',
     user: { id: 9001, type: 'Bot' },
     base: { repo: { id: 902 } },
-    body: `- [Release notes](https://github.com/acme/kit/releases/tag/${row.urlTag})`,
+    body: `- [Release notes](https://${row.host}/acme/kit/releases/tag/${row.urlTag})`,
     created_at: '2026-10-02T09:00:00Z',
     updated_at: '2026-10-02T09:00:00Z',
   };

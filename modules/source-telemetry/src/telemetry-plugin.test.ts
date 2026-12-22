@@ -3,6 +3,7 @@ import { checkDeployment } from '@pepys/kit';
 import { createTestStore } from '@pepys/testing';
 import invariant from 'tiny-invariant';
 import type { ProductName as ConsumerProductName } from './consumers/products/types.ts';
+import { toTelemetryModelRequestID } from './generated/telemetry-model-request-boundary.ts';
 import { readOtlpFacts } from './otlp/read-otlp-facts.ts';
 import type { LogsExport } from './otlp/types.ts';
 import { products } from './products/products.ts';
@@ -189,6 +190,80 @@ test('it keeps one row per model request and per turn cost, with the session and
       },
     ],
   });
+});
+
+test('it counts both requests that share a number in a resumed session', async () => {
+  const ctx = setupTest();
+
+  const facts = ctx.readFacts([
+    buildLogsExport('claude_code', {}, [
+      {
+        'event.name': 'api_request',
+        'session.id': 'c-1',
+        'event.sequence': 5,
+        'event.timestamp': '2026-11-11T02:20:00.000Z',
+        model: 'model-large',
+        cost_usd: 0.4,
+        input_tokens: 12,
+        cache_read_tokens: 0,
+        cache_creation_tokens: 0,
+        output_tokens: 210,
+      },
+      {
+        'event.name': 'api_request',
+        'session.id': 'c-1',
+        'event.sequence': 5,
+        'event.timestamp': '2026-11-11T04:45:00.000Z',
+        model: 'model-large',
+        cost_usd: 0.4,
+        input_tokens: 34,
+        cache_read_tokens: 0,
+        cache_creation_tokens: 0,
+        output_tokens: 210,
+      },
+    ]),
+  ]);
+
+  await using store = await ctx.createStore();
+
+  await store.apply(telemetrySource, facts, { sender: ctx.sender });
+
+  const rows = await store.readRows('telemetry_model_request');
+
+  expect(rows.map((row) => row['input_tokens'])).toIncludeSameMembers([12, 34]);
+});
+
+test('it keeps one row for a request stored under a key with no time and then sent again', async () => {
+  const ctx = setupTest();
+
+  const facts = ctx.readFacts([
+    buildLogsExport('claude_code', {}, [
+      {
+        'event.name': 'api_request',
+        'session.id': 'c-1',
+        'event.sequence': 5,
+        'event.timestamp': '2026-11-11T02:20:00.000Z',
+        model: 'model-large',
+        cost_usd: 0.4,
+        input_tokens: 12,
+        cache_read_tokens: 0,
+        cache_creation_tokens: 0,
+        output_tokens: 210,
+      },
+    ]),
+  ]);
+
+  const stored = facts.map((fact) => ({ ...fact, event: 'claude_code.api_request:s-c-1:5' }));
+
+  await using store = await ctx.createStore();
+
+  await store.apply(telemetrySource, [...stored, ...facts], { sender: ctx.sender });
+
+  const rows = await store.readRows('telemetry_model_request');
+
+  expect(rows.map((row) => row['id'])).toStrictEqual([
+    toTelemetryModelRequestID('claude_code.api_request:s-c-1:5:2026-11-11T02:20:00.000Z'),
+  ]);
 });
 
 test('it declares a plug-in that passes the deployment check', () => {

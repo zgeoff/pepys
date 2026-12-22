@@ -14,7 +14,8 @@ export interface TelemetryProduct<Name extends string = string, Event extends st
   // the attribute that holds the time the product wrote; `timeUnixNano` when it is absent
   readonly timeAttribute: string;
 
-  // the attribute that numbers the events of one agent session; null when the product writes none
+  // The attribute that numbers the events of one agent session; null when the product writes none.
+  // The numbers may start again within a session.
   readonly sequenceAttribute: string | null;
 
   // the events with a fact type of their own; `key` gives the event's own key for the fact ID
