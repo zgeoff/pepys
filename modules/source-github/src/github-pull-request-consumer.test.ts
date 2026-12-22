@@ -184,12 +184,9 @@ test('#get_entity answers NOT_FOUND for an alias of a pull request it has no fac
     },
   ]);
 
-  const error = await ctx.client.get_entity({ id: 'acme/harbour#13' }).then(
-    () => null,
-    (error_: unknown) => error_,
-  );
-
-  expect(error).toMatchObject({ code: 'NOT_FOUND' });
+  expect(ctx.client.get_entity({ id: 'acme/harbour#13' })).rejects.toMatchObject({
+    code: 'NOT_FOUND',
+  });
 });
 
 test('it gives an alias to the newest fact that names it, in either arrival order', async () => {

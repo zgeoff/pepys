@@ -347,27 +347,29 @@ function throwIfStartEnded(start: Bun.Subprocess): void {
 // consumer has caught up.
 async function waitUntilCaughtUp(options: CaughtUpOptions): Promise<void> {
   const store = createStoreReader({ storeDirectory: options.storeDirectory });
+  let failure: Error | null = null;
 
   // a stopped task never catches up, so the wait ends at the first error, which a test reports
-  const failure = await waitFor(
-    async () => {
-      if (options.stop.aborted || hasHostError(options.hostErrors.text)) {
-        return;
-      }
+  try {
+    await waitFor(
+      async () => {
+        if (options.stop.aborted || hasHostError(options.hostErrors.text)) {
+          return;
+        }
 
-      throwIfStartEnded(options.start);
+        throwIfStartEnded(options.start);
 
-      const lagging = await readLaggingConsumers(store, options.stack, e2eReadConsumers);
+        const lagging = await readLaggingConsumers(store, options.stack, e2eReadConsumers);
 
-      if (lagging.length > 0) {
-        throw new Error(`still behind: ${lagging.join(', ')}`);
-      }
-    },
-    { intervalMs: 200, timeoutMs: 60_000, label: 'pepys start to catch up' },
-  ).then(
-    () => null,
-    (error: unknown) => (error instanceof Error ? error : new Error(String(error))),
-  );
+        if (lagging.length > 0) {
+          throw new Error(`still behind: ${lagging.join(', ')}`);
+        }
+      },
+      { intervalMs: 200, timeoutMs: 60_000, label: 'pepys start to catch up' },
+    );
+  } catch (error: unknown) {
+    failure = error instanceof Error ? error : new Error(String(error));
+  }
 
   await store.close();
   await Bun.write(options.runStderrPath, options.hostErrors.text);

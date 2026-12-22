@@ -198,16 +198,13 @@ async function waitForGarageRPC(runGarage: RunGarage, stop: AbortSignal): Promis
   while (Date.now() < deadline) {
     stop.throwIfAborted();
 
-    const answered = await runGarage(['status']).then(
-      () => true,
-      () => false,
-    );
+    try {
+      await runGarage(['status']);
 
-    if (answered) {
       return;
+    } catch {
+      await Bun.sleep(250);
     }
-
-    await Bun.sleep(250);
   }
 
   throw new Error('Garage did not answer RPC before the deadline');
