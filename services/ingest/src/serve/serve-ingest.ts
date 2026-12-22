@@ -12,6 +12,7 @@ import { formatPullStart } from '../pull/cursors/format-pull-start.ts';
 import { readSavedCursors } from '../pull/cursors/read-saved-cursors.ts';
 import { createIngest } from '../receive/create-ingest.ts';
 import { readImpIdentitySenderProof } from '../sender-proof/imp-identity/read-imp-identity-sender-proof.ts';
+import type { IngestFetch } from '../types.ts';
 import { runStartWithRetry } from './run-start-with-retry.ts';
 import { startPullTimers } from './start-pull-timers.ts';
 
@@ -21,7 +22,7 @@ interface ServeIngestOptions {
 
   // the caller's entry point passes the system clock and the global `fetch`
   clock: Clock;
-  fetch: (request: Request) => Promise<Response>;
+  fetch: IngestFetch;
 
   // false leaves SIGINT and SIGTERM to the caller, who stops ingest through the returned function
   exitOnSignal?: boolean;

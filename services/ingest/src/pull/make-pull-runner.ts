@@ -4,9 +4,11 @@ import type { BatchAppender } from '../fact-log/make-batch-appender.ts';
 import type { ResyncMarks } from '../receive/resync-marks/create-resync-marks.ts';
 import { writeBatch } from '../receive/write-batch.ts';
 import type { StreamTurns } from '../receive/write-batch.ts';
+import type { IngestFetch } from '../types.ts';
 import { pickBatchPlan } from '../utils/pick-batch-plan.ts';
 import { buildCursorRecord } from './cursors/build-cursor-record.ts';
 import { cursorStream } from './cursors/cursor-stream.ts';
+import { makeStrictFetch } from './make-strict-fetch.ts';
 import { withSourceLock } from './with-source-lock.ts';
 import type { SourceLocks } from './with-source-lock.ts';
 
@@ -38,8 +40,8 @@ interface PullRunnerDependencies {
   resyncMarks: ResyncMarks;
   clock: Clock;
 
-  // the `fetch` that a pull sends every call to an outside API through
-  fetch: (request: Request) => Promise<Response>;
+  // what a pull's `fetch` sends every call to an outside API through
+  fetch: IngestFetch;
   logger: Logger;
 }
 
@@ -48,6 +50,8 @@ interface PullRunnerDependencies {
 // when its signal aborts, and its pull never starts.
 export function makePullRunner(dependencies: PullRunnerDependencies): PullRunner {
   const locks: SourceLocks = new Map();
+
+  const pullFetch = makeStrictFetch(dependencies.fetch);
 
   return async (sourceName, pathName, cursor, signal) => {
     const source = dependencies.deployment.sources.find(
@@ -61,7 +65,7 @@ export function makePullRunner(dependencies: PullRunnerDependencies): PullRunner
     }
 
     const run = await withSourceLock(locks, source.name, signal, () =>
-      runPull(dependencies, { source, path, pathName, cursor, signal }),
+      runPull(dependencies, { source, path, pathName, cursor, signal, fetch: pullFetch }),
     );
 
     return run === 'stopped'
@@ -82,6 +86,7 @@ interface PullRequest {
   pathName: PullPathName;
   cursor: string | null;
   signal: AbortSignal;
+  fetch: (request: Request) => Promise<Response>;
 }
 
 // For a resync pull, removes each mark it was given that no tie set again since. A pull's fact is
@@ -103,7 +108,7 @@ async function runPull(
     env,
     marks,
     now: () => dependencies.clock.now(),
-    fetch: dependencies.fetch,
+    fetch: request.fetch,
     log: dependencies.logger,
     signal: request.signal,
   });
