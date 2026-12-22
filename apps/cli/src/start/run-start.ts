@@ -257,7 +257,7 @@ function superviseParts(
   for (const part of parts) {
     ignoreRejection(
       watchPart(actor, part, stderr),
-      'the exit promise of a child process never rejects',
+      'it rejects only when other code reaps the child, and none does',
     );
   }
 

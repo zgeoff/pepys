@@ -37,7 +37,7 @@ export const hostProcessMachine = setup({
         args.self.send({ type: 'exited', exitCode });
       });
 
-      ignoreRejection(watching, 'the exit promise of a child process never rejects');
+      ignoreRejection(watching, 'it rejects only when other code reaps the child, and none does');
 
       return { child, starts: args.context.starts + 1 };
     }),
