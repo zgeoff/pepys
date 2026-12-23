@@ -1,21 +1,27 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { createHmac, generateKeyPairSync } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { createIngest, createMemoryFactLog, cursorStream, noSenderProof } from '@pepys/ingest';
 import { checkDeployment, createLogger, defineDeployment } from '@pepys/kit';
 import type { StreamName, StreamOffset } from '@pepys/kit';
+import { mockNetwork } from '@pepys/mock-network';
 import { applyInBothOrders, createTestStore } from '@pepys/testing';
 import { systemClock, toTagged } from '@zgeoff/std';
 import { createFakeClock } from '@zgeoff/testing/clock';
+import { createFakeGitHub } from '@zgeoff/testing/github';
 import invariant from 'tiny-invariant';
 import { githubPlugin } from './github-plugin.ts';
 import { githubSource } from './github-source.ts';
 import { buildBotPullRequestBody } from './test-utils/build-bot-pull-request-body.ts';
 import { buildPushedFact } from './test-utils/build-pushed-fact.ts';
-import { githubDeliveries } from './test-utils/github-api-handlers.ts';
 import { toAppliedFact } from './test-utils/to-applied-fact.ts';
 
 async function setupTest() {
-  const keys = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const clock = createFakeClock();
+  const github = createFakeGitHub({ clock });
+
+  mockNetwork.use(...github.handlers);
+
+  const app = github.apps.seed({ id: 4242 });
   const streams = githubSource.families.map((family) => toTagged<StreamName>(family.stream));
   const log = createMemoryFactLog({ streams: [...streams, cursorStream], clock: systemClock });
 
@@ -32,12 +38,12 @@ async function setupTest() {
     secrets: {
       PEPYS_GITHUB_WEBHOOK_SECRET: 'harbour-webhook-secret',
       PEPYS_GITHUB_APP_ID: '4242',
-      PEPYS_GITHUB_APP_PRIVATE_KEY: keys.privateKey.export({ type: 'pkcs1', format: 'pem' }),
+      PEPYS_GITHUB_APP_PRIVATE_KEY: app.privateKey,
     },
     log,
     senderProof: noSenderProof,
     appendRetry: { maxAttempts: 2, retryDelayMs: 0 },
-    clock: createFakeClock(),
+    clock,
     fetch,
     logger: createLogger({ write: (line) => lines.push(line) }),
   });
@@ -55,6 +61,7 @@ async function setupTest() {
   };
 
   return {
+    github,
     store,
     readLogged: () => lines.map((line): unknown => JSON.parse(line)),
     runRecovery: (cursor: string | null) =>
@@ -138,7 +145,8 @@ test('it refuses a webhook body over 1 MiB and stores nothing', async () => {
 test('it stores the other failed deliveries of a recovery pull and moves past one over 1 MiB', async () => {
   const ctx = await setupTest();
 
-  await githubDeliveries.create({
+  ctx.github.deliveries.seed({
+    appID: 4242,
     id: '401',
     statusCode: 413,
     event: 'pull_request',
@@ -148,7 +156,8 @@ test('it stores the other failed deliveries of a recovery pull and moves past on
     },
   });
 
-  await githubDeliveries.create({
+  ctx.github.deliveries.seed({
+    appID: 4242,
     id: '402',
     statusCode: 503,
     event: 'pull_request',

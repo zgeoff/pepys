@@ -1,31 +1,34 @@
 import { expect, test } from 'bun:test';
 import { createLogger } from '@pepys/kit';
 import { mockNetwork } from '@pepys/mock-network';
-import { HttpResponse, http } from 'msw';
-import { GITHUB_API_URL } from '../../test-utils/github-api-handlers.ts';
+import { createFakeClock } from '@zgeoff/testing/clock';
+import { createFakeGitHub } from '@zgeoff/testing/github';
+import { buildAppJWT } from './build-app-jwt.ts';
 import { readInstallationToken } from './read-installation-token.ts';
 
 test('it creates the token with a JWT signed after the installation answer', async () => {
-  const signed: string[] = [];
+  const clock = createFakeClock({ startMs: 1_800_000_000_000 });
+  const github = createFakeGitHub({ clock });
 
-  mockNetwork.use(
-    http.get(`${GITHUB_API_URL}/repos/acme/harbour/installation`, () =>
-      HttpResponse.json({ id: 31 }),
-    ),
-    http.post(`${GITHUB_API_URL}/app/installations/31/access_tokens`, (info) =>
-      info.request.headers.get('authorization') === 'Bearer jwt-2'
-        ? HttpResponse.json({ token: 'ghs_quay' }, { status: 201 })
-        : HttpResponse.json({ message: 'Bad credentials' }, { status: 401 }),
-    ),
-  );
+  mockNetwork.use(...github.handlers);
+
+  const app = github.apps.seed({ id: 4242 });
+
+  github.repos.seed({ fullName: 'acme/harbour' });
+  github.installations.seed({ appID: app.id, repos: ['acme/harbour'], tokens: ['ghs_quay'] });
+
+  // each answer takes GitHub eleven minutes, so a JWT signed before it has expired
+  github.intercept(async (_request, answer) => {
+    const answered = await answer();
+
+    clock.advance(660_000);
+
+    return answered;
+  });
 
   const token = await readInstallationToken(
     'acme/harbour',
-    () => {
-      signed.push(`jwt-${signed.length + 1}`);
-
-      return signed.at(-1) ?? '';
-    },
+    () => buildAppJWT('4242', app.privateKey, clock.now()),
     { log: createLogger({ write: () => {} }), fetch, signal: new AbortController().signal },
   );
 

@@ -26,13 +26,13 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@msw/data": "catalog:",
     "@orpc/client": "catalog:",
     "@pepys/api": "workspace:*",
     "@pepys/ingest": "workspace:*",
     "@pepys/mock-network": "workspace:*",
     "@pepys/testing": "workspace:*",
     "@zgeoff/testing": "catalog:",
+    "graphql": "catalog:",
     "msw": "catalog:",
     "tiny-invariant": "catalog:"
   }
