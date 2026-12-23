@@ -4,6 +4,7 @@
     "types": ["bun", "@zgeoff/bun-test-extended"]
   },
   // a wildcard skips a dot-named folder
-  "include": ["**/*", ".claude/hooks/*.ts"],
-  "exclude": ["**/dist", "tmp"]
+  "include": ["**/*", ".claude/hooks/**/*.ts"],
+  // git ignores each of these
+  "exclude": ["**/dist", "build", "tmp"]
 }
