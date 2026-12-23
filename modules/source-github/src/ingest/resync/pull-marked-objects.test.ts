@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, mock, onTestFinished, test } from 'bun:test';
 import { createHmac } from 'node:crypto';
 import { createIngest, createMemoryFactLog, cursorStream, noSenderProof } from '@pepys/ingest';
 import { checkDeployment, defineDeployment } from '@pepys/kit';
@@ -8,6 +8,7 @@ import { createTestStore } from '@pepys/testing';
 import { systemClock, toTagged } from '@zgeoff/std';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import { createFakeGitHub } from '@zgeoff/testing/github';
+import { HttpResponse, http } from 'msw';
 import invariant from 'tiny-invariant';
 import { githubPlugin } from '../../github-plugin.ts';
 import { githubSource } from '../../github-source.ts';
@@ -225,18 +226,22 @@ test('it keeps the published row when a stranger replays the draft and the API a
     JSON.stringify({ action: 'created', release: draft, repository }),
   );
 
-  await ctx.ingest.runPull('github', 'resync', null, new AbortController().signal);
+  const run = await ctx.ingest.runPull('github', 'resync', null, new AbortController().signal);
+
   await ctx.applyStored('facts.github.release');
 
   const rows = await ctx.store.readRows('github_release');
 
-  expect(rows).toStrictEqual([
-    expect.objectContaining({
-      id: 'github:release:6',
-      is_draft: false,
-      published_at: '2026-10-04T09:00:00Z',
-    }),
-  ]);
+  expect({ run, rows }).toStrictEqual({
+    run: { kind: 'stored', stored: 1, cursor: 'resynced', isDone: true },
+    rows: [
+      expect.objectContaining({
+        id: 'github:release:6',
+        is_draft: false,
+        published_at: '2026-10-04T09:00:00Z',
+      }),
+    ],
+  });
 });
 
 test('it writes nothing and drops the mark of a release that the API answers 404 for', async () => {
@@ -291,6 +296,10 @@ test('it writes nothing and drops the mark of a release that the API answers 404
     types: ['github.release.published', 'github.release.edited'],
     marks: [],
   });
+
+  expect(ctx.github.requests.map((request) => request.path)).toContain(
+    '/repos/acme/harbour/releases/7',
+  );
 });
 
 test('it sets the pull request row to the API state after two bodies with one time', async () => {
@@ -452,7 +461,7 @@ test('it calls no API and stores nothing when no entity is marked', async () => 
 test('it keeps every mark when the API is unavailable', async () => {
   const ctx = await setupTest();
 
-  const release = {
+  const first = {
     id: 8,
     tag_name: 'v2.3.0',
     target_commitish: 'beef005',
@@ -463,16 +472,50 @@ test('it keeps every mark when the API is unavailable', async () => {
     updated_at: '2026-10-06T09:00:00Z',
   };
 
+  const second = {
+    id: 9,
+    tag_name: 'v2.4.0',
+    target_commitish: 'beef006',
+    url: 'https://api.github.com/repos/acme/harbour/releases/9',
+    html_url: 'https://github.example/acme/harbour/releases/tag/v2.4.0',
+    draft: false,
+    created_at: '2026-10-06T10:00:00Z',
+    updated_at: '2026-10-06T10:00:00Z',
+  };
+
   const repository = { id: 902, full_name: 'acme/harbour' };
+  const requested = mock<(method: string) => void>();
 
-  ctx.github.intercept(() => Response.json({ message: 'Service Unavailable' }, { status: 503 }));
+  mockNetwork.use(
+    http.get('https://api.github.com/repos/acme/harbour/installation', (info) => {
+      requested(info.request.method);
 
-  await ctx.send('release', 'd-1', JSON.stringify({ action: 'published', release, repository }));
+      return HttpResponse.json({ message: 'Service Unavailable' }, { status: 503 });
+    }),
+  );
+
+  await ctx.send(
+    'release',
+    'd-1',
+    JSON.stringify({ action: 'published', release: first, repository }),
+  );
 
   await ctx.send(
     'release',
     'd-2',
-    JSON.stringify({ action: 'edited', release: { ...release, name: 'Renamed' }, repository }),
+    JSON.stringify({ action: 'edited', release: { ...first, name: 'Renamed' }, repository }),
+  );
+
+  await ctx.send(
+    'release',
+    'd-3',
+    JSON.stringify({ action: 'published', release: second, repository }),
+  );
+
+  await ctx.send(
+    'release',
+    'd-4',
+    JSON.stringify({ action: 'edited', release: { ...second, name: 'Renamed' }, repository }),
   );
 
   const run = await ctx.ingest.runPull('github', 'resync', null, new AbortController().signal);
@@ -487,8 +530,15 @@ test('it keeps every mark when the API is unavailable', async () => {
         locator: '/repos/acme/harbour/releases/8',
         lastBodyDigest: expect.stringMatching(/^[0-9a-f]{64}$/u),
       },
+      {
+        entity: 'github:release:9',
+        locator: '/repos/acme/harbour/releases/9',
+        lastBodyDigest: expect.stringMatching(/^[0-9a-f]{64}$/u),
+      },
     ],
   });
+
+  expect(requested).toHaveBeenCalledExactlyOnceWith('GET');
 });
 
 test('it signs the App JWT with issue and expiry times from the ingest clock', async () => {
@@ -523,9 +573,11 @@ test('it signs the App JWT with issue and expiry times from the ingest clock', a
 
   await ctx.ingest.runPull('github', 'resync', null, new AbortController().signal);
 
-  const [, claims] = (ctx.github.requests[0]?.headers['authorization'] ?? '')
-    .replace(/^Bearer /u, '')
-    .split('.');
+  const signed = ctx.github.requests.find(
+    (request) => request.path === '/repos/acme/harbour/installation',
+  );
+
+  const [, claims] = (signed?.headers['authorization'] ?? '').replace(/^Bearer /u, '').split('.');
 
   expect(JSON.parse(Buffer.from(claims ?? '', 'base64url').toString('utf8'))).toStrictEqual({
     iat: 1_799_999_940,

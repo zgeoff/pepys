@@ -4,7 +4,7 @@ import { createLogger } from '@pepys/kit';
 import { mockNetwork } from '@pepys/mock-network';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import { createFakeGitHub } from '@zgeoff/testing/github';
-import { delay } from 'msw';
+import { HttpResponse, delay, http } from 'msw';
 import { pullFailedDeliveries } from './pull-failed-deliveries.ts';
 
 function setupTest() {
@@ -64,13 +64,15 @@ test('it ends a call GitHub has not answered when ingest stops, and logs no fail
   const ctx = setupTest();
   const reached = Promise.withResolvers<void>();
 
-  ctx.github.intercept(async (_request, answer) => {
-    reached.resolve();
+  mockNetwork.use(
+    http.get('https://api.github.com/app/hook/deliveries', async () => {
+      reached.resolve();
 
-    await delay('infinite');
+      await delay('infinite');
 
-    return answer();
-  });
+      return HttpResponse.json([]);
+    }),
+  );
 
   const pulling = ctx.pull(null);
 
@@ -187,6 +189,10 @@ test('it leaves out the deliveries at or before the cursor', async () => {
     cursor: '301',
     isDone: true,
   });
+
+  expect(ctx.github.requests.map((request) => request.path)).toStrictEqual([
+    '/app/hook/deliveries?per_page=100',
+  ]);
 });
 
 test('it recovers a failed delivery whose ID is above 2^53 and keeps the highest ID exact', async () => {
@@ -281,24 +287,42 @@ test('it rejects the pull when the App private key cannot sign', async () => {
 test('it reads a page that GitHub serves after the JWT of the first page expired', async () => {
   const ctx = setupTest();
 
-  ctx.github.deliveries.seed({ appID: 4242, id: '400', event: 'push' });
+  ctx.github.deliveries.seed({
+    appID: 4242,
+    id: '400',
+    statusCode: 503,
+    event: 'pull_request',
+    payload: { action: 'opened', pull_request: { id: 84, updated_at: '2026-10-02T10:30:00Z' } },
+  });
+
   ctx.github.deliveries.seed({ appID: 4242, id: '401', event: 'push' });
   ctx.github.deliveries.seed({ appID: 4242, id: '402', event: 'push' });
 
-  // each page takes GitHub eleven minutes
+  // each answer takes GitHub eleven minutes
   ctx.github.intercept(async (_request, answer) => {
-    const page = await answer();
+    const answered = await answer();
 
     ctx.clock.advance(660_000);
 
-    return page;
+    return answered;
   });
 
   const pulled: unknown = await ctx.pull(null);
 
   expect(pulled).toStrictEqual({
     kind: 'batch',
-    batch: { facts: [] },
+    batch: {
+      facts: [
+        {
+          stream: 'facts.github.pull_request',
+          fact: expect.objectContaining({
+            type: 'github.pull_request.opened',
+            entity: 'github:pull_request:84',
+          }),
+          blobs: [],
+        },
+      ],
+    },
     cursor: '402',
     isDone: true,
   });
@@ -309,9 +333,11 @@ test('it signs the App JWT with issue and expiry times from the context clock', 
 
   await ctx.pull(null);
 
-  const [, claims] = (ctx.github.requests[0]?.headers['authorization'] ?? '')
-    .replace(/^Bearer /u, '')
-    .split('.');
+  const signed = ctx.github.requests.find(
+    (request) => request.path === '/app/hook/deliveries?per_page=100',
+  );
+
+  const [, claims] = (signed?.headers['authorization'] ?? '').replace(/^Bearer /u, '').split('.');
 
   expect(JSON.parse(Buffer.from(claims ?? '', 'base64url').toString('utf8'))).toStrictEqual({
     iat: 1_799_999_940,

@@ -6,7 +6,7 @@ import { createFakeGitHub } from '@zgeoff/testing/github';
 import { buildAppJWT } from './build-app-jwt.ts';
 import { readInstallationToken } from './read-installation-token.ts';
 
-test('it creates the token with a JWT signed after the installation answer', async () => {
+function setupTest() {
   const clock = createFakeClock({ startMs: 1_800_000_000_000 });
   const github = createFakeGitHub({ clock });
 
@@ -14,23 +14,34 @@ test('it creates the token with a JWT signed after the installation answer', asy
 
   const app = github.apps.seed({ id: 4242 });
 
-  github.repos.seed({ fullName: 'acme/harbour' });
-  github.installations.seed({ appID: app.id, repos: ['acme/harbour'], tokens: ['ghs_quay'] });
+  return {
+    clock,
+    github,
+    readToken: (repository: string) =>
+      readInstallationToken(repository, () => buildAppJWT('4242', app.privateKey, clock.now()), {
+        log: createLogger({ write: () => {} }),
+        fetch,
+        signal: new AbortController().signal,
+      }),
+  };
+}
+
+test('it creates the token with a JWT signed after the installation answer', async () => {
+  const ctx = setupTest();
+
+  ctx.github.repos.seed({ fullName: 'acme/harbour' });
+  ctx.github.installations.seed({ appID: 4242, repos: ['acme/harbour'], tokens: ['ghs_quay'] });
 
   // each answer takes GitHub eleven minutes, so a JWT signed before it has expired
-  github.intercept(async (_request, answer) => {
+  ctx.github.intercept(async (_request, answer) => {
     const answered = await answer();
 
-    clock.advance(660_000);
+    ctx.clock.advance(660_000);
 
     return answered;
   });
 
-  const token = await readInstallationToken(
-    'acme/harbour',
-    () => buildAppJWT('4242', app.privateKey, clock.now()),
-    { log: createLogger({ write: () => {} }), fetch, signal: new AbortController().signal },
-  );
+  const token = await ctx.readToken('acme/harbour');
 
   expect(token).toStrictEqual({ kind: 'token', token: 'ghs_quay' });
 });
