@@ -47,7 +47,7 @@
       "@zgeoff/format-codemod": "0.4.2",
       "@zgeoff/mcp-auth": "0.5.7",
       "@zgeoff/oxlint-config": "0.16.17",
-      "@zgeoff/rig": "0.3.21",
+      "@zgeoff/rig": "0.3.27",
       "@zgeoff/std": "0.8.4",
       "@zgeoff/testing": "0.5.9",
       "elysia": "2.0.0-rc.7",
