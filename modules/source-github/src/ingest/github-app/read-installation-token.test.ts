@@ -12,13 +12,11 @@ function setupTest() {
 
   mockNetwork.use(...github.handlers);
 
-  const app = github.apps.seed({ id: 4242 });
-
   return {
     clock,
     github,
-    readToken: (repository: string) =>
-      readInstallationToken(repository, () => buildAppJWT('4242', app.privateKey, clock.now()), {
+    readToken: (repository: string, privateKey: string) =>
+      readInstallationToken(repository, () => buildAppJWT('4242', privateKey, clock.now()), {
         log: createLogger({ write: () => {} }),
         fetch,
         signal: new AbortController().signal,
@@ -28,6 +26,7 @@ function setupTest() {
 
 test('it creates the token with a JWT signed after the installation answer', async () => {
   const ctx = setupTest();
+  const app = ctx.github.apps.seed({ id: 4242 });
 
   ctx.github.repos.seed({ fullName: 'acme/harbour' });
   ctx.github.installations.seed({ appID: 4242, repos: ['acme/harbour'], tokens: ['ghs_quay'] });
@@ -41,7 +40,7 @@ test('it creates the token with a JWT signed after the installation answer', asy
     return answered;
   });
 
-  const token = await ctx.readToken('acme/harbour');
+  const token = await ctx.readToken('acme/harbour', app.privateKey);
 
   expect(token).toStrictEqual({ kind: 'token', token: 'ghs_quay' });
 });

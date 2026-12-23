@@ -159,10 +159,11 @@ test('it sets the release row to the API state after a draft, a publish and the 
 
   const rows = await ctx.store.readRows('github_release');
 
-  expect({ run, rows }).toStrictEqual({
-    run: { kind: 'stored', stored: 1, cursor: 'resynced', isDone: true },
-    rows: [expect.objectContaining({ id: 'github:release:5', is_draft: true, published_at: null })],
-  });
+  expect(run).toStrictEqual({ kind: 'stored', stored: 1, cursor: 'resynced', isDone: true });
+
+  expect(rows).toStrictEqual([
+    expect.objectContaining({ id: 'github:release:5', is_draft: true, published_at: null }),
+  ]);
 });
 
 test('it keeps the published row when a stranger replays the draft and the API answers published', async () => {
@@ -232,16 +233,15 @@ test('it keeps the published row when a stranger replays the draft and the API a
 
   const rows = await ctx.store.readRows('github_release');
 
-  expect({ run, rows }).toStrictEqual({
-    run: { kind: 'stored', stored: 1, cursor: 'resynced', isDone: true },
-    rows: [
-      expect.objectContaining({
-        id: 'github:release:6',
-        is_draft: false,
-        published_at: '2026-10-04T09:00:00Z',
-      }),
-    ],
-  });
+  expect(run).toStrictEqual({ kind: 'stored', stored: 1, cursor: 'resynced', isDone: true });
+
+  expect(rows).toStrictEqual([
+    expect.objectContaining({
+      id: 'github:release:6',
+      is_draft: false,
+      published_at: '2026-10-04T09:00:00Z',
+    }),
+  ]);
 });
 
 test('it writes nothing and drops the mark of a release that the API answers 404 for', async () => {
