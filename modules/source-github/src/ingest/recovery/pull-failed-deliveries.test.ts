@@ -1,14 +1,19 @@
 import { expect, test } from 'bun:test';
-import { createHash, generateKeyPairSync } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { createLogger } from '@pepys/kit';
 import { mockNetwork } from '@pepys/mock-network';
+import { createFakeClock } from '@zgeoff/testing/clock';
+import { createFakeGitHub } from '@zgeoff/testing/github';
 import { HttpResponse, delay, http } from 'msw';
-import { z } from 'zod';
-import { GITHUB_API_URL, githubDeliveries } from '../../test-utils/github-api-handlers.ts';
 import { pullFailedDeliveries } from './pull-failed-deliveries.ts';
 
 function setupTest() {
-  const keys = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const clock = createFakeClock({ startMs: 1_800_000_000_000 });
+  const github = createFakeGitHub({ clock, maxPageSize: 2 });
+
+  mockNetwork.use(...github.handlers);
+
+  const app = github.apps.seed({ id: 4242 });
   const lines: string[] = [];
 
   const stopping = new AbortController();
@@ -16,9 +21,9 @@ function setupTest() {
   const context = {
     env: {
       PEPYS_GITHUB_APP_ID: '4242',
-      PEPYS_GITHUB_APP_PRIVATE_KEY: keys.privateKey.export({ type: 'pkcs1', format: 'pem' }),
+      PEPYS_GITHUB_APP_PRIVATE_KEY: app.privateKey,
     },
-    now: () => 1_800_000_000_000,
+    now: clock.now,
     fetch,
     marks: [],
     log: createLogger({ write: (line) => lines.push(line) }),
@@ -26,6 +31,8 @@ function setupTest() {
   };
 
   return {
+    clock,
+    github,
     pull: (cursor: string | null) => pullFailedDeliveries(cursor, context),
     stop: () => {
       stopping.abort();
@@ -37,7 +44,7 @@ function setupTest() {
 test('it answers unavailable when GitHub cannot be reached, and logs the failed call', async () => {
   const ctx = setupTest();
 
-  mockNetwork.use(http.get(`${GITHUB_API_URL}/app/hook/deliveries`, () => HttpResponse.error()));
+  ctx.github.intercept(() => Response.error());
 
   const pulled: unknown = await ctx.pull(null);
 
@@ -46,7 +53,8 @@ test('it answers unavailable when GitHub cannot be reached, and logs the failed 
   expect(ctx.readLogged()).toStrictEqual([
     {
       level: 'error',
-      message: `a GitHub API call to ${GITHUB_API_URL}/app/hook/deliveries?per_page=100 failed`,
+      message:
+        'a GitHub API call to https://api.github.com/app/hook/deliveries?per_page=100 failed',
       detail: expect.any(Object),
     },
   ]);
@@ -57,7 +65,7 @@ test('it ends a call GitHub has not answered when ingest stops, and logs no fail
   const reached = Promise.withResolvers<void>();
 
   mockNetwork.use(
-    http.get(`${GITHUB_API_URL}/app/hook/deliveries`, async () => {
+    http.get('https://api.github.com/app/hook/deliveries', async () => {
       reached.resolve();
 
       await delay('infinite');
@@ -90,9 +98,16 @@ test('it pulls each failed delivery as a fact with the ID its webhook gives', as
     .update('{"action":"opened","pull_request":{"id":77,"updated_at":"2026-10-02T10:30:00Z"}}')
     .digest('hex');
 
-  await githubDeliveries.create({ id: '101', statusCode: 503, event: 'pull_request', payload });
+  ctx.github.deliveries.seed({
+    appID: 4242,
+    id: '101',
+    statusCode: 503,
+    event: 'pull_request',
+    payload,
+  });
 
-  await githubDeliveries.create({
+  ctx.github.deliveries.seed({
+    appID: 4242,
     id: '102',
     statusCode: 200,
     event: 'pull_request',
@@ -123,7 +138,8 @@ test('it pulls each failed delivery as a fact with the ID its webhook gives', as
 test('it reads every page and skips an event that has no rule', async () => {
   const ctx = setupTest();
 
-  await githubDeliveries.create({
+  ctx.github.deliveries.seed({
+    appID: 4242,
     id: '201',
     statusCode: 0,
     event: 'release',
@@ -133,8 +149,8 @@ test('it reads every page and skips an event that has no rule', async () => {
     },
   });
 
-  await githubDeliveries.create({ id: '202', statusCode: 200, event: 'push' });
-  await githubDeliveries.create({ id: '203', statusCode: 502, event: 'star' });
+  ctx.github.deliveries.seed({ appID: 4242, id: '202', statusCode: 200, event: 'push' });
+  ctx.github.deliveries.seed({ appID: 4242, id: '203', statusCode: 502, event: 'star' });
 
   const pulled: unknown = await ctx.pull(null);
 
@@ -157,7 +173,8 @@ test('it reads every page and skips an event that has no rule', async () => {
 test('it leaves out the deliveries at or before the cursor', async () => {
   const ctx = setupTest();
 
-  await githubDeliveries.create({
+  ctx.github.deliveries.seed({
+    appID: 4242,
     id: '301',
     statusCode: 503,
     event: 'pull_request',
@@ -172,19 +189,29 @@ test('it leaves out the deliveries at or before the cursor', async () => {
     cursor: '301',
     isDone: true,
   });
+
+  expect(ctx.github.requests.map((request) => request.path)).toStrictEqual([
+    '/app/hook/deliveries?per_page=100',
+  ]);
 });
 
 test('it recovers a failed delivery whose ID is above 2^53 and keeps the highest ID exact', async () => {
   const ctx = setupTest();
 
-  await githubDeliveries.create({
+  ctx.github.deliveries.seed({
+    appID: 4242,
     id: '6815230947712500481',
     statusCode: 504,
     event: 'pull_request',
     payload: { action: 'opened', pull_request: { id: 81, updated_at: '2026-10-03T08:00:00Z' } },
   });
 
-  await githubDeliveries.create({ id: '6815230947712500483', statusCode: 200, event: 'push' });
+  ctx.github.deliveries.seed({
+    appID: 4242,
+    id: '6815230947712500483',
+    statusCode: 200,
+    event: 'push',
+  });
 
   const pulled: unknown = await ctx.pull(null);
 
@@ -207,14 +234,16 @@ test('it recovers a failed delivery whose ID is above 2^53 and keeps the highest
 test('it leaves out a delivery at or before a cursor above 2^53 that differs only past 2^53', async () => {
   const ctx = setupTest();
 
-  await githubDeliveries.create({
+  ctx.github.deliveries.seed({
+    appID: 4242,
     id: '6815230947712500481',
     statusCode: 504,
     event: 'pull_request',
     payload: { action: 'opened', pull_request: { id: 82, updated_at: '2026-10-03T08:00:00Z' } },
   });
 
-  await githubDeliveries.create({
+  ctx.github.deliveries.seed({
+    appID: 4242,
     id: '6815230947712500483',
     statusCode: 504,
     event: 'release',
@@ -256,48 +285,44 @@ test('it rejects the pull when the App private key cannot sign', async () => {
 });
 
 test('it reads a page that GitHub serves after the JWT of the first page expired', async () => {
-  const keys = generateKeyPairSync('rsa', { modulusLength: 2048 });
-  let nowMs = 1_800_000_000_000;
+  const ctx = setupTest();
 
-  mockNetwork.use(
-    http.get(`${GITHUB_API_URL}/app/hook/deliveries`, (info) => {
-      const url = new URL(info.request.url);
-
-      const [, claims] = (info.request.headers.get('authorization') ?? '').split('.');
-      const expiry: unknown = JSON.parse(Buffer.from(claims ?? '', 'base64url').toString('utf8'));
-
-      if (!z.object({ exp: z.number().gt(nowMs / 1000) }).safeParse(expiry).success) {
-        return HttpResponse.json({ message: 'Bad credentials' }, { status: 401 });
-      }
-
-      if (url.searchParams.has('cursor')) {
-        return new HttpResponse('[{"id":401,"status_code":200,"event":"push"}]');
-      }
-
-      // the first page takes GitHub eleven minutes
-      nowMs += 660_000;
-
-      return new HttpResponse('[{"id":402,"status_code":200,"event":"push"}]', {
-        headers: { link: `<${GITHUB_API_URL}/app/hook/deliveries?cursor=1>; rel="next"` },
-      });
-    }),
-  );
-
-  const pulled = await pullFailedDeliveries(null, {
-    env: {
-      PEPYS_GITHUB_APP_ID: '4242',
-      PEPYS_GITHUB_APP_PRIVATE_KEY: keys.privateKey.export({ type: 'pkcs1', format: 'pem' }),
-    },
-    now: () => nowMs,
-    fetch,
-    marks: [],
-    log: createLogger({ write: () => {} }),
-    signal: new AbortController().signal,
+  ctx.github.deliveries.seed({
+    appID: 4242,
+    id: '400',
+    statusCode: 503,
+    event: 'pull_request',
+    payload: { action: 'opened', pull_request: { id: 84, updated_at: '2026-10-02T10:30:00Z' } },
   });
+
+  ctx.github.deliveries.seed({ appID: 4242, id: '401', event: 'push' });
+  ctx.github.deliveries.seed({ appID: 4242, id: '402', event: 'push' });
+
+  // each answer takes GitHub eleven minutes
+  ctx.github.intercept(async (_request, answer) => {
+    const answered = await answer();
+
+    ctx.clock.advance(660_000);
+
+    return answered;
+  });
+
+  const pulled: unknown = await ctx.pull(null);
 
   expect(pulled).toStrictEqual({
     kind: 'batch',
-    batch: { facts: [] },
+    batch: {
+      facts: [
+        {
+          stream: 'facts.github.pull_request',
+          fact: expect.objectContaining({
+            type: 'github.pull_request.opened',
+            entity: 'github:pull_request:84',
+          }),
+          blobs: [],
+        },
+      ],
+    },
     cursor: '402',
     isDone: true,
   });
@@ -305,19 +330,14 @@ test('it reads a page that GitHub serves after the JWT of the first page expired
 
 test('it signs the App JWT with issue and expiry times from the context clock', async () => {
   const ctx = setupTest();
-  const authorizations: (string | null)[] = [];
-
-  mockNetwork.use(
-    http.get(`${GITHUB_API_URL}/app/hook/deliveries`, (info) => {
-      authorizations.push(info.request.headers.get('authorization'));
-
-      return HttpResponse.json([]);
-    }),
-  );
 
   await ctx.pull(null);
 
-  const [, claims] = (authorizations[0] ?? '').replace(/^Bearer /u, '').split('.');
+  const signed = ctx.github.requests.find(
+    (request) => request.path === '/app/hook/deliveries?per_page=100',
+  );
+
+  const [, claims] = (signed?.headers['authorization'] ?? '').replace(/^Bearer /u, '').split('.');
 
   expect(JSON.parse(Buffer.from(claims ?? '', 'base64url').toString('utf8'))).toStrictEqual({
     iat: 1_799_999_940,

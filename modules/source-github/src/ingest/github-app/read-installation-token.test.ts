@@ -1,33 +1,46 @@
 import { expect, test } from 'bun:test';
 import { createLogger } from '@pepys/kit';
 import { mockNetwork } from '@pepys/mock-network';
-import { HttpResponse, http } from 'msw';
-import { GITHUB_API_URL } from '../../test-utils/github-api-handlers.ts';
+import { createFakeClock } from '@zgeoff/testing/clock';
+import { createFakeGitHub } from '@zgeoff/testing/github';
+import { buildAppJWT } from './build-app-jwt.ts';
 import { readInstallationToken } from './read-installation-token.ts';
 
+function setupTest() {
+  const clock = createFakeClock({ startMs: 1_800_000_000_000 });
+  const github = createFakeGitHub({ clock });
+
+  mockNetwork.use(...github.handlers);
+
+  return {
+    clock,
+    github,
+    readToken: (repository: string, privateKey: string) =>
+      readInstallationToken(repository, () => buildAppJWT('4242', privateKey, clock.now()), {
+        log: createLogger({ write: () => {} }),
+        fetch,
+        signal: new AbortController().signal,
+      }),
+  };
+}
+
 test('it creates the token with a JWT signed after the installation answer', async () => {
-  const signed: string[] = [];
+  const ctx = setupTest();
+  const app = ctx.github.apps.seed({ id: 4242 });
 
-  mockNetwork.use(
-    http.get(`${GITHUB_API_URL}/repos/acme/harbour/installation`, () =>
-      HttpResponse.json({ id: 31 }),
-    ),
-    http.post(`${GITHUB_API_URL}/app/installations/31/access_tokens`, (info) =>
-      info.request.headers.get('authorization') === 'Bearer jwt-2'
-        ? HttpResponse.json({ token: 'ghs_quay' }, { status: 201 })
-        : HttpResponse.json({ message: 'Bad credentials' }, { status: 401 }),
-    ),
-  );
+  ctx.github.repos.seed({ fullName: 'acme/harbour' });
+  ctx.github.installations.seed({ appID: 4242, repos: ['acme/harbour'], tokens: ['ghs_quay'] });
 
-  const token = await readInstallationToken(
-    'acme/harbour',
-    () => {
-      signed.push(`jwt-${signed.length + 1}`);
+  // each answer takes GitHub eleven minutes, so a JWT signed before it has expired
+  ctx.github.intercept(async (_request, answer) => {
+    const answered = await answer();
 
-      return signed.at(-1) ?? '';
-    },
-    { log: createLogger({ write: () => {} }), fetch, signal: new AbortController().signal },
-  );
+    ctx.clock.advance(660_000);
+
+    return answered;
+  });
+
+  const token = await ctx.readToken('acme/harbour', app.privateKey);
 
   expect(token).toStrictEqual({ kind: 'token', token: 'ghs_quay' });
 });
