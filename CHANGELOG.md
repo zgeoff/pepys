@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.3](https://github.com/zgeoff/pepys/compare/v0.6.2...v0.6.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** update @zgeoff/mcp-auth to v0.5.7 ([#532](https://github.com/zgeoff/pepys/issues/532)) ([f6dba87](https://github.com/zgeoff/pepys/commit/f6dba87a5c9b1d2223b6384bacc3f6d999ed33b1))
+* separate resumed session events, read redirected releases ([#530](https://github.com/zgeoff/pepys/issues/530)) ([39b5bb7](https://github.com/zgeoff/pepys/commit/39b5bb7517f4b35379ebec9a9f221a21a25a45ce))
+
 ## [0.6.2](https://github.com/zgeoff/pepys/compare/v0.6.1...v0.6.2) (2026-12-18)
 
 ### Features
