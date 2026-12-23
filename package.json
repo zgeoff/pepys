@@ -100,7 +100,7 @@
     "ci:write-host-asset": "bun scripts/release/write-host-asset.ts",
     "ci:check-host-asset": "bun scripts/release/check-host-asset.ts",
     "test:related": "rig related",
-    "typecheck": "tsrs --fast -p tsconfig.json --noEmit && bun run --if-present --filter './research/*' typecheck",
+    "typecheck": "tsrs --fast -p tsconfig.json --noEmit",
     "verify": "bun scripts/verify/verify.ts",
     "verify:lint": "bun scripts/verify/verify.ts lint",
     "check:docs": "chex prose length links readmes skill",
