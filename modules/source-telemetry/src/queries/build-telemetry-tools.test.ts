@@ -64,7 +64,7 @@ async function setupTest() {
 
         return result.rows;
       }),
-    sendTurn: async (at: string, cost: string) => {
+    sendTurn: async (at: string, cost: string, model: Record<string, string> = {}) => {
       const body = buildLogsExport('codex', { 'atc.session.id': 'tide' }, [
         {
           'event.name': 'codex.turn_cost',
@@ -72,7 +72,7 @@ async function setupTest() {
           'turn.id': 'turn-shell',
           'conversation.id': 'shell',
           'usage.estimated_usd': cost,
-          model: 'tern',
+          ...model,
         },
       ]);
 
@@ -80,12 +80,12 @@ async function setupTest() {
 
       await store.apply(telemetrySource, facts, { sender: senders.bay });
     },
-    usage: (sender?: string, selection?: Period) =>
+    usage: (sender?: string, selection?: Period, after?: string | null) =>
       store.reader.withConsumers(tools.usage.reads, (db) =>
         tools.usage.handler({
           db,
           input: { ...(selection ?? { session }), sender, groupBy: 'model', limit: 1 },
-          after: undefined,
+          after,
         }),
       ),
     requests: (after?: [string, string]) =>
@@ -170,6 +170,59 @@ test('it excludes the end instant across UTC precisions', async () => {
   });
 
   await expect(before).rejects.toThrow('No data from configured senders');
+});
+
+test('it resumes the groups after the last one sent, with the same totals', async () => {
+  const ctx = await setupTest();
+  const result = await ctx.usage('bay', undefined, 'kite');
+
+  expect(result).toMatchObject({
+    ok: true,
+    value: { output: { requests: 2, inputTokens: 200 }, total: 2, rows: [{ key: 'tern' }] },
+  });
+});
+
+test('it lists the group with no name after the named ones', async () => {
+  const ctx = await setupTest();
+
+  await ctx.sendTurn('2026-09-01T12:12:00.000Z', '0.25');
+
+  const result = await ctx.usage('bay', undefined, 'tern');
+
+  expect(result).toMatchObject({
+    ok: true,
+    value: {
+      output: { requests: 2, knownRequestUsd: 1, turnUsd: 0.25 },
+      total: 3,
+      rows: [{ key: null, item: { group: null, requests: 0, turnUsd: 0.25 } }],
+    },
+  });
+});
+
+test('it ends the pages after the group with no name', async () => {
+  const ctx = await setupTest();
+
+  await ctx.sendTurn('2026-09-01T12:12:00.000Z', '0.25');
+
+  const result = await ctx.usage('bay', undefined, null);
+
+  expect(result).toMatchObject({ ok: true, value: { total: 3, rows: [] } });
+});
+
+test('it adds the turn costs of a model to its requests', async () => {
+  const ctx = await setupTest();
+
+  await ctx.sendTurn('2026-09-01T12:12:00.000Z', '0.25', { model: 'tern' });
+
+  const result = await ctx.usage('bay', undefined, 'kite');
+
+  expect(result).toMatchObject({
+    ok: true,
+    value: {
+      total: 2,
+      rows: [{ item: { group: 'tern', requests: 1, knownRequestUsd: 0.5, turnUsd: 0.25 } }],
+    },
+  });
 });
 
 test('it resumes requests with equal timestamps by ID', async () => {

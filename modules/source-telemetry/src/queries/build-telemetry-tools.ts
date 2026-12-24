@@ -48,6 +48,7 @@ const totals = z.object({
 });
 
 const group = totals.extend({ group: z.string().nullable() });
+const senderGroup = group.extend({ issuer: z.string(), subject: z.string() });
 
 const request = z.object({
   id: z.string(),
@@ -80,43 +81,40 @@ export function buildTelemetryTools(senders: Senders) {
     output: totals.extend({ sender: z.string() }),
     page: { key: z.string().nullable(), item: group },
     handler: async (call) => {
-      const db = call.db;
       const input = call.input;
-      const after = call.after;
+      const candidates = collectCandidates(senders, input);
+      const [named] = input.sender === undefined ? [] : candidates;
+      const scope = buildTelemetryScope(input);
 
-      const senderResult = await readSender(db, senders, input);
-
-      const sender = senderResult.sender;
-      const where = senderResult.where;
+      const where =
+        named === undefined
+          ? scope
+          : sql`${scope} and origin_issuer=${named[1].issuer} and origin_subject=${named[1].subject}`;
 
       const grouping =
         input.groupBy === 'hour' ? sql`substr(at,1,13)||':00:00Z'` : sql.ref(input.groupBy);
 
-      const usageRows = sql`with usage_rows as (
- select ${grouping} as bucket,1 as requests,input_tokens,output_tokens,cache_read_tokens,cache_creation_tokens,cost_usd,case when cost_usd is null then 1 else 0 end as unpriced,null as turn_cost from telemetry_model_request where ${where}
- union all select ${grouping},0,0,0,0,0,null,0,cost_usd from telemetry_turn_cost where ${where})`;
+      // One scan answers the sender check, the totals and the page: over a week of rows, the scan is
+      // nearly all of a call's time, and calls that arrive together wait for each other's scans.
+      const result = await sql`with usage_rows as (
+ select origin_issuer as issuer,origin_subject as subject,${grouping} as bucket,1 as requests,input_tokens,output_tokens,cache_read_tokens,cache_creation_tokens,cost_usd,case when cost_usd is null then 1 else 0 end as unpriced,null as turn_cost from telemetry_model_request where ${where}
+ union all select origin_issuer,origin_subject,${grouping},0,0,0,0,0,null,0,cost_usd from telemetry_turn_cost where ${where})
+ select issuer,subject,bucket as "group",sum(requests) as "requests",sum(input_tokens) as "inputTokens",sum(output_tokens) as "outputTokens",sum(cache_read_tokens) as "cacheReadTokens",sum(cache_creation_tokens) as "cacheCreationTokens",coalesce(sum(cost_usd),0) as "knownRequestUsd",sum(unpriced) as "unpricedRequests",sum(turn_cost) as "turnUsd" from usage_rows group by issuer,subject,bucket order by bucket is null,bucket`.execute(
+        call.db,
+      );
 
-      const sums = sql`sum(requests) as "requests",sum(input_tokens) as "inputTokens",sum(output_tokens) as "outputTokens",sum(cache_read_tokens) as "cacheReadTokens",sum(cache_creation_tokens) as "cacheCreationTokens",coalesce(sum(cost_usd),0) as "knownRequestUsd",sum(unpriced) as "unpricedRequests",sum(turn_cost) as "turnUsd"`;
+      const groups = senderGroup.array().parse(result.rows);
+      const [sender, identity] = pickSender(candidates, groups);
 
-      const summary =
-        await sql`${usageRows} select ${sums},count(distinct bucket)+max(bucket is null) as groups from usage_rows`.execute(
-          db,
-        );
-
-      const { groups, ...overall } = totals.extend({ groups: z.number() }).parse(summary.rows[0]);
-      const resume = after === null ? sql`where 0` : sql`where bucket>${after} or bucket is null`;
-
-      const result =
-        await sql`${usageRows} select bucket as "group",${sums} from usage_rows ${after === undefined ? sql`` : resume} group by bucket order by bucket is null,bucket limit ${input.limit + 1}`.execute(
-          db,
-        );
+      const items = groups
+        .filter((row) => row.issuer === identity.issuer && row.subject === identity.subject)
+        .map((row) => group.parse(row));
 
       return {
-        output: { ...overall, sender },
-        total: groups,
-        rows: group
-          .array()
-          .parse(result.rows)
+        output: { ...sumTotals(items), sender },
+        total: items.length,
+        rows: pickRowsAfter(items, call.after)
+          .slice(0, input.limit + 1)
           .map((item) => ({ item, key: item.group })),
       };
     },
@@ -176,12 +174,9 @@ export function buildTelemetryTools(senders: Senders) {
   return { usage, requests };
 }
 
-async function readSender(
-  db: Kysely<ConsumersDB<typeof reads>>,
-  senders: Senders,
-  input: z.output<typeof selection>,
-  requestFilter?: ReturnType<typeof sql>,
-) {
+type Candidate = readonly [name: string, identity: Sender];
+
+function collectCandidates(senders: Senders, input: z.output<typeof selection>): Candidate[] {
   if (input.session === undefined && (input.from === undefined || input.until === undefined)) {
     throw new ToolInputError('Supply a session or both from and until in UTC.');
   }
@@ -194,8 +189,6 @@ async function readSender(
     throw new ToolInputError('Choose an end after the start.');
   }
 
-  const scope = buildTelemetryScope(input, requestFilter);
-
   const candidates = Object.entries(senders).filter(
     ([name]) => input.sender === undefined || name === input.sender,
   );
@@ -204,15 +197,17 @@ async function readSender(
     throw new ToolInputError('No configured sender matches. Check the sender name.');
   }
 
-  const matches =
-    await sql`select distinct origin_issuer as issuer,origin_subject as subject from telemetry_model_request where ${scope} ${requestFilter ? sql`` : sql`union select origin_issuer,origin_subject from telemetry_turn_cost where ${scope}`}`.execute(
-      db,
-    );
+  return candidates;
+}
 
-  const identities = z
-    .array(z.object({ issuer: z.string(), subject: z.string() }))
-    .parse(matches.rows);
+function toTime(value: string) {
+  return value
+    .replace(/Z$/u, '')
+    .replace(/(?<fraction>\.\d*?)0+$/u, '$<fraction>')
+    .replace(/\.$/u, '');
+}
 
+function pickSender(candidates: readonly Candidate[], identities: readonly Sender[]): Candidate {
   const found = candidates.filter(([, identity]) =>
     identities.some((row) => row.issuer === identity.issuer && row.subject === identity.subject),
   );
@@ -227,7 +222,60 @@ async function readSender(
     throw new ToolInputError(`Choose a sender: ${found.map(([name]) => name).join(', ')}`);
   }
 
-  const [sender, identity] = first;
+  return first;
+}
+
+type Totals = z.output<typeof totals>;
+
+type Group = z.output<typeof group>;
+
+function sumTotals(items: readonly Group[]): Totals {
+  const sum = (pick: (item: Group) => number) =>
+    items.reduce((total, item) => total + pick(item), 0);
+
+  return {
+    requests: sum((item) => item.requests),
+    inputTokens: sum((item) => item.inputTokens),
+    outputTokens: sum((item) => item.outputTokens),
+    cacheReadTokens: sum((item) => item.cacheReadTokens),
+    cacheCreationTokens: sum((item) => item.cacheCreationTokens),
+    knownRequestUsd: sum((item) => item.knownRequestUsd),
+    unpricedRequests: sum((item) => item.unpricedRequests),
+    turnUsd: items.every((item) => item.turnUsd === null) ? null : sum((item) => item.turnUsd ?? 0),
+  };
+}
+
+// The unnamed group comes last, so its null key ends the pages.
+function pickRowsAfter(
+  items: readonly Group[],
+  after: string | null | undefined,
+): readonly Group[] {
+  if (after === undefined) {
+    return items;
+  }
+
+  return after === null ? [] : items.filter((item) => item.group === null || item.group > after);
+}
+
+async function readSender(
+  db: Kysely<ConsumersDB<typeof reads>>,
+  senders: Senders,
+  input: z.output<typeof selection>,
+  requestFilter: ReturnType<typeof sql>,
+) {
+  const candidates = collectCandidates(senders, input);
+  const scope = buildTelemetryScope(input, requestFilter);
+
+  const matches =
+    await sql`select distinct origin_issuer as issuer,origin_subject as subject from telemetry_model_request where ${scope}`.execute(
+      db,
+    );
+
+  const identities = z
+    .array(z.object({ issuer: z.string(), subject: z.string() }))
+    .parse(matches.rows);
+
+  const [sender, identity] = pickSender(candidates, identities);
 
   return {
     sender,
@@ -241,24 +289,18 @@ export function buildTelemetryScope(
 ) {
   const time = sql`case when instr(at,'.')=0 then rtrim(at,'Z') else rtrim(rtrim(rtrim(at,'Z'),'0'),'.') end`;
 
-  // Use the time index to select whole seconds, then compare fractions exactly.
-  // Both '.' and 'Z' sort before '~', so we include every spelling of the last second.
+  // Use the time index to select whole seconds, then compare fractions only in the first and last
+  // second: over a week of rows, that comparison costs more than reading them. Both '.' and 'Z' sort
+  // before '~', so every spelling of a second sorts below it.
   const start =
     input.from === undefined
       ? sql``
-      : sql`and at >= ${input.from.slice(0, 19)} and ${time} >= ${toTime(input.from)}`;
+      : sql`and at >= ${input.from.slice(0, 19)} and (at >= ${`${input.from.slice(0, 19)}~`} or ${time} >= ${toTime(input.from)})`;
 
   const end =
     input.until === undefined
       ? sql``
-      : sql`and at < ${`${input.until.slice(0, 19)}~`} and ${time} < ${toTime(input.until)}`;
+      : sql`and at < ${`${input.until.slice(0, 19)}~`} and (at < ${input.until.slice(0, 19)} or ${time} < ${toTime(input.until)})`;
 
   return sql`1=1 ${input.session === undefined ? sql`` : sql`and session_id=${input.session}`} ${start} ${end} ${requestFilter ? sql`and ${requestFilter}` : sql``}`;
-}
-
-function toTime(value: string) {
-  return value
-    .replace(/Z$/u, '')
-    .replace(/(?<fraction>\.\d*?)0+$/u, '$<fraction>')
-    .replace(/\.$/u, '');
 }
