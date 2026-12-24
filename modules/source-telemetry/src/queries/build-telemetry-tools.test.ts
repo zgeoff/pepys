@@ -64,7 +64,7 @@ async function setupTest() {
 
         return result.rows;
       }),
-    sendTurn: async (at: string, cost: string, model: Record<string, string> = {}) => {
+    sendTurn: async (at: string, cost: string, model?: string) => {
       const body = buildLogsExport('codex', { 'atc.session.id': 'tide' }, [
         {
           'event.name': 'codex.turn_cost',
@@ -72,7 +72,7 @@ async function setupTest() {
           'turn.id': 'turn-shell',
           'conversation.id': 'shell',
           'usage.estimated_usd': cost,
-          ...model,
+          ...(model === undefined ? {} : { model }),
         },
       ]);
 
@@ -176,9 +176,38 @@ test('it resumes the groups after the last one sent, with the same totals', asyn
   const ctx = await setupTest();
   const result = await ctx.usage('bay', undefined, 'kite');
 
-  expect(result).toMatchObject({
+  expect(result).toStrictEqual({
     ok: true,
-    value: { output: { requests: 2, inputTokens: 200 }, total: 2, rows: [{ key: 'tern' }] },
+    value: {
+      output: {
+        sender: 'bay',
+        requests: 2,
+        inputTokens: 200,
+        outputTokens: 6,
+        cacheReadTokens: 0,
+        cacheCreationTokens: 0,
+        knownRequestUsd: 1,
+        unpricedRequests: 0,
+        turnUsd: null,
+      },
+      total: 2,
+      rows: [
+        {
+          key: 'tern',
+          item: {
+            group: 'tern',
+            requests: 1,
+            inputTokens: 100,
+            outputTokens: 3,
+            cacheReadTokens: 0,
+            cacheCreationTokens: 0,
+            knownRequestUsd: 0.5,
+            unpricedRequests: 0,
+            turnUsd: null,
+          },
+        },
+      ],
+    },
   });
 });
 
@@ -189,12 +218,37 @@ test('it lists the group with no name after the named ones', async () => {
 
   const result = await ctx.usage('bay', undefined, 'tern');
 
-  expect(result).toMatchObject({
+  expect(result).toStrictEqual({
     ok: true,
     value: {
-      output: { requests: 2, knownRequestUsd: 1, turnUsd: 0.25 },
+      output: {
+        sender: 'bay',
+        requests: 2,
+        inputTokens: 200,
+        outputTokens: 6,
+        cacheReadTokens: 0,
+        cacheCreationTokens: 0,
+        knownRequestUsd: 1,
+        unpricedRequests: 0,
+        turnUsd: 0.25,
+      },
       total: 3,
-      rows: [{ key: null, item: { group: null, requests: 0, turnUsd: 0.25 } }],
+      rows: [
+        {
+          key: null,
+          item: {
+            group: null,
+            requests: 0,
+            inputTokens: 0,
+            outputTokens: 0,
+            cacheReadTokens: 0,
+            cacheCreationTokens: 0,
+            knownRequestUsd: 0,
+            unpricedRequests: 0,
+            turnUsd: 0.25,
+          },
+        },
+      ],
     },
   });
 });
@@ -206,21 +260,106 @@ test('it ends the pages after the group with no name', async () => {
 
   const result = await ctx.usage('bay', undefined, null);
 
-  expect(result).toMatchObject({ ok: true, value: { total: 3, rows: [] } });
+  expect(result).toStrictEqual({
+    ok: true,
+    value: {
+      output: {
+        sender: 'bay',
+        requests: 2,
+        inputTokens: 200,
+        outputTokens: 6,
+        cacheReadTokens: 0,
+        cacheCreationTokens: 0,
+        knownRequestUsd: 1,
+        unpricedRequests: 0,
+        turnUsd: 0.25,
+      },
+      total: 3,
+      rows: [],
+    },
+  });
+});
+
+test('it resumes in the order of the pages for a name outside the basic characters', async () => {
+  const ctx = await setupTest();
+
+  await ctx.sendTurn('2026-09-01T12:12:00.000Z', '0.25', '\u{10000}');
+
+  const result = await ctx.usage('bay', undefined, '\u{E000}');
+
+  expect(result).toStrictEqual({
+    ok: true,
+    value: {
+      output: {
+        sender: 'bay',
+        requests: 2,
+        inputTokens: 200,
+        outputTokens: 6,
+        cacheReadTokens: 0,
+        cacheCreationTokens: 0,
+        knownRequestUsd: 1,
+        unpricedRequests: 0,
+        turnUsd: 0.25,
+      },
+      total: 3,
+      rows: [
+        {
+          key: '\u{10000}',
+          item: {
+            group: '\u{10000}',
+            requests: 0,
+            inputTokens: 0,
+            outputTokens: 0,
+            cacheReadTokens: 0,
+            cacheCreationTokens: 0,
+            knownRequestUsd: 0,
+            unpricedRequests: 0,
+            turnUsd: 0.25,
+          },
+        },
+      ],
+    },
+  });
 });
 
 test('it adds the turn costs of a model to its requests', async () => {
   const ctx = await setupTest();
 
-  await ctx.sendTurn('2026-09-01T12:12:00.000Z', '0.25', { model: 'tern' });
+  await ctx.sendTurn('2026-09-01T12:12:00.000Z', '0.25', 'tern');
 
   const result = await ctx.usage('bay', undefined, 'kite');
 
-  expect(result).toMatchObject({
+  expect(result).toStrictEqual({
     ok: true,
     value: {
+      output: {
+        sender: 'bay',
+        requests: 2,
+        inputTokens: 200,
+        outputTokens: 6,
+        cacheReadTokens: 0,
+        cacheCreationTokens: 0,
+        knownRequestUsd: 1,
+        unpricedRequests: 0,
+        turnUsd: 0.25,
+      },
       total: 2,
-      rows: [{ item: { group: 'tern', requests: 1, knownRequestUsd: 0.5, turnUsd: 0.25 } }],
+      rows: [
+        {
+          key: 'tern',
+          item: {
+            group: 'tern',
+            requests: 1,
+            inputTokens: 100,
+            outputTokens: 3,
+            cacheReadTokens: 0,
+            cacheCreationTokens: 0,
+            knownRequestUsd: 0.5,
+            unpricedRequests: 0,
+            turnUsd: 0.25,
+          },
+        },
+      ],
     },
   });
 });

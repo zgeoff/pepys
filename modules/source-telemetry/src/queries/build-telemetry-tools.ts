@@ -48,7 +48,8 @@ const totals = z.object({
 });
 
 const group = totals.extend({ group: z.string().nullable() });
-const senderGroup = group.extend({ issuer: z.string(), subject: z.string() });
+const groupRow = group.extend({ isAfter: z.number() });
+const senderRow = z.looseObject({ issuer: z.string(), subject: z.string() });
 
 const request = z.object({
   id: z.string(),
@@ -82,6 +83,7 @@ export function buildTelemetryTools(senders: Senders) {
     page: { key: z.string().nullable(), item: group },
     handler: async (call) => {
       const input = call.input;
+      const after = call.after;
       const candidates = collectCandidates(senders, input);
       const [named] = input.sender === undefined ? [] : candidates;
       const scope = buildTelemetryScope(input);
@@ -94,28 +96,38 @@ export function buildTelemetryTools(senders: Senders) {
       const grouping =
         input.groupBy === 'hour' ? sql`substr(at,1,13)||':00:00Z'` : sql.ref(input.groupBy);
 
+      const isAfter =
+        after === undefined
+          ? sql`1`
+          : sql`${after} is not null and (bucket>${after} or bucket is null)`;
+
       // One scan answers the sender check, the totals and the page: over a week of rows, the scan is
       // nearly all of a call's time, and calls that arrive together wait for each other's scans.
       const result = await sql`with usage_rows as (
  select origin_issuer as issuer,origin_subject as subject,${grouping} as bucket,1 as requests,input_tokens,output_tokens,cache_read_tokens,cache_creation_tokens,cost_usd,case when cost_usd is null then 1 else 0 end as unpriced,null as turn_cost from telemetry_model_request where ${where}
  union all select origin_issuer,origin_subject,${grouping},0,0,0,0,0,null,0,cost_usd from telemetry_turn_cost where ${where})
- select issuer,subject,bucket as "group",sum(requests) as "requests",sum(input_tokens) as "inputTokens",sum(output_tokens) as "outputTokens",sum(cache_read_tokens) as "cacheReadTokens",sum(cache_creation_tokens) as "cacheCreationTokens",coalesce(sum(cost_usd),0) as "knownRequestUsd",sum(unpriced) as "unpricedRequests",sum(turn_cost) as "turnUsd" from usage_rows group by issuer,subject,bucket order by bucket is null,bucket`.execute(
+ select issuer,subject,${isAfter} as "isAfter",bucket as "group",sum(requests) as "requests",sum(input_tokens) as "inputTokens",sum(output_tokens) as "outputTokens",sum(cache_read_tokens) as "cacheReadTokens",sum(cache_creation_tokens) as "cacheCreationTokens",coalesce(sum(cost_usd),0) as "knownRequestUsd",sum(unpriced) as "unpricedRequests",sum(turn_cost) as "turnUsd" from usage_rows group by issuer,subject,bucket order by bucket is null,bucket`.execute(
         call.db,
       );
 
-      const groups = senderGroup.array().parse(result.rows);
-      const [sender, identity] = pickSender(candidates, groups);
+      const senderRows = senderRow.array().parse(result.rows);
+      const [sender, identity] = pickSender(candidates, senderRows);
 
-      const items = groups
-        .filter((row) => row.issuer === identity.issuer && row.subject === identity.subject)
-        .map((row) => group.parse(row));
+      const items = groupRow
+        .array()
+        .parse(
+          senderRows.filter(
+            (row) => row.issuer === identity.issuer && row.subject === identity.subject,
+          ),
+        );
 
       return {
         output: { ...sumTotals(items), sender },
         total: items.length,
-        rows: pickRowsAfter(items, call.after)
+        rows: items
+          .filter((row) => row.isAfter === 1)
           .slice(0, input.limit + 1)
-          .map((item) => ({ item, key: item.group })),
+          .map((row) => ({ item: group.parse(row), key: row.group })),
       };
     },
   });
@@ -243,18 +255,6 @@ function sumTotals(items: readonly Group[]): Totals {
     unpricedRequests: sum((item) => item.unpricedRequests),
     turnUsd: items.every((item) => item.turnUsd === null) ? null : sum((item) => item.turnUsd ?? 0),
   };
-}
-
-// The unnamed group comes last, so its null key ends the pages.
-function pickRowsAfter(
-  items: readonly Group[],
-  after: string | null | undefined,
-): readonly Group[] {
-  if (after === undefined) {
-    return items;
-  }
-
-  return after === null ? [] : items.filter((item) => item.group === null || item.group > after);
 }
 
 async function readSender(
