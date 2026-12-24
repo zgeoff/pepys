@@ -2,15 +2,16 @@
 
 ## [0.6.4](https://github.com/zgeoff/pepys/compare/v0.6.3...v0.6.4) (2026-12-24)
 
-
 ### Bug Fixes
 
-* **api:** keep quiet mcp listen streams open ([#545](https://github.com/zgeoff/pepys/issues/545)) ([668f64e](https://github.com/zgeoff/pepys/commit/668f64e1a23b531ef9ca7ae5f3cb5121bbd719e1))
-
+- **api:** keep quiet mcp listen streams open ([#545](https://github.com/zgeoff/pepys/issues/545))
+  ([668f64e](https://github.com/zgeoff/pepys/commit/668f64e1a23b531ef9ca7ae5f3cb5121bbd719e1))
 
 ### Performance Improvements
 
-* **telemetry:** read the period once for a usage report ([#546](https://github.com/zgeoff/pepys/issues/546)) ([ce24223](https://github.com/zgeoff/pepys/commit/ce24223632893e71008a095737e012de3350f3c6))
+- **telemetry:** read the period once for a usage report
+  ([#546](https://github.com/zgeoff/pepys/issues/546))
+  ([ce24223](https://github.com/zgeoff/pepys/commit/ce24223632893e71008a095737e012de3350f3c6))
 
 ## [0.6.3](https://github.com/zgeoff/pepys/compare/v0.6.2...v0.6.3) (2026-12-23)
 
