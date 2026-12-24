@@ -1,6 +1,6 @@
 {
   "name": "@pepys/store-turso",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "A Kysely dialect for Turso databases on Bun",
   "license": "MIT",
   "repository": {
