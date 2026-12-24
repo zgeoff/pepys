@@ -226,8 +226,8 @@ async function openAuth(opening: AuthOpening) {
       security: opening.security,
       ...(serviceTokens === null ? {} : { serviceTokens }),
 
-      // Each MCP request is answered on its own, with no stream left open
-      // that a revoke would need to end.
+      // A revoked token fails on its next request. An MCP listen stream that is already open
+      // stays open, but it carries no data: only a notice that the tool list changed.
       onGrantRevoked: () => {},
     });
 

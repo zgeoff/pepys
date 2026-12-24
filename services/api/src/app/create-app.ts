@@ -25,6 +25,10 @@ interface AppDependencies {
   feeds?: FeedRuntime;
 }
 
+// Bun closes a connection after 10 quiet seconds, and the MCP library's own default is 15, so a
+// client's quiet listen stream would drop and reopen all day.
+const MCP_KEEP_ALIVE_MS = 5000;
+
 export function createApp(context: QueryContext, dependencies: AppDependencies) {
   const feeds = dependencies.feeds;
 
@@ -48,13 +52,16 @@ export function createApp(context: QueryContext, dependencies: AppDependencies) 
     ],
   });
 
-  const mcp = createMcpHandler(async () => {
-    const server = new McpServer({ name: `pepys-${context.deployment.name}`, version: '1.0.0' });
+  const mcp = createMcpHandler(
+    async () => {
+      const server = new McpServer({ name: `pepys-${context.deployment.name}`, version: '1.0.0' });
 
-    await registrar.register(server, { context });
+      await registrar.register(server, { context });
 
-    return server;
-  });
+      return server;
+    },
+    { keepAliveMs: MCP_KEEP_ALIVE_MS },
+  );
 
   // A feed stays open between reads, so the server's idle timeout would close a quiet one.
   const app = new Elysia()
