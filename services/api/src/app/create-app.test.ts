@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, jest, onTestFinished, test } from 'bun:test';
 import {
   CLIENT_CAPABILITIES_META_KEY,
   PROTOCOL_VERSION_META_KEY,
@@ -98,6 +98,8 @@ async function setupTest(kinds: typeof harbourPlugin.entityKinds = harbourPlugin
     statuses,
     logged,
     answerRequest: (request: Request) => app.handle(request),
+
+    startMCP: () => startAuthorizedMCP(context, logError),
 
     // each call starts the API with its OAuth routes and signs a client in
     callMCP: async (
@@ -434,6 +436,51 @@ test('it lists each MCP tool as a read-only query with an object output schema',
   );
 
   expect(listed).toMatchObject({ jsonrpc: '2.0', id: 1, result: { tools } });
+});
+
+test('it sends a keepalive into a quiet MCP listen stream every 5 seconds', async () => {
+  const ctx = await setupTest();
+  const mcp = await ctx.startMCP();
+
+  jest.useFakeTimers();
+
+  onTestFinished(() => {
+    jest.useRealTimers();
+  });
+
+  const response = await mcp.sendRequest(
+    new Request('http://pepys.test/mcp', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        'mcp-protocol-version': '2026-07-28',
+        'mcp-method': 'subscriptions/listen',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'subscriptions/listen',
+        params: {
+          notifications: { toolsListChanged: true },
+          _meta: { [PROTOCOL_VERSION_META_KEY]: '2026-07-28', [CLIENT_CAPABILITIES_META_KEY]: {} },
+        },
+      }),
+    }),
+  );
+
+  const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
+
+  invariant(reader, 'the listen stream has a body');
+
+  // the first event acknowledges the subscription
+  await reader.read();
+
+  jest.advanceTimersByTime(5000);
+
+  const next = await reader.read();
+
+  expect(next).toStrictEqual({ done: false, value: ': keepalive\n\n' });
 });
 
 test('it returns an empty page when no links touch the start', async () => {
