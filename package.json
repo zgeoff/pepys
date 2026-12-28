@@ -44,7 +44,7 @@
       "@zgeoff/commitlint-config": "0.1.2",
       "@zgeoff/diet": "0.3.23",
       "@zgeoff/format-codemod": "0.4.2",
-      "@zgeoff/mcp-auth": "0.5.12",
+      "@zgeoff/mcp-auth": "0.5.13",
       "@zgeoff/oxlint-config": "0.16.26",
       "@zgeoff/rig": "0.4.2",
       "@zgeoff/std": "0.8.5",
@@ -158,7 +158,7 @@
     "zod": "catalog:"
   },
   "overrides": {
-    "@zgeoff/mcp-auth": "0.5.12"
+    "@zgeoff/mcp-auth": "0.5.13"
   },
   "packageManager": "bun@1.5.0",
   "trustedDependencies": [
