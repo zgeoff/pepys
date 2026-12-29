@@ -2,10 +2,11 @@
 
 ## [0.6.6](https://github.com/zgeoff/pepys/compare/v0.6.5...v0.6.6) (2026-12-29)
 
-
 ### Bug Fixes
 
-* avoid scanning the change log on append and poll ([#567](https://github.com/zgeoff/pepys/issues/567)) ([dd6727e](https://github.com/zgeoff/pepys/commit/dd6727ef29f29ff856be0a7a89b268ecd91acc0b))
+- avoid scanning the change log on append and poll
+  ([#567](https://github.com/zgeoff/pepys/issues/567))
+  ([dd6727e](https://github.com/zgeoff/pepys/commit/dd6727ef29f29ff856be0a7a89b268ecd91acc0b))
 
 ## [0.6.5](https://github.com/zgeoff/pepys/compare/v0.6.4...v0.6.5) (2026-12-28)
 
