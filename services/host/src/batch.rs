@@ -133,13 +133,12 @@ pub async fn write_offset_and_changes(
         )
         .await?;
 
-    // A consumer of several streams reads one sequence number on each, so the batch number counts
-    // the file's batches and is no stream offset.
+    // Let the INTEGER PRIMARY KEY number batches across streams. Turso scans the whole
+    // change log for max(batch) on every append.
     if !changes.is_empty() {
         connection
             .execute(
-                "INSERT INTO change_log (batch, changes) \
-                 VALUES ((SELECT coalesce(max(batch), 0) + 1 FROM change_log), ?1)",
+                "INSERT INTO change_log (changes) VALUES (?1)",
                 vec![turso::Value::from(serde_json::to_string(changes)?)],
             )
             .await?;
