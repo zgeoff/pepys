@@ -35,7 +35,9 @@ the caller passes a `clock`.
 
 `GET /rpc/feeds/<consumer>` answers `307` with the path of the consumer's current stream,
 `/rpc/feeds/<consumer>/<version>`. The last part is the consumer version of the file the stream
-reads, so each swap starts a new stream, and a reader never mixes the changes of two versions.
+reads. If the host rebuilds a deleted database, it appends a generation number to the version, such
+as `.1`. Follow the redirect again when a stream closes. Replay can group the same facts into
+different batches, so an old offset cannot identify a batch in the rebuilt stream.
 
 A stream closes when its version stops being current. A read of a closed stream, or of a version
 that never existed, answers `200` with no messages, the reader's own offset and

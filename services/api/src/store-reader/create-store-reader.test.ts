@@ -185,6 +185,9 @@ test('it finishes a call on the version it resolved when the current link swings
 
   await writeCurrentVersion(ctx.storeDirectory, harbourVesselConsumer, 'v1');
 
+  const directory = join(ctx.storeDirectory, harbourVesselConsumer.name, 'v1');
+  const tryCleanup = () => Bun.spawnSync(['flock', '-n', directory, 'true']).exitCode;
+
   const result = await ctx.store.withConsumers([harbourVesselConsumer], async (db) => {
     const first = await db.selectFrom('harbour_vessel').select('name').executeTakeFirstOrThrow();
 
@@ -196,7 +199,7 @@ test('it finishes a call on the version it resolved when the current link swings
 
     const rest = await db.selectFrom('entity').select('title').executeTakeFirstOrThrow();
 
-    return { first: first.name, second, rest: rest.title };
+    return { first: first.name, second, rest: rest.title, during: tryCleanup() };
   });
 
   expect(result).toStrictEqual({
@@ -205,8 +208,11 @@ test('it finishes a call on the version it resolved when the current link swings
       first: 'Tern',
       second: { ok: true, value: { name: 'Tern of the North' } },
       rest: 'Tern',
+      during: 1,
     },
   });
+
+  expect(tryCleanup()).toBe(0);
 });
 
 test('it closes the file of a version the host swapped away from between calls', async () => {

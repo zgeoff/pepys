@@ -262,7 +262,7 @@ async fn it_checks_every_version_path_before_removing_the_first() {
     assert!(
         matches!(result,Err(HostError::Config(message)) if message.contains("version directory"))
     );
-    assert!(dir.join(version_hash('a')).join("consumer.db").is_file());
+    assert!(dir.join(version_hash('a')).join("version.json").is_file());
     assert!(dir.join("elsewhere/consumer.db").is_file());
 }
 

@@ -7,6 +7,7 @@ import { formatControlEvent } from './format-control-event.ts';
 import { formatOffset } from './format-offset.ts';
 import { parseFeedQuery } from './parse-feed-query.ts';
 import { readFeedPage } from './read-feed-page.ts';
+import { readFeedVersion } from './read-feed-version.ts';
 import { streamFeedEvents } from './stream-feed-events.ts';
 import type { FeedPage, FeedQuery, FeedRuntime } from './types.ts';
 
@@ -103,8 +104,8 @@ async function redirectToCurrent(
   context: QueryContext,
   consumer: ConsumerDeclaration,
 ): Promise<Response> {
-  const result = await context.store.withConsumers([consumer], (_db, call) =>
-    Promise.resolve(call.attached[consumer.name]?.version ?? null),
+  const result = await context.store.withConsumers([consumer], (db, call) =>
+    readFeedVersion(db, consumer.name, call.attached[consumer.name]?.version),
   );
 
   if (!result.ok || result.value === null) {

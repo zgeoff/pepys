@@ -3,6 +3,7 @@ import { sql } from 'kysely';
 import type { QueryExecutorProvider, RawBuilder } from 'kysely';
 import { z } from 'zod';
 import { FEED_PAGE_BYTES, FEED_PAGE_ENTRIES } from './constants.ts';
+import { readFeedVersion } from './read-feed-version.ts';
 import type { FeedPage, FeedStart } from './types.ts';
 
 const tailRow = z.object({ tail: z.number() });
@@ -25,7 +26,11 @@ export function readFeedPage(
   const table = sql.table(`${request.consumer.name}.change_log`);
 
   return store.withConsumers([request.consumer], async (db, call): Promise<FeedPage> => {
-    if (call.attached[request.consumer.name]?.version !== request.version) {
+    const name = request.consumer.name;
+
+    const version = await readFeedVersion(db, name, call.attached[name]?.version);
+
+    if (version !== request.version) {
       return { kind: 'closed' };
     }
 

@@ -115,8 +115,8 @@ restart with the newer manifest, the host can publish the newer versions again.
    stop the deployment and restore its earlier settings. If the packages changed, restore their
    matching host. Point `PEPYS_CONSUMERS` at the earlier manifest. Keep the fact log and version
    directories for catch-up.
-2. Run `"$PEPYS_HOST_BIN" up` against that manifest with the host's settings. The host resumes each
-   retained version from its saved offset and publishes it once it catches up. For a single consumer
+2. Run `"$PEPYS_HOST_BIN" up` against that manifest with the host's settings. Allow time and disk
+   space to replay all facts for each version whose database the host deleted. For a single consumer
    with a known previous hash, you can use `up <consumer> --version <previous-hash>` with the same
    settings. If you need to remove a published consumer or the old build cannot publish into the
    mixed store, stop the deployment. Replay the earlier build from the same fact log into a fresh
