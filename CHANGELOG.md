@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.7](https://github.com/zgeoff/pepys/compare/v0.6.6...v0.6.7) (2026-12-29)
+
+### Features
+
+- **host:** reclaim previous databases after publication
+  ([#569](https://github.com/zgeoff/pepys/issues/569))
+  ([c43fd20](https://github.com/zgeoff/pepys/commit/c43fd20682b022c35b944cf7cdd086491753b061))
+
 ## [0.6.6](https://github.com/zgeoff/pepys/compare/v0.6.5...v0.6.6) (2026-12-29)
 
 ### Bug Fixes
