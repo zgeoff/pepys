@@ -6,7 +6,7 @@ import { FEED_PAGE_BYTES, FEED_PAGE_ENTRIES } from './constants.ts';
 import type { FeedPage, FeedStart } from './types.ts';
 
 const tailRow = z.object({ tail: z.number() });
-const tailRowsSchema = z.object({ rows: z.array(tailRow).length(1) });
+const tailRowsSchema = z.object({ rows: z.array(tailRow).max(1) });
 const entryRow = z.object({ batch: z.number(), changes: z.string() });
 const entryRowsSchema = z.object({ rows: z.array(entryRow) });
 
@@ -29,7 +29,9 @@ export function readFeedPage(
       return { kind: 'closed' };
     }
 
-    const tailResult = await sql`select coalesce(max(batch), 0) as tail from ${table}`.execute(db);
+    const tailResult = await sql`
+      select batch as tail from ${table} order by batch desc limit 1
+    `.execute(db);
 
     const tailRows = tailRowsSchema.parse(tailResult).rows;
     const tail = tailRows[0]?.tail ?? 0;
