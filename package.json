@@ -40,7 +40,7 @@
       "@wringer/stream": "0.1.26",
       "@zgeoff/agent-hooks": "0.3.37",
       "@zgeoff/bun-test-extended": "0.2.5",
-      "@zgeoff/chex": "0.10.28",
+      "@zgeoff/chex": "0.10.29",
       "@zgeoff/commitlint-config": "0.1.2",
       "@zgeoff/diet": "0.3.23",
       "@zgeoff/format-codemod": "0.4.2",
