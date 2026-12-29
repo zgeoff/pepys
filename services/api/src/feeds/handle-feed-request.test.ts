@@ -79,6 +79,30 @@ test('it sends the consumer path to the current stream with a 307', async () => 
   });
 });
 
+test('it closes saved cursors when the host replays the same build into a new database', async () => {
+  const ctx = await setupTest();
+
+  await ctx.seedVersion({ version: 'v1', generation: 2 });
+  await ctx.makeCurrent('v1');
+
+  const current = await ctx.get('/rpc/feeds/harbour_vessel');
+  const original = await ctx.get('/rpc/feeds/harbour_vessel/v1?offset=0000000000000001');
+  const earlier = await ctx.get('/rpc/feeds/harbour_vessel/v1.1?offset=-1');
+  const rebuilt = await ctx.get('/rpc/feeds/harbour_vessel/v1.2?offset=-1');
+
+  expect({
+    location: current.headers.get('location'),
+    original: original.headers.get('stream-closed'),
+    earlier: earlier.headers.get('stream-closed'),
+    rebuilt: rebuilt.headers.get('stream-next-offset'),
+  }).toStrictEqual({
+    location: '/rpc/feeds/harbour_vessel/v1.2',
+    original: 'true',
+    earlier: 'true',
+    rebuilt: '0000000000000000',
+  });
+});
+
 test.each([
   ['a stream whose version is not current', 'v1', 'v2'],
   ['a stream that never existed', 'v1', 'never'],

@@ -26,6 +26,7 @@ interface VesselRow {
 
 interface VesselVersion {
   version: string;
+  generation?: number;
 
   // the change log, one row per batch, each a list of State Protocol messages
   entries?: readonly ChangeEntry[];
@@ -113,6 +114,7 @@ export async function startFeedApp(stack: AsyncDisposableStack): Promise<FeedApp
         storeDirectory,
         consumer: harbourVesselConsumer,
         version: options.version,
+        generation: options.generation,
         rows: { harbour_vessel: (options.rows ?? []).map((row) => toVesselRow(row)) },
         changeLog: (options.entries ?? []).map((entry) => ({
           batch: entry.batch,

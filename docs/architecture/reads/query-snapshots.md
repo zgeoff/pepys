@@ -28,8 +28,8 @@ can combine snapshots at different fact-log positions.
 Keep the transaction and its attachments local to the store read so a later read can see commits to
 the same version. On exit, the reader rolls back any open transaction and closes the connection if
 Kysely initialized its driver. It holds a separate read-only handle so Turso can attach a store
-while the host has it open for writing. When the reader releases a read's handles, it closes any
-replaced handles that no active read uses.
+while the host has it open for writing. The last reader closes the handle before releasing the
+shared lock on the version directory.
 
 The query builder combines declared entity views and links from the attached stores in `entity` and
 `link_effective`. Use the query builder for the shared rows or qualify a consumer's own view in raw

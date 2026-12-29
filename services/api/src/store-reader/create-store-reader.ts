@@ -1,4 +1,7 @@
+import { dlopen } from 'bun:ffi';
+import { closeSync, openSync } from 'node:fs';
 import { realpath } from 'node:fs/promises';
+import { platform } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import type { ConsumerDeclaration, ConsumersDB, StoreReader } from '@pepys/kit';
 import { createTursoDialect } from '@pepys/store-turso';
@@ -71,11 +74,14 @@ export function createStoreReader(options: StoreReaderOptions): StoreReader {
     return keeper;
   };
 
-  // A retired file may have had no call open when the host swapped it, so each call that ends
-  // closes every idle retired file, not only the files it held.
+  // Close the last handle before the call releases its shared directory lock.
   const releaseKeepers = async (held: readonly FileKeeper[]): Promise<void> => {
     for (const keeper of held) {
       keeper.lifecycle.send({ type: 'release' });
+
+      if (keeper.lifecycle.getSnapshot().context.readers === 0) {
+        retireKeeper(keeper);
+      }
     }
 
     const idle = [...unclosed].filter((keeper) =>
@@ -121,10 +127,12 @@ export function createStoreReader(options: StoreReaderOptions): StoreReader {
 
   return {
     withConsumers: async (consumers, work, callOptions) => {
+      using locks = new DisposableStack();
+
       // every file resolves before anything opens, so a swap during the call changes nothing
       const [required, optional] = await Promise.all([
-        readCurrentFiles(options.storeDirectory, consumers),
-        readCurrentFiles(options.storeDirectory, callOptions?.whenCurrent ?? []),
+        readCurrentFiles(locks, options.storeDirectory, consumers),
+        readCurrentFiles(locks, options.storeDirectory, callOptions?.whenCurrent ?? []),
       ]);
 
       const plan = pickAttachedFiles(required, optional);
@@ -176,6 +184,10 @@ export function createStoreReader(options: StoreReaderOptions): StoreReader {
           }
         } finally {
           await db.destroy();
+
+          // A metadata-only call never starts the dialect, so destroy can leave
+          // the connection and its attachments open.
+          await connection.close();
         }
       } finally {
         await releaseKeepers(held);
@@ -200,18 +212,55 @@ async function openFile(path: string): Promise<OpenedFile> {
 }
 
 function readCurrentFiles(
+  locks: DisposableStack,
   storeDirectory: string,
   consumers: readonly ConsumerDeclaration[],
 ): Promise<CurrentFile[]> {
   return Promise.all(
     consumers.map(async (consumer) => {
-      const path = await readRealPath(
-        join(storeDirectory, consumer.name, 'current', 'consumer.db'),
-      );
+      const path = await lockCurrentFile(locks, join(storeDirectory, consumer.name, 'current'));
 
       return { consumer, path };
     }),
   );
+}
+
+// Match Rust's shared, nonblocking flock on the version directory. A swap
+// between resolution and locking means we must select the new version instead.
+const library = platform() === 'darwin' ? 'libSystem.B.dylib' : 'libc.so.6';
+
+const libc = dlopen(library, {
+  flock: { args: ['i32', 'i32'], returns: 'i32' },
+});
+
+async function lockCurrentFile(locks: DisposableStack, current: string): Promise<string | null> {
+  const sharedNonblocking = 1 | 4;
+
+  for (;;) {
+    const directory = await readRealPath(current);
+
+    if (directory === null || locks.disposed) {
+      return null;
+    }
+
+    const descriptor = openSync(directory, 'r');
+
+    locks.defer(() => {
+      closeSync(descriptor);
+    });
+
+    const acquired = libc.symbols.flock(descriptor, sharedNonblocking) === 0;
+
+    if ((await readRealPath(current)) !== directory) {
+      continue;
+    }
+
+    if (!acquired) {
+      throw new Error(`Could not lock ${directory} for a store read`);
+    }
+
+    return readRealPath(join(directory, 'consumer.db'));
+  }
 }
 
 async function readRealPath(path: string): Promise<string | null> {

@@ -36,11 +36,11 @@ refuses to replay if it finds a conflict.
 ## Replay and publication
 
 `pepys up` starts an unfinished build again from the first record. The host runs builds of the same
-version one at a time so one attempt cannot clear the database another is building. The host resumes
-a previous version from the committed offsets in its retained database. It refuses to reuse the
-version if it finds a version record it cannot read. To roll back, pass `--version` with a version
-recorded as `previous`. When the requested version is already current, the host catches it up in
-place under the consumer's writer lock and skips the swap.
+version one at a time so one attempt cannot clear the database another is building. The host replays
+the facts from the start if it has deleted the old database. It refuses to reuse the version if it
+finds a version record it cannot read. To roll back, pass `--version` with a version recorded as
+`previous`. When the requested version is already current, the host catches it up in place under the
+consumer's writer lock and skips the swap.
 
 The host samples each stream's tail separately and reads toward those tails. It repeats until a pass
 applies zero records. Keep the final catch-up under the same consumer writer lock that the live
@@ -65,8 +65,13 @@ uses the observed tails to limit replay.
 
 ## Readers across a swap
 
-Keep the old database available for
-[active reads](../reads/query-snapshots.md#version-selection-and-transaction) and rollback.
+After the host catches up and publishes a version, it deletes the databases of previous versions. It
+keeps the facts, modules and manifests for rollback. On startup it also checks for old databases
+after catching up the current version.
+
+The API holds a shared lock on the version directory throughout each
+[read](../reads/query-snapshots.md#version-selection-and-transaction). The host waits for readers,
+writers and builds to release the old database before deleting it.
 
 ## Retire a consumer
 

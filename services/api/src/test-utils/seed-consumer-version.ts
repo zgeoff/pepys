@@ -8,6 +8,7 @@ interface ConsumerVersion {
   storeDirectory: string;
   consumer: ConsumerDeclaration;
   version: string;
+  generation?: number | undefined;
   rows?: Readonly<Record<string, readonly Readonly<Record<string, unknown>>[]>>;
   links?: readonly LinkRow[];
   offsets?: readonly { stream: string; lastSeqNum: number }[];
@@ -39,6 +40,10 @@ export async function seedConsumerVersion(options: ConsumerVersion): Promise<str
   try {
     await database.exec(generateSqliteSchema(options.consumer));
     await database.exec(hostTables);
+
+    if (options.generation !== undefined) {
+      await database.exec(`pragma user_version = ${options.generation}`);
+    }
 
     for (const [table, rows] of Object.entries(options.rows ?? {})) {
       for (const row of rows) {

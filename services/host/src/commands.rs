@@ -28,6 +28,8 @@ use crate::schema_check::check_schema;
 use crate::scope::{ScopeRunner, apply_scope_batch};
 use crate::versions::{HostState, VersionState};
 
+mod reclaim;
+
 const DATABASE_FILE: &str = "consumer.db";
 const MODULE_FILE: &str = "module.wasm";
 const CURRENT_LINK: &str = "current";
@@ -181,8 +183,15 @@ async fn replay_to(
         };
         let facts = log.read(stream, next, count).await?;
 
-        if facts.is_empty() {
-            return Ok(applied);
+        if facts.is_empty()
+            || facts
+                .iter()
+                .zip(next..)
+                .any(|(fact, expected)| fact.offset != expected)
+        {
+            return Err(HostError::Stream(format!(
+                "missing records in {stream} from {next} before tail {stop}"
+            )));
         }
 
         match &mut version.runner {
@@ -304,6 +313,8 @@ async fn reconcile_current(
     let linked = std::fs::read_link(consumer_dir.join(CURRENT_LINK)).ok();
 
     if let Some(version) = pick_link_target(recorded.as_deref(), linked.as_deref()) {
+        crate::consumer::check_hash("current version", version)?;
+        reclaim::finish_rebuild(&consumer_dir.join(version))?;
         repoint_current(consumer_dir, version)?;
     }
 
@@ -530,7 +541,7 @@ pub(crate) async fn run_task(
 ) -> Result<(), HostError> {
     let consumer_dir = config.consumer_dir(consumer);
     let _active = crate::retirement::hold_active(&consumer_dir)?;
-    let mut opened: Option<(String, Version)> = None;
+    let mut opened = None;
     let mut failures = 0;
 
     loop {
@@ -559,12 +570,20 @@ pub(crate) async fn run_task(
     }
 }
 
+struct LiveVersion {
+    name: String,
+    version: Version,
+    cleanup_at: Option<tokio::time::Instant>,
+    // Keep the old file until this writer sees the swap and closes its connection.
+    _reader: std::fs::File,
+}
+
 async fn run_pass(
     config: &HostConfig,
     log: &impl FactLog,
     consumer: &str,
     consumer_dir: &Path,
-    opened: &mut Option<(String, Version)>,
+    opened: &mut Option<LiveVersion>,
 ) -> Result<(), HostError> {
     let _lock = WriterLock::acquire(consumer_dir, LOCK_WAIT).await?;
     let state = config.host_state().await?;
@@ -574,14 +593,28 @@ async fn run_pass(
     let directory = current_version_dir(consumer_dir)?;
     let name = name_of(&directory);
 
-    if should_open_version(opened.as_ref().map(|(open, _)| open.as_str()), &name) {
+    if should_open_version(opened.as_ref().map(|open| open.name.as_str()), &name) {
         let version = read_version(&directory)?;
-
-        *opened = Some((name, open_version(&directory, &version).await?));
+        let reader = std::fs::File::open(&directory)?;
+        reader.lock_shared()?;
+        *opened = Some(LiveVersion {
+            name,
+            version: open_version(&directory, &version).await?,
+            cleanup_at: Some(tokio::time::Instant::now()),
+            _reader: reader,
+        });
     }
 
-    if let Some((_, version)) = opened.as_mut() {
-        catch_up(version, log).await?;
+    if let Some(live) = opened.as_mut() {
+        catch_up(&mut live.version, log).await?;
+        if live
+            .cleanup_at
+            .is_some_and(|at| at <= tokio::time::Instant::now())
+        {
+            let pending = reclaim::previous(consumer_dir, &state, consumer, &live.name).await;
+            live.cleanup_at =
+                pending.then(|| tokio::time::Instant::now() + Duration::from_secs(30));
+        }
     }
 
     Ok(())
@@ -785,19 +818,32 @@ async fn up_version(
 
     let state = config.host_state().await?;
 
-    if pick_build_start(name, state.state(consumer, name).await?)? == BuildStart::Again {
-        if directory.exists() {
-            std::fs::remove_dir_all(&directory)?;
-        }
+    let rebuild =
+        if pick_build_start(name, state.state(consumer, name).await?)? == BuildStart::Again {
+            if directory.exists() {
+                std::fs::remove_dir_all(&directory)?;
+            }
 
-        state.register(consumer, name).await?;
-    }
+            state.register(consumer, name).await?;
+            None
+        } else {
+            reclaim::begin_rebuild(&directory)?
+        };
 
     std::fs::create_dir_all(&directory)?;
     write_durably(&directory.join(MODULE_FILE), bytes)?;
     write_version(&directory, version)?;
 
     let mut opened = open_version(&directory, version).await?;
+    if let Some(generation) = rebuild {
+        // Replay may regroup facts into different batches. A cursor from the
+        // original feed must never address a batch in the rebuilt database.
+        opened
+            .store
+            .connection
+            .execute(&format!("PRAGMA user_version = {generation}"), ())
+            .await?;
+    }
 
     // Replay while the live version keeps writing, then pause its writer for the last stretch.
     catch_up(&mut opened, log).await?;
@@ -817,7 +863,11 @@ async fn up_version(
     state
         .swap_current(consumer, current.as_deref(), name)
         .await?;
+    if rebuild.is_some() {
+        reclaim::finish_rebuild(&directory)?;
+    }
     repoint_current(&consumer_dir, name)?;
+    reclaim::previous(&consumer_dir, &state, consumer, name).await;
 
     Ok(format!("{consumer} {name}: swapped\n"))
 }
@@ -894,6 +944,7 @@ async fn keep_current(
 
     catch_up(&mut opened, log).await?;
 
+    reclaim::previous(&consumer_dir, &state, &version.name, &version.version).await;
     Ok(Some(no_swap_report(&version.name, &version.version)))
 }
 
@@ -938,13 +989,19 @@ async fn compare_with_current(
 ) -> Result<serde_json::Value, HostError> {
     // The previewed version stops where the current one stands, so records that only the
     // previewed version has read never show as a change.
+    let consumer_dir = config.consumer_dir(consumer);
+    let lock = WriterLock::acquire(&consumer_dir, LOCK_WAIT).await?;
     let current = read_current_version(config, consumer)?;
     let (before, stops) = if let Some(current) = &current {
-        let directory = current_version_dir(&config.consumer_dir(consumer))?;
+        let directory = current_version_dir(&consumer_dir)?;
+        let reader = std::fs::File::open(&directory)?;
+        reader.lock_shared()?;
+        drop(lock);
         let store = open_store(&directory.join(DATABASE_FILE)).await?;
 
         read_rows_and_stops(&store, &current.manifest).await?
     } else {
+        drop(lock);
         let mut stops = BTreeMap::new();
 
         for stream in previewed.manifest.input.streams() {
@@ -1146,6 +1203,7 @@ mod tests {
         );
     }
 
+    mod reclaim_previous;
     mod retirement;
 
     #[tokio::test]
@@ -1424,10 +1482,56 @@ mod tests {
             .await
             .expect("the second up");
 
+        let dir = ctx.config.consumer_dir(&first.name);
+        assert!(!dir.join(&first.version).join(DATABASE_FILE).exists());
+        // Simulate a stop between unlinking the main file and removing its sidecars.
+        std::fs::write(dir.join(&first.version).join("consumer.db-wal"), "stale").expect("old WAL");
+        let old = dir.join(&first.version);
+        assert_eq!(
+            reclaim::begin_rebuild(&old).expect("begin rollback"),
+            Some(1)
+        );
+        let partial = open_store(&old.join(DATABASE_FILE))
+            .await
+            .expect("partial store");
+        partial
+            .connection
+            .execute("CREATE TABLE incomplete(id INTEGER PRIMARY KEY)", ())
+            .await
+            .expect("stopped replay");
+        drop(partial);
+        up_listed(&ctx.config, &log, &second_file, None)
+            .await
+            .expect("keep current");
+        assert!(old.join(DATABASE_FILE).exists());
         up_kept(&ctx.config, &log, "github_pull_request", &version_hash('a'))
             .await
             .expect("the kept up");
 
+        let rebuilt = open_store(&dir.join(&first.version).join(DATABASE_FILE))
+            .await
+            .expect("store");
+        assert_eq!(
+            read_offset(&rebuilt, STREAM).await.expect("offset"),
+            Some(0)
+        );
+        assert!(!dir.join(version_hash('b')).join(DATABASE_FILE).exists());
+        let mut generation = rebuilt
+            .connection
+            .query("PRAGMA user_version", ())
+            .await
+            .expect("feed generation");
+        assert_eq!(
+            generation
+                .next()
+                .await
+                .expect("query")
+                .expect("row")
+                .get::<i64>(0)
+                .expect("generation"),
+            2
+        );
+        assert!(!old.join("rebuilding").exists());
         assert_eq!(
             read_current_version(&ctx.config, "github_pull_request").expect("a read"),
             Some(first.to_version())
@@ -2053,9 +2157,23 @@ mod tests {
             .await
             .expect_err("an up stopped before its link");
 
+        let old = ctx
+            .config
+            .consumer_dir(&second.name)
+            .join(version_hash('a'))
+            .join(DATABASE_FILE);
+        assert!(old.is_file());
+        let marker = ctx
+            .config
+            .consumer_dir(&second.name)
+            .join(&second.version)
+            .join("rebuilding");
+        std::fs::write(&marker, "").expect("stop after promotion");
         let report = up_listed(&ctx.config, &log, &second_file, None)
             .await
             .expect("an up");
+        assert!(!old.exists());
+        assert!(!marker.exists());
 
         assert_eq!(
             report,
