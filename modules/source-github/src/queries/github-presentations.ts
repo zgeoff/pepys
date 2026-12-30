@@ -17,7 +17,7 @@ export const githubPresentations = [
   definePresentation({
     consumer: githubPullRequestConsumer,
     kind: 'github:pull_request',
-    search: ['number', 'merge_commit_sha'],
+    search: ['number'],
     searchField: 'body',
     summary: (row) => ({
       number: row.number,
