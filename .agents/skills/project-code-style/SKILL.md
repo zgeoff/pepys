@@ -73,7 +73,9 @@ modules/example/src/
 - Give each consumer of a source two files in the source's package, `modules/source-<source>/`.
   These are the exceptions to a folder per feature:
   - its `defineConsumer` declaration in `src/<consumer-file>-consumer.ts`, such as
-    [`github-pull-request-consumer.ts`](../../../modules/source-github/src/github-pull-request-consumer.ts);
+    [`github-pull-request-consumer.ts`](../../../modules/source-github/src/github-pull-request-consumer.ts).
+    When `src/` already holds 8 files beside `index.ts`, the most the lint allows, put the
+    declaration in a feature folder, such as `src/reviews/`;
   - the consumer itself in `src/consumers/<consumer-file>.consumer.ts`, with its test beside it as
     `<consumer-file>.consumer.test.ts`. The `.consumer` suffix marks a file that scriptc loads and
     whose exports it fixes (`init`, `update`, and `applyFact` or `applyScope`), so the file is not

@@ -46,12 +46,43 @@ bunx pepys build deployment.ts --out build
   GitHub's webhook deliveries as facts.
 - **Tables:** its consumers, such as `githubPullRequestConsumer`, build tables of pull requests,
   releases, commits, deploys and the status of each workflow.
+- **[Repositories, reviews, comments and issues](#repositories-reviews-comments-and-issues):** start
+  from a pull request and get its reviews, review threads and comments.
 - **[Workflow status](#workflow-status):** `githubWorkflowStatusConsumer` keeps the newest result of
   each workflow on a repo's default branch.
 - **[The delivery query](../../apps/cli/e2e/journey-three-plugins.test.ts):** To read merge, release
   and deploy times for each pull request in your own query, pass
   [`githubDelivery.consumers`](./src/queries/github-delivery.test.ts) as its `reads`. Run
   `select(input).execute(db)` and give the result's `rows` to `parse`.
+
+## Repositories, reviews, comments and issues
+
+Read an entity by its ID or by one of its aliases, such as `acme/harbour#31`, and follow its links.
+Look up a pull request or an issue as `<owner>/<repo>#<number>`, a merged pull request also by its
+merge commit's SHA, and a repository as `<owner>/<repo>`. Every kind but a review thread also takes
+its URL.
+
+| Kind                         | Link to its parent                            |
+| ---------------------------- | --------------------------------------------- |
+| `github:pull_request`        | `in_repository` to the repository             |
+| `github:issue`               | `in_repository` to the repository             |
+| `github:pull_request_review` | `reviews` to the pull request                 |
+| `github:review_thread`       | `thread_on` to the pull request               |
+| `github:review_comment`      | `comment_in` to the review thread             |
+| `github:issue_comment`       | `comment_on` to the pull request or the issue |
+| `github:repo`                | none                                          |
+
+- `in_repository` is a hub link type, so `neighbourhood` follows it only with `includeHubs`.
+- pepys writes no link from a pull request to an issue. Read the pull request's body, and look up
+  the issue as `<owner>/<repo>#<number>`.
+- pepys stores comments, review threads, reviews and issues only from the day the GitHub App
+  subscribes to their events. An older pull request with no comments in pepys can have some on
+  GitHub.
+- A repository's row comes from its `repository` events and from the copy in each pull request
+  event, so it is as old as the newest of the two. `updated_at` shows its age.
+- A comment that GitHub deleted drops out of lookups, and its thread stays. An issue that moves to
+  another repository keeps its old row.
+- A review's title is its state. Read the review's body for the rest.
 
 ## Workflow status
 

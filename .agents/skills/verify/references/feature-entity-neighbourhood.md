@@ -13,6 +13,9 @@ reads one entity by its ID or an alias with `get_entity`, and walks the links ar
   depth of up to 3 links, a list of link types, and other limits.
 - unresolved: a link whose far end has no row yet, such as a voyage that cites a pull request pepys
   hasn't heard of, appears in `unresolved`. It resolves once the pull request arrives.
+- a pull request's conversation: its reviews, review threads and comments link to it, and a review
+  comment links to its thread. An issue and its comments link the same way. A comment sent before
+  its pull request gets its link when the pull request arrives.
 - links from another source: the logbook plug-in, a source from outside pepys, records voyages from
   a signed fact batch. Its consumer writes a `logbook_voyage_cites` link from a voyage to each pull
   request the voyage cites.
@@ -35,6 +38,9 @@ bun verify query entity --id 'acme/harbour#47'
 bun verify query neighbourhood --id github:pull_request:1874433056
 ```
 
+- For a conversation, send `--event reviewed`, `commented`, `annotated` (a comment on a line) or
+  `resolved` (that line's thread) with the pull request's `--number`, and `--event filed` with a
+  `--number` and `--title` for an issue.
 - Read the pull request's neighbourhood before `send-voyage` and again after it, to show the voyage
   made the link.
 - Walk from the voyage too, `--id logbook:voyage:v-47`, to see the same link from its other end.
