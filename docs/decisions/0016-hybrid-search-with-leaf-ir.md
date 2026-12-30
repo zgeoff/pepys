@@ -8,14 +8,16 @@
 ## Decision
 
 pepys uses LEAF-IR to embed text locally on the CPU and stores the vectors in Turso. It combines
-Turso's full-text and vector search rankings with reciprocal rank fusion.
+Turso's full-text and vector search rankings with reciprocal rank fusion, and counts meaning for
+more than words.
 
 ## Why
 
 When people and agents ask plain-text questions about the owner's data, they need exact matches and
 matches by meaning. Full-text search finds terms such as identifiers, and vector search finds
-related passages. On 8,695 of the owner's pull requests, 88% of 436 issue titles found a pull
-request for the issue in the first ten results. Literal matching found 4% (measured 2026-12).
+related passages. On 8,695 of the owner's pull requests, 120 searches reworded to avoid the title's
+words found the right one in the first ten results 39% of the time. Full-text search alone found
+13%, and literal matching found none (measured 2026-12).
 
 ## Rejected alternatives
 
