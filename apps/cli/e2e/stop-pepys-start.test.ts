@@ -1,25 +1,34 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { stopProcessGroup } from '@pepys/stack/stop-process-group';
 import { waitFor } from '@zgeoff/testing';
 import { claimFreePorts } from '@zgeoff/testing/process';
 import invariant from 'tiny-invariant';
+import { z } from 'zod';
 import { buildDeploymentEnvironment } from '../src/test-utils/build-deployment-environment.ts';
 
 // A second deployment beside the one the preload runs, on its own ports and store.
 async function setupTest() {
   const hostBinary = process.env['PEPYS_HOST_BIN'];
+  const builtConsumers = process.env['PEPYS_CONSUMERS'];
 
   invariant(
-    hostBinary !== undefined,
+    hostBinary !== undefined && builtConsumers !== undefined,
     'run the e2e lane with bun run test:e2e, which preloads apps/cli/e2e/start-stack.ts',
   );
 
   const storeDirectory = await mkdtemp(join(tmpdir(), 'pepys-start-'));
 
   onTestFinished(() => rm(storeDirectory, { recursive: true, force: true }));
+
+  const listedConsumer = z.looseObject({ name: z.string(), path: z.string() });
+
+  const consumersFile = z
+    .string()
+    .transform((text): unknown => JSON.parse(text))
+    .pipe(z.looseObject({ consumers: z.array(listedConsumer) }));
 
   return {
     runStart: (
@@ -55,6 +64,24 @@ async function setupTest() {
 
       return child;
     },
+
+    // a consumers file with only the named consumer, so the host compiles one module
+    writeConsumersFile: async (name: string): Promise<string> => {
+      const path = join(storeDirectory, 'consumers.json');
+
+      const text = await readFile(builtConsumers, 'utf8');
+
+      const built = consumersFile.parse(text);
+      const consumer = built.consumers.find((listed) => listed.name === name);
+
+      invariant(consumer !== undefined, `the e2e deployment lists no consumer ${name}`);
+
+      // the host refuses a module outside the folder of its consumers file
+      await cp(join(dirname(builtConsumers), consumer.path), join(storeDirectory, consumer.path));
+      await writeFile(path, JSON.stringify({ ...built, consumers: [consumer] }));
+
+      return path;
+    },
     hostBinary,
   };
 }
@@ -62,11 +89,13 @@ async function setupTest() {
 test('it exits 0 on SIGTERM once the host has stopped', async () => {
   const ctx = await setupTest();
 
-  const start = ctx.runStart(ctx.hostBinary);
+  const start = ctx.runStart(ctx.hostBinary, undefined, {
+    PEPYS_CONSUMERS: await ctx.writeConsumersFile('ledger_account'),
+  });
+
   const lines: string[] = [];
 
-  // the host prints a line for each consumer it made current, the last of the e2e deployment's
-  // being the ledger's, after ingest and the API listen
+  // the host prints a line once it has made the consumer current, after ingest and the API listen
   const reading = (async () => {
     for await (const chunk of start.stdout) {
       lines.push(new TextDecoder().decode(chunk));
