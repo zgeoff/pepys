@@ -65,12 +65,7 @@ function mapFact(factJSON: string): GithubRepositoryOperation[] {
 
   const id = toGithubRepoID(`${repositoryID}`);
   const stored = readGithubRepositoryRow(id);
-
-  // a `repository` fact with no update time takes the time ingest gave it, from the creation time
-  const updatedAt =
-    findString(findField(repository, 'updated_at')) ?? (isCopy ? null : toGithubTime(at));
-
-  const given = updatedAt === null ? undefined : buildRow(id, repository, updatedAt);
+  const given = buildRow(id, repository);
 
   const wins =
     given !== undefined &&
@@ -113,14 +108,14 @@ function collectAliases(row: GithubRepositoryRow): GithubRepositoryAliasRow[] {
 function buildRow(
   id: GithubRepositoryRow['id'],
   repository: unknown,
-  updatedAt: string,
 ): GithubRepositoryRow | undefined {
   const fullName = findField(repository, 'full_name');
   const url = findField(repository, 'html_url');
   const isPrivate = findField(repository, 'private');
   const isArchived = findField(repository, 'archived');
+  const updatedAt = findField(repository, 'updated_at');
 
-  if (typeof fullName !== 'string' || typeof url !== 'string') {
+  if (typeof fullName !== 'string' || typeof url !== 'string' || typeof updatedAt !== 'string') {
     return undefined;
   }
 
@@ -147,12 +142,6 @@ function findUserID(user: unknown): EntityID | null {
   const id = findField(user, 'id');
 
   return typeof id === 'number' ? toEntityID(`github:user:${id}`) : null;
-}
-
-// GitHub writes its times with no milliseconds, and ingest writes the ones it converts with them.
-// Times compare as text, where "07:00:00Z" sorts after "07:00:00.000Z", so both take one form.
-function toGithubTime(time: string): string {
-  return time.replace('.000Z', 'Z');
 }
 
 function findString(value: unknown): string | null {

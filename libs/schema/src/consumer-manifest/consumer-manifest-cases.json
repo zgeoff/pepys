@@ -443,10 +443,10 @@
           },
           {
             "name": "github_repository",
-            "module": "f61ea58dd2ef62029a675bfeb1b41dd7c09db5072ab73f7cf0542c78a4d8850b",
-            "path": "github_repository/f61ea58dd2ef62029a675bfeb1b41dd7c09db5072ab73f7cf0542c78a4d8850b.wasm",
+            "module": "80c63007553b49d995a3fecf5e773d428e19d293c7c6addedd9b1f9f922ce7fa",
+            "path": "github_repository/80c63007553b49d995a3fecf5e773d428e19d293c7c6addedd9b1f9f922ce7fa.wasm",
             "pins": {},
-            "version": "ca6813a269cd3b8d9afa59641c39b48fba2e8a3adedfbf9b131993422c1736de",
+            "version": "d9fa2fbc68862dec854131a272b7922e4d76dce2f6c9f653cf8b12950d8e1eb5",
             "manifest": {
               "name": "github_repository",
               "input": {
