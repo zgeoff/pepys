@@ -2,8 +2,8 @@
 
 `pepys_search` answers with the records that hold the query as written, and then with the records
 that are near it in words or in meaning. The API makes the meaning itself: it runs a small embedding
-model on the CPU, and keeps a vector for each record in a Turso file, `search.db`, in the store
-folder. The file holds nothing that the store doesn't, so the API can build it again at any time.
+model on the CPU, and keeps a vector for each record it may search in a Turso file, `search.db`, in
+the store folder. The file is built only from the store, so the API can build it again at any time.
 
 ```mermaid
 flowchart LR
@@ -51,7 +51,7 @@ changed.
 A pass runs when the API starts, and the next one a short wait after the last one ends. Searches go
 on while a pass runs. The first pass after a start, and the first after a consumer's version
 changes, reads every record, which picks up a change in how a consumer or a presentation reads the
-text. Any other pass reads only the records whose update time changed. A record is embedded again
+text. Any other pass reads only the records whose update time changed. A pass embeds a record again
 only when its title or body changed. A pass reads 50 records at a time, in a store call of its own,
 because the stored payloads don't fit in memory together, and a lock on a consumer file must not
 outlive the embedding. A consumer with no current version keeps what the index holds of it.
