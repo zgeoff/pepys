@@ -23,6 +23,7 @@ const item = z.object({
   unresolved: z.boolean().optional(),
 });
 
+const searchItem = item.extend({ match: z.enum(['text', 'similar']) });
 const direction = z.enum(['incoming', 'outgoing']).describe('Direction from the starting record.');
 const connection = z.object({ relationship: z.string(), direction, label: z.string() });
 const pageInput = { limit: z.number() };
@@ -67,8 +68,10 @@ export function buildExplorationTools(context: QueryContext): ToolDefinition[] {
     };
   };
 
+  const searches = describeSearch(context);
+
   const search = z.object({
-    query: reference.describe('Literal text in a title, alias or search column, such as harbour.'),
+    query: reference.describe(searches.query),
     kind,
     source: reference.optional().describe('Source such as dock. Omit for every visible source.'),
     from: z.iso
@@ -141,12 +144,11 @@ export function buildExplorationTools(context: QueryContext): ToolDefinition[] {
   return [
     {
       name: 'pepys_search',
-      description:
-        'Finds records by literal text and returns titles, kinds and IDs. Use it when you know a name or part of a title. Exact matches come first, with at most 20 records per page.',
+      description: searches.description,
       guidance: { pepys_get: 'For a known ID or alias use pepys_get.' },
       input: search,
       output: coverage,
-      page: { key, item },
+      page: { key, item: searchItem },
       reads: [],
       narrow,
       handler: (call: Call) =>
@@ -238,4 +240,22 @@ export function buildExplorationTools(context: QueryContext): ToolDefinition[] {
       handler: (call: Call) => readPath(scope(call), path.parse(call.input)),
     },
   ];
+}
+
+// What the search tool tells a model, which depends on whether similar records are on.
+function describeSearch(context: QueryContext) {
+  if (!context.search) {
+    return {
+      description:
+        'Finds records by literal text and returns titles, kinds and IDs. Use it when you know a name, an ID such as a commit hash, or part of a title. Exact matches come first, with at most 20 records per page.',
+      query: 'Literal text in a title, alias or search column, such as harbour.',
+    };
+  }
+
+  return {
+    description:
+      'Finds records by text or by meaning and returns titles, kinds and IDs. Use it when you know a name or an ID such as a commit hash, or can only say what a record is about. A record with match text holds your query in its title, an alias or a search column, and these come first; one with match similar is only near it in words or meaning, so judge it by its title. A query of one word with a digit finds similar records by that word only. It returns at most 20 records per page.',
+    query:
+      'A name, an ID, or a description of what you look for, such as harbour or stop two deploys running at once.',
+  };
 }

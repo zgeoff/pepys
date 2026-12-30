@@ -165,7 +165,7 @@ test('it finds a vessel by a Unicode alias alone and returns its title', async (
   });
 
   const content = {
-    items: [{ id: 'harbour:vessel:7', kind: 'harbour:vessel', title: 'Tern' }],
+    items: [{ id: 'harbour:vessel:7', kind: 'harbour:vessel', title: 'Tern', match: 'text' }],
     total: 1,
     live: true,
   };

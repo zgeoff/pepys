@@ -10,6 +10,7 @@ import { checkMCPTools } from '../app/check-mcp-tools.ts';
 import { createApp } from '../app/create-app.ts';
 import { readAPIConfig } from '../config/read-api-config.ts';
 import type { APIConfig, MCPConfig } from '../config/read-api-config.ts';
+import { startLeafEncoder } from '../encoder/leaf-ir/start-leaf-encoder.ts';
 import type { FeedRuntime } from '../feeds/types.ts';
 import { runClients } from '../oauth/admin/run-clients.ts';
 import { runGrants } from '../oauth/admin/run-grants.ts';
@@ -17,6 +18,8 @@ import { runPasskeys } from '../oauth/admin/run-passkeys.ts';
 import { startMCPHTTPServer } from '../oauth/http/start-mcp-http-server.ts';
 import { buildQueryContext } from '../queries/build-query-context.ts';
 import type { QueryContext } from '../queries/types.ts';
+import { startSearchIndex } from '../search-index/start-search-index.ts';
+import type { SearchIndex } from '../search-index/start-search-index.ts';
 import { createStoreReader } from '../store-reader/create-store-reader.ts';
 import { createMCPRouter } from '../tools/create-mcp-router.ts';
 import { parseAPIArguments } from './parse-api-arguments.ts';
@@ -32,7 +35,8 @@ interface ServeAPIOptions {
   // false leaves SIGINT and SIGTERM to the caller, who stops the API through the returned function
   exitOnSignal?: boolean;
 
-  // the clock of the feeds' one-second check and keep-alive; the system clock when left out
+  // the clock of the feeds' one-second check and keep-alive, and of the search index's passes; the
+  // system clock when left out
   clock?: Clock;
 }
 
@@ -85,8 +89,13 @@ export async function serveAPI(options: ServeAPIOptions): Promise<() => Promise<
   };
 
   let stopServer: () => Promise<void>;
+  let searchIndex: SearchIndex | null;
 
   try {
+    searchIndex = await startSimilarSearch(context, config.value, feeds.clock);
+
+    context.search = searchIndex;
+
     stopServer = await startServer(context, config.value, feeds);
   } catch (error) {
     console.error('the api failed to start', error);
@@ -99,6 +108,8 @@ export async function serveAPI(options: ServeAPIOptions): Promise<() => Promise<
 
     await stopServer();
 
+    // the index reads the store until its batch in flight ends
+    await searchIndex?.stop();
     await store.close();
   };
 
@@ -149,6 +160,42 @@ function runAdminCommand(
     .exhaustive();
 }
 
+// Null when PEPYS_SEARCH_MODEL_DIR is unset: no runtime loads and no index is kept.
+async function startSimilarSearch(
+  context: QueryContext,
+  config: APIConfig,
+  clock: Clock,
+): Promise<SearchIndex | null> {
+  if (config.searchModelDirectory === null) {
+    return null;
+  }
+
+  const encoder = await startLeafEncoder(config.searchModelDirectory);
+
+  if (!encoder.ok) {
+    throw new Error(encoder.failure);
+  }
+
+  const index = await startSearchIndex({
+    store: context.store,
+    deployment: context.deployment,
+    encoder: encoder.value,
+    storeDirectory: config.storeDirectory,
+    clock,
+    logError,
+  });
+
+  if (!index.ok) {
+    throw new Error(index.failure);
+  }
+
+  return index.value;
+}
+
+function logError(message: string, error: unknown): void {
+  console.error(message, error);
+}
+
 async function startServer(
   context: QueryContext,
   config: APIConfig,
@@ -172,10 +219,6 @@ async function startServer(
   console.log(`api listening on ${server.listening}, serving /mcp at ${server.origin}/mcp`);
 
   return () => server.stop();
-}
-
-function logError(message: string, error: unknown): void {
-  console.error(message, error);
 }
 
 function startOAuthServer(

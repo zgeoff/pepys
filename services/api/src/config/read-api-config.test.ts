@@ -10,14 +10,26 @@ test('it reads the store directory and the listen address from the environment',
 
   expect(readAPIConfig(environment)).toStrictEqual({
     ok: true,
-    value: { storeDirectory: '/var/pepys', host: '0.0.0.0', port: 9191, mcp: null },
+    value: {
+      storeDirectory: '/var/pepys',
+      host: '0.0.0.0',
+      port: 9191,
+      searchModelDirectory: null,
+      mcp: null,
+    },
   });
 });
 
 test('it listens on 127.0.0.1 and port 8081 when neither is set', () => {
   expect(readAPIConfig({ PEPYS_STORE_DIR: '/var/pepys' })).toStrictEqual({
     ok: true,
-    value: { storeDirectory: '/var/pepys', host: '127.0.0.1', port: 8081, mcp: null },
+    value: {
+      storeDirectory: '/var/pepys',
+      host: '127.0.0.1',
+      port: 8081,
+      searchModelDirectory: null,
+      mcp: null,
+    },
   });
 });
 
@@ -26,7 +38,13 @@ test('it listens on 127.0.0.1 and port 8081 when both are set to an empty value'
 
   expect(readAPIConfig(environment)).toStrictEqual({
     ok: true,
-    value: { storeDirectory: '/var/pepys', host: '127.0.0.1', port: 8081, mcp: null },
+    value: {
+      storeDirectory: '/var/pepys',
+      host: '127.0.0.1',
+      port: 8081,
+      searchModelDirectory: null,
+      mcp: null,
+    },
   });
 });
 
@@ -64,6 +82,7 @@ test('it reads what /mcp needs once the public URL is set', () => {
       storeDirectory: '/var/pepys',
       host: '127.0.0.1',
       port: 8081,
+      searchModelDirectory: null,
       mcp: {
         publicURL: 'https://pepys.example.com',
         authDirectory: '/var/pepys-auth',
@@ -89,6 +108,7 @@ test('it reads the service-token file beside the public URL', () => {
       storeDirectory: '/var/pepys',
       host: '127.0.0.1',
       port: 8081,
+      searchModelDirectory: null,
       mcp: {
         publicURL: 'https://pepys.example.com',
         authDirectory: '/var/pepys-auth',
@@ -123,3 +143,32 @@ test('it refuses a service-token file without a public URL', () => {
     failure: ['PEPYS_API_PUBLIC_URL is not set, and PEPYS_API_SERVICE_TOKENS_FILE needs it'],
   });
 });
+
+test('it takes the model folder of search by meaning once telemetry is off', () => {
+  const config = readAPIConfig({
+    PEPYS_STORE_DIR: '/var/lib/harbour/store',
+    PEPYS_SEARCH_MODEL_DIR: '/var/lib/harbour/model',
+    ORT_DISABLE_TELEMETRY: '1',
+  });
+
+  expect(config).toMatchObject({
+    ok: true,
+    value: { searchModelDirectory: '/var/lib/harbour/model' },
+  });
+});
+
+test.each([[undefined], [''], ['0'], ['true']])(
+  'it refuses the model folder while ORT_DISABLE_TELEMETRY is %p',
+  (telemetry) => {
+    const config = readAPIConfig({
+      PEPYS_STORE_DIR: '/var/lib/harbour/store',
+      PEPYS_SEARCH_MODEL_DIR: '/var/lib/harbour/model',
+      ORT_DISABLE_TELEMETRY: telemetry,
+    });
+
+    expect(config).toStrictEqual({
+      ok: false,
+      failure: ['ORT_DISABLE_TELEMETRY is not 1, and PEPYS_SEARCH_MODEL_DIR needs it'],
+    });
+  },
+);

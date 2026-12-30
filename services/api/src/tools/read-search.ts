@@ -2,6 +2,8 @@ import { entityIDSchema } from '@pepys/kit';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { compareText } from '../queries/neighbourhood/compare-text.ts';
+import { isIdentifier } from '../utils/is-identifier.ts';
+import { toSortTime } from '../utils/to-sort-time.ts';
 import type { Exploration } from './types.ts';
 
 interface Search {
@@ -16,9 +18,16 @@ interface Search {
 const searchTerms = z.array(z.object({ id: entityIDSchema, term: z.string() }));
 
 interface SearchResult {
-  item: { id: string; kind: string; title: string };
+  item: { id: string; kind: string; title: string; match: 'text' | 'similar' };
+
+  // the rank, then the update time and the ID; a similar record's rank holds its position
   key: [number, string, string];
 }
+
+const titleRank = { exact: 0, identifierPrefix: 1, contains: 2 };
+
+// similar records follow every literal match, in the order of the merged lists
+const similarRank = 3;
 
 export async function readSearch(
   scope: Exploration,
@@ -90,10 +99,10 @@ export async function readSearch(
     for (const row of searchTerms.parse(found)) {
       const term = row.term.toLowerCase().replaceAll('ς', 'σ');
 
-      if (term.includes(query) && ranks.get(row.id) !== 0) {
-        const rank = term === query ? 0 : 1;
+      if (term.includes(query)) {
+        const rank = rankTerm(term, query);
 
-        ranks.set(row.id, rank);
+        ranks.set(row.id, Math.min(rank, ranks.get(row.id) ?? rank));
       }
     }
   }
@@ -108,16 +117,10 @@ export async function readSearch(
 
   const matches = new Map<string, SearchResult>();
 
+  // every record that passes the filters, which the similar records are picked from
+  const candidates = new Map<string, (typeof entities)[number]>();
+
   for (const row of entities) {
-    const title = row.title.toLowerCase().replaceAll('ς', 'σ');
-
-    const rank =
-      title === query ? 0 : (ranks.get(row.id) ?? (title.includes(query) ? 1 : undefined));
-
-    if (rank === undefined) {
-      continue;
-    }
-
     const time = toSortTime(row.updated_at);
 
     if (
@@ -127,10 +130,35 @@ export async function readSearch(
       continue;
     }
 
+    candidates.set(row.id, row);
+
+    const title = row.title.toLowerCase().replaceAll('ς', 'σ');
+    const fromTitle = title === query ? titleRank.exact : undefined;
+    const inTitle = title.includes(query) ? titleRank.contains : undefined;
+    const rank = fromTitle ?? ranks.get(row.id);
+    const best = Math.min(rank ?? Infinity, inTitle ?? Infinity);
+
+    if (best === Infinity) {
+      continue;
+    }
+
     matches.set(row.id, {
-      item: { id: row.id, kind: row.kind, title: row.title },
-      key: [rank, time, row.id],
+      item: { id: row.id, kind: row.kind, title: row.title, match: 'text' },
+      key: [best, time, row.id],
     });
+  }
+
+  const similarIDs = await readSimilarIDs(scope, input, candidates);
+
+  for (const [position, id] of similarIDs.entries()) {
+    const row = candidates.get(id);
+
+    if (row && !matches.has(id)) {
+      matches.set(id, {
+        item: { id, kind: row.kind, title: row.title, match: 'similar' },
+        key: [similarRank + position, '', id],
+      });
+    }
   }
 
   const rows = [...matches.values()]
@@ -141,11 +169,32 @@ export async function readSearch(
   return { output, total: matches.size, rows };
 }
 
-function toSortTime(value: string) {
-  return value
-    .replace(/Z$/u, '')
-    .replace(/(?<fraction>\.\d*?)0+$/u, '$<fraction>')
-    .replace(/\.$/u, '');
+function rankTerm(term: string, query: string) {
+  if (term === query) {
+    return titleRank.exact;
+  }
+
+  return isIdentifier(query) && term.startsWith(query)
+    ? titleRank.identifierPrefix
+    : titleRank.contains;
+}
+
+function readSimilarIDs(
+  scope: Exploration,
+  input: Search,
+  candidates: ReadonlyMap<string, { kind: string }>,
+): Promise<string[]> {
+  const search = scope.context.search;
+
+  if (!search) {
+    return Promise.resolve([]);
+  }
+
+  return search.read(input.query, (id) => {
+    const kind = candidates.get(id)?.kind;
+
+    return kind !== undefined && search.kinds.has(kind);
+  });
 }
 
 function compareKeys(left: SearchResult['key'], right: SearchResult['key']) {

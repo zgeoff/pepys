@@ -44,6 +44,7 @@
           "e2e": ["*/*/e2e/**"],
           "cli": ["apps/cli", "apps/cli/**"],
           "api": ["services/api", "services/api/**"],
+          "encoder": ["services/api/src/encoder/**"],
           "ingest": ["services/ingest", "services/ingest/**"],
           "kit": ["libs/kit", "libs/kit/**"],
           "mock-network": ["testing/mock-network", "testing/mock-network/**"],
@@ -142,7 +143,14 @@
             "modules": ["@tursodatabase/database"],
             "from": ["packages"],
             "allow": ["store-turso", "testing-kit", "api"],
-            "reason": "only adapters/store-turso, the test store in testing/testing and the API's read-only store reader open the store's Turso files"
+            "reason": "only adapters/store-turso, the test store in testing/testing and the API open Turso files: the API reads the store's files and writes its own search index"
+          },
+          {
+            "name": "onnx",
+            "modules": ["onnxruntime-node", "@huggingface/tokenizers"],
+            "from": ["packages"],
+            "allow": ["encoder"],
+            "reason": "only the API's encoder adapter loads the ONNX runtime and the model's tokenizer; reach a vector through the Encoder port"
           }
         ],
         "unresolved": [
