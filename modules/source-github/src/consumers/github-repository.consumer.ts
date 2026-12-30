@@ -67,7 +67,9 @@ function mapFact(factJSON: string): GithubRepositoryOperation[] {
   const stored = readGithubRepositoryRow(id);
 
   // a `repository` fact with no update time takes the time ingest gave it, from the creation time
-  const updatedAt = findString(findField(repository, 'updated_at')) ?? (isCopy ? null : at);
+  const updatedAt =
+    findString(findField(repository, 'updated_at')) ?? (isCopy ? null : toGithubTime(at));
+
   const given = updatedAt === null ? undefined : buildRow(id, repository, updatedAt);
 
   const wins =
@@ -139,6 +141,12 @@ function findUserID(user: unknown): EntityID | null {
   const id = findField(user, 'id');
 
   return typeof id === 'number' ? toEntityID(`github:user:${id}`) : null;
+}
+
+// GitHub writes its times with no milliseconds, and ingest writes the ones it converts with them.
+// Times compare as text, where "07:00:00Z" sorts after "07:00:00.000Z", so both take one form.
+function toGithubTime(time: string): string {
+  return time.replace('.000Z', 'Z');
 }
 
 function findString(value: unknown): string | null {
