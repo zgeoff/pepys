@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.9](https://github.com/zgeoff/pepys/compare/v0.6.8...v0.6.9) (2026-12-30)
+
+
+### Features
+
+* **source-github:** query issues, reviews, comments and repos ([#574](https://github.com/zgeoff/pepys/issues/574)) ([1d59c1b](https://github.com/zgeoff/pepys/commit/1d59c1b43b79ec481592636eab88feb81b92bb2b))
+
 ## [0.6.8](https://github.com/zgeoff/pepys/compare/v0.6.7...v0.6.8) (2026-12-30)
 
 ### Bug Fixes
