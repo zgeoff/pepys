@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.8](https://github.com/zgeoff/pepys/compare/v0.6.7...v0.6.8) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** lock minimatch 11.0.31 past its dos advisory ([d7112ec](https://github.com/zgeoff/pepys/commit/d7112ec8e3c6342e843342a8f9664037a582ca40))
+
 ## [0.6.7](https://github.com/zgeoff/pepys/compare/v0.6.6...v0.6.7) (2026-12-29)
 
 ### Features
