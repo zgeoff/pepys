@@ -2,49 +2,23 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
-import type { DeploymentClient } from '@pepys/api';
 import { stopProcessGroup } from '@pepys/stack/stop-process-group';
 import { mintServiceSecret } from '@zgeoff/mcp-auth';
 import { waitFor } from '@zgeoff/testing';
 import { claimFreePorts } from '@zgeoff/testing/process';
 import invariant from 'tiny-invariant';
 import { z } from 'zod';
-import { buildGithubDelivery } from './fixtures/build-github-delivery.ts';
-import type { e2eDeployment } from './fixtures/e2e-deployment.ts';
-import { writeGithubDelivery } from './fixtures/write-github-delivery.ts';
 
-// Sends an invented pull request of its own, then searches it in words that neither its title nor
-// its description holds, on the real model. It reads the model that `bun run search-model:e2e`
-// downloads. The journey that counts the preload's pull requests runs before this file.
+// Searches the invented pull requests that the preload sends, in words that their titles and
+// descriptions don't hold, on the real model. It reads the model that `bun run search-model:e2e`
+// downloads. It sends nothing, so the tests that count the preload's facts hold in any order.
 async function setupTest() {
   const storeDirectory = process.env['PEPYS_STORE_DIR'];
-  const ingestURL = process.env['PEPYS_E2E_INGEST_URL'];
-  const rpcURL = process.env['PEPYS_E2E_API_URL'];
 
   invariant(
-    storeDirectory !== undefined && ingestURL !== undefined && rpcURL !== undefined,
+    storeDirectory !== undefined,
     'run the e2e lane with bun run test:e2e, which preloads apps/cli/e2e/start-stack.ts',
   );
-
-  const delivery = buildGithubDelivery({
-    deliveryID: 'github-search-delivery-1',
-    action: 'opened',
-    title: 'Oil the winch drum',
-    updatedAt: '2026-10-05T09:00:00Z',
-    number: 77,
-    botBody: 'The cable squeaks whenever the crew hauls a load.',
-  });
-
-  await writeGithubDelivery(`${ingestURL}/webhook/github`, delivery);
-
-  const api = createORPCClient<DeploymentClient<typeof e2eDeployment>>(
-    new RPCLink({ url: '/rpc', origin: new URL(rpcURL).origin }),
-  );
-
-  // the host applies the delivery first, so the first pass of the search API reads it
-  await waitFor(() => api.get_entity({ id: 'acme/harbour#77' }));
 
   const directory = await mkdtemp(join(tmpdir(), 'pepys-e2e-search-'));
 
@@ -124,14 +98,18 @@ async function setupTest() {
   };
 }
 
-test('it finds a pull request that a search describes in other words', async () => {
+// two queries with different answers, so no fixed order of the two pull requests passes both
+test.each([
+  ['upgrade a dependency to its newest version', 'Bump the harbour kit'],
+  ['chart of sea levels', 'Add the harbour map and tides'],
+])('it finds the pull request that %p describes in other words', async (query, title) => {
   const ctx = await setupTest();
 
   // the index fills after the API starts
   await waitFor(async () => {
-    const found = await ctx.readFound('lubricating hoisting machinery');
+    const found = await ctx.readFound(query);
 
-    expect(found[0]).toStrictEqual({ title: 'Oil the winch drum', match: 'similar' });
+    expect(found[0]).toStrictEqual({ title, match: 'similar' });
   });
 });
 
@@ -139,8 +117,8 @@ test('it lists an exact match first', async () => {
   const ctx = await setupTest();
 
   await waitFor(async () => {
-    const found = await ctx.readFound('acme/harbour#77');
+    const found = await ctx.readFound('acme/harbour#13');
 
-    expect(found[0]).toStrictEqual({ title: 'Oil the winch drum', match: 'text' });
+    expect(found[0]).toStrictEqual({ title: 'Bump the harbour kit', match: 'text' });
   });
 });
