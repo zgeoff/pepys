@@ -1,4 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { existsSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -7,6 +8,7 @@ import { stopProcessGroup } from '@pepys/stack/stop-process-group';
 import { waitFor } from '@zgeoff/testing';
 import { claimFreePorts } from '@zgeoff/testing/process';
 import invariant from 'tiny-invariant';
+import { writeBuildManifest } from '../src/build/write-build-manifest.ts';
 import { buildDeploymentEnvironment } from '../src/test-utils/build-deployment-environment.ts';
 
 // A second deployment beside the one the preload runs, on its own ports and store.
@@ -19,9 +21,14 @@ async function setupTest() {
     'run the e2e lane with bun run test:e2e, which preloads apps/cli/e2e/start-stack.ts',
   );
 
+  // closes last-in, first-out, so the process stops before its store and consumers are removed
+  const stack = new AsyncDisposableStack();
+
+  onTestFinished(() => stack.disposeAsync());
+
   const storeDirectory = await mkdtemp(join(tmpdir(), 'pepys-start-'));
 
-  onTestFinished(() => rm(storeDirectory, { recursive: true, force: true }));
+  stack.defer(() => rm(storeDirectory, { recursive: true, force: true }));
 
   return {
     // The deployment's consumers.json cut down to the ledger consumer, so that a fresh host compiles
@@ -37,7 +44,7 @@ async function setupTest() {
 
       const directory = await mkdtemp(join(tmpdir(), 'pepys-start-consumers-'));
 
-      onTestFinished(() => rm(directory, { recursive: true, force: true }));
+      stack.defer(() => rm(directory, { recursive: true, force: true }));
 
       // the host refuses a module path outside the folder of consumers.json, so the module moves
       // with the file
@@ -46,11 +53,11 @@ async function setupTest() {
       await mkdir(dirname(modulePath), { recursive: true });
       await copyFile(join(dirname(consumersPath), ledger.path), modulePath);
 
-      const path = join(directory, 'consumers.json');
+      const written = await writeBuildManifest(directory, { ...manifest, consumers: [ledger] });
 
-      await Bun.write(path, JSON.stringify({ ...manifest, consumers: [ledger] }));
+      invariant(written.ok, 'the manifest schema refuses the cut-down consumers.json');
 
-      return path;
+      return written.value;
     },
     runStart: (
       host: string,
@@ -81,13 +88,26 @@ async function setupTest() {
         },
       );
 
-      onTestFinished(() => stopProcessGroup(child));
+      stack.defer(() => stopProcessGroup(child));
 
       return child;
     },
     hostBinary,
+    storeDirectory,
   };
 }
+
+test('it removes the store and the cut-down consumers.json when the test finishes', async () => {
+  const ctx = await setupTest();
+  const consumersPath = await ctx.writeLedgerConsumers();
+
+  onTestFinished(() => {
+    expect([existsSync(ctx.storeDirectory), existsSync(dirname(consumersPath))]).toStrictEqual([
+      false,
+      false,
+    ]);
+  });
+});
 
 test('it exits 0 on SIGTERM once the host has stopped', async () => {
   const ctx = await setupTest();
