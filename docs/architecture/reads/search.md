@@ -47,13 +47,13 @@ The index holds a kind when its presentation names a `searchField`, and the depl
 kind in `mcp.kinds` and the field in `mcp.fields`. A client can't search what it may not read. A
 kind that leaves either list leaves the index on the next pass, with its text.
 
-A pass runs when the API starts and again 30 seconds after the last one ends, and searches go on
-while it runs. The first pass after a start, and the first after a consumer's version changes, reads
-every record, which picks up a change in how a consumer or a presentation reads the text. Any other
-pass reads only the records whose update time changed. A record is embedded again only when its
-title or body changed. A pass reads 50 records at a time, in a store call of its own, because the
-stored payloads don't fit in memory together, and a lock on a consumer file must not outlive the
-embedding. A consumer with no current version keeps what the index holds of it.
+A pass runs when the API starts, and the next one a short wait after the last one ends. Searches go
+on while a pass runs. The first pass after a start, and the first after a consumer's version
+changes, reads every record, which picks up a change in how a consumer or a presentation reads the
+text. Any other pass reads only the records whose update time changed. A record is embedded again
+only when its title or body changed. A pass reads 50 records at a time, in a store call of its own,
+because the stored payloads don't fit in memory together, and a lock on a consumer file must not
+outlive the embedding. A consumer with no current version keeps what the index holds of it.
 
 The API builds `search.db` again when it is missing, corrupt, or made by another model or another
 rule for a record's vector. A lock or a permission that stops the API from opening it stops the API

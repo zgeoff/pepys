@@ -91,7 +91,8 @@ Without these steps, `pepys_search` lists only the records that hold the query. 
    `ORT_DISABLE_TELEMETRY=1`. The ONNX runtime reads the environment that the process started with,
    so setting the variable in JavaScript never reaches it, and the API refuses to start without it.
 3. Give the API write access to `PEPYS_STORE_DIR`, where it keeps `search.db`.
-4. Start the API. It serves while the first pass fills the index, and similar records appear as the
+4. Start the API, after you stop the one it replaces, because two API processes can't both hold
+   `search.db`. It serves while the first pass fills the index, and similar records appear as the
    pass commits them.
 
 A record kind stays out of the index unless its presentation's `searchField` is in the deployment's
