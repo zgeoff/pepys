@@ -1,42 +1,161 @@
 # Search
 
-- **Status:** not built.
+- **Decision records:** [0016](../../decisions/0016-hybrid-search-with-leaf-ir.md)
 
-pepys answers plain-text questions over the owner's data by running two searches and merging them.
-Full-text search finds exact terms, such as a ticket key, an error string or a commit SHA. Vector
-search over LEAF-IR embeddings finds text that means the same thing with different words. Reciprocal
-rank fusion merges the two ranked lists. The same search serves people, scripts, agents, and the
-candidate step of link judgement.
+An agent that searches pepys today must guess the words a record uses. `pepys_search` keeps its
+exact and literal matches first, in today's order, and then lists the records that are nearest in
+words and in meaning. The API embeds the text itself, on the CPU, and keeps the vectors in one Turso
+file that it can rebuild at any time.
 
-## Embeddings
+## Shape
 
-LEAF-IR is a small retrieval model built for short queries against longer documents, and it runs on
-the CPU, so pepys embeds text locally. The embedding job in [enrichment](./enrichment.md) embeds
-each extracted email text and each pull request and issue text, and writes each vector as a fact. A
-consumer projects the vectors into a Turso table.
+```mermaid
+flowchart LR
+  store[(Consumer stores)] --> pass[index pass in the API]
+  pass --> encoder[LEAF-IR encoder]
+  encoder --> index[(search.db)]
+  agent -->|pepys_search| search
+  store -->|literal matches| search
+  index -->|nearest words and meaning| search
+```
 
-The API asks enrichment's embed route to embed each question with the
-[champion embedding version](./enrichment.md#job-versions) used for the stored vectors the API
-searches. The nearest vectors are the candidates. Turso's exact vector search is fast enough at the
-volume one person produces, so pepys needs no approximate index.
+## Contracts
 
-## Full-text search
+```ts
+const page = await client.callTool('pepys_search', { query: 'stop two deploys running at once' });
+// → { items: [{ id: 'github:pull_request:77', kind: 'github:pull_request',
+//               title: 'ci: queue the release job', match: 'related' }],
+//     total: 63, live: true, nextCursor: '…' }
+```
 
-Turso builds full-text indexes with tantivy and ranks matches with BM25. A consumer owns the index
-over the same texts the embedding job reads.
+```ts
+// The search tool's page item, in @pepys/api
+interface SearchItem {
+  // …existing fields
+  match: 'text' | 'related'; // text: the title, an alias or a search column holds the query
+}
+```
 
-## Hybrid ranking
+```ts
+// @pepys/kit
+interface Presentation<Row> {
+  // …existing fields
+  searchField?: string; // a key of `fields`: its text joins the title in the search index
+}
 
-The two searches fail in opposite ways. A paraphrase defeats full-text search, and an exact
-identifier defeats vector search. Running both and merging the rankings with reciprocal rank fusion
-keeps both strengths, and it needs no score calibration between the two engines, because it uses
-only each result's rank. pepys sets the fusion constant k to 60.
+// source-github, the pull request's presentation
+definePresentation({
+  // …existing fields
+  search: ['number', 'merge_commit_sha'],
+  searchField: 'body',
+});
+```
 
-A golden query tests the ranking. It passes when its expected entities lead the results, in the
-expected order.
+```ts
+// @pepys/api. Adapters: LEAF-IR on the ONNX runtime, and a fake for tests.
+interface Encoder {
+  id: string; // changes with the model's files and with how a text is cut
+  encodeQuery(text: string): Promise<Float32Array>; // unit length, 768 numbers
+  encodeRecord(title: string, body: string): Promise<Float32Array>;
+  close(): Promise<void>;
+}
+```
 
-## Link candidates
+```sh
+# Downloads the model's pinned files and checks each SHA-256
+pepys search-model <model_folder>
 
-Link judgement needs candidate pairs, since Jev judges pairs and never finds them. Hybrid search
-proposes them, such as the emails nearest to an issue's text within a time window. Jev then judges
-only the top candidates, which keeps model calls to a small fraction of all possible pairs.
+# The API's setting. Without it, search returns only literal matches, as it does without an index.
+PEPYS_SEARCH_MODEL_DIR=<model_folder>
+```
+
+```text
+search.db, in PEPYS_STORE_DIR
+  meta    encoder ID
+  item    id (primary key), kind, updated_at, title, body; full-text index on title and body
+  vector  id (primary key), vector
+```
+
+## Constraints
+
+Ranking:
+
+- An identifier is a query of one word that holds a digit, such as a commit hash, `acme/api#412` or
+  a ticket key.
+- Results come in this order: a title, alias or search column that equals the query; for an
+  identifier, an alias or search column that starts with it; one that contains the query; related
+  records. The first three keep the newest first.
+- Related records are the first 50 by words and the first 50 by meaning, after the filters, merged
+  by reciprocal rank fusion with k set to 60. A tie goes to the better rank by words.
+- An identifier gets related records by words only, so an unknown hash finds nothing.
+- The words of a query match in any combination. The search quotes each word, so punctuation in a
+  query never fails the search.
+- A record appears once, and only while its entity view shows it.
+- `total` counts the literal matches and the related records together.
+- A client can search only the kinds in the deployment's `mcp.kinds`. The index holds a kind only
+  when its `searchField` is also in `mcp.fields`.
+
+Index:
+
+- One pass runs at start and then 30 seconds after the last pass ends. A failed pass logs its error,
+  and the next one runs on time.
+- A pass compares each record's ID and update time with the index, reads only the records that
+  differ, and removes the records that are gone. It embeds a record only when its title or body
+  changed.
+- A pass changes nothing for a consumer that has no current version.
+- A pass holds no store snapshot open while it embeds.
+- The API serves searches while a pass runs, and never waits for the first pass.
+- When `search.db` is missing, can't be opened or holds another encoder ID, the API builds it again.
+- When a model file is missing or has the wrong SHA-256, the API refuses to start and names the
+  `pepys search-model` command.
+
+Encoder:
+
+- A record's vector covers its title and the start of its body, 256 tokens in all, with HTML
+  comments removed.
+- The encoder embeds one text per run on 2 threads, because a q8 vector changes with its batch.
+- The API loads the ONNX runtime only when the setting is present, and turns its telemetry off.
+
+## Decisions
+
+- **Search runs LEAF-IR on the server's own CPU, and merges words with meaning.**
+  [0016](../../decisions/0016-hybrid-search-with-leaf-ir.md)
+- **No enrichment service.** The owner cancelled it, and the model needs no service of its own.
+
+## Designer's calls and assumptions
+
+- **The API embeds and writes the index.** The API must load the model to embed each question, so a
+  second process would load it twice. Writing each vector as a fact is turned down: LEAF-IR gives
+  the same vector for the same text at no cost, so there is no answer to preserve.
+- **`pepys_search` changes, and no tool is added.** An agent picks one search tool without choosing
+  between two that overlap.
+- **The q8 weights replace fp32.** On the owner's pull requests both find the right one equally
+  often, and q8 is a quarter of the size.
+- **One vector per record.** Vectors for every part of the body found no more, took nine times the
+  space and nine times the work.
+- **Turso's full-text index keeps its default settings.** Extra weight on the title made reworded
+  questions find less.
+
+## Accepted risks
+
+- **A hash of a commit on a pull request's branch finds nothing.** It reaches an agent that holds a
+  branch commit. It sees an empty answer, as it does today, and can search the title.
+- **Related records are missing while the first pass runs.** It reaches an agent that searches in
+  the minutes after the model first arrives or changes. It still gets every literal match.
+- **A change shows up by meaning up to a minute late.** It reaches an agent that looks for a pull
+  request opened seconds ago, whose title it can already match.
+- **A search with no good answer still lists related records.** The agent sees `related` on each one
+  and judges by the titles.
+- **Everyone who installs `@pepys/api` downloads the ONNX runtime,** about 300 MB on disk, whether
+  or not they use it. They see it in the install.
+
+## Builder decides
+
+- The names of internal functions and files.
+- How the related records' position goes into the page key.
+- The wording of each message and of the tool's description.
+
+## Out of scope
+
+- Other kinds of record. A kind joins when its presentation names a `searchField`.
+- An approximate vector index. An exact scan of every pull request takes under 0.1 seconds.
