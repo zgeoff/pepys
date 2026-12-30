@@ -14,7 +14,7 @@ export function readNativeVariable(name: string): string | undefined {
   try {
     const value = library.symbols.getenv(Buffer.from(`${name}\0`));
 
-    return value === null ? undefined : String(value);
+    return value ?? undefined;
   } finally {
     library.close();
   }
