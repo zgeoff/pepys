@@ -2,10 +2,11 @@
 
 ## [0.6.10](https://github.com/zgeoff/pepys/compare/v0.6.9...v0.6.10) (2026-12-30)
 
-
 ### Features
 
-* **api:** find records by meaning as well as by words ([#576](https://github.com/zgeoff/pepys/issues/576)) ([ccbdab6](https://github.com/zgeoff/pepys/commit/ccbdab6fe5f3fb5234c7c4f56f877416e1ffe359))
+- **api:** find records by meaning as well as by words
+  ([#576](https://github.com/zgeoff/pepys/issues/576))
+  ([ccbdab6](https://github.com/zgeoff/pepys/commit/ccbdab6fe5f3fb5234c7c4f56f877416e1ffe359))
 
 ## [0.6.9](https://github.com/zgeoff/pepys/compare/v0.6.8...v0.6.9) (2026-12-30)
 
