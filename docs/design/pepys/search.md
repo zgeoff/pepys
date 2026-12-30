@@ -3,9 +3,9 @@
 - **Decision records:** [0016](../../decisions/0016-hybrid-search-with-leaf-ir.md)
 
 An agent that searches pepys today must guess the words a record uses. `pepys_search` keeps its
-exact and literal matches first, in today's order, and then lists the records that are nearest in
-words and in meaning. The API embeds the text itself, on the CPU, and keeps the vectors in one Turso
-file that it can rebuild at any time.
+literal matches first, and then lists the records that are nearest in words and in meaning. The API
+embeds the text itself, on the CPU, and keeps the vectors in one Turso file that it can rebuild at
+any time.
 
 ## Shape
 
@@ -46,15 +46,15 @@ interface Presentation<Row> {
 // source-github, the pull request's presentation
 definePresentation({
   // …existing fields
-  search: ['number', 'merge_commit_sha'],
-  searchField: 'body',
+  search: ['number', 'merge_commit_sha'], // columns that a literal match reads
+  searchField: 'body', // the field that the index reads
 });
 ```
 
 ```ts
 // @pepys/api. Adapters: LEAF-IR on the ONNX runtime, and a fake for tests.
 interface Encoder {
-  id: string; // changes with the model's files and with how a text is cut
+  id: string; // changes with the model's files and with any rule under Encoder in Constraints
   encodeQuery(text: string): Promise<Float32Array>; // unit length, 768 numbers
   encodeRecord(title: string, body: string): Promise<Float32Array>;
   close(): Promise<void>;
@@ -62,17 +62,22 @@ interface Encoder {
 ```
 
 ```sh
-# Downloads the model's pinned files and checks each SHA-256
+# Downloads the model's pinned files, checks each SHA-256 and skips the files already right
 pepys search-model <model_folder>
 
-# The API's setting. Without it, search returns only literal matches, as it does without an index.
+# The API's setting. Without it, search returns only literal matches.
 PEPYS_SEARCH_MODEL_DIR=<model_folder>
+
+# Turns off the ONNX runtime's telemetry. Set it on the API process: the runtime reads the
+# environment that the process started with.
+ORT_DISABLE_TELEMETRY=1
 ```
 
 ```text
 search.db, in PEPYS_STORE_DIR
   meta    encoder ID
-  item    id (primary key), kind, updated_at, title, body; full-text index on title and body
+  item    id (primary key), kind, updated_at, title, body without HTML comments;
+          full-text index on title and body
   vector  id (primary key), vector
 ```
 
@@ -88,10 +93,12 @@ Ranking:
 - Related records are the first 50 by words and the first 50 by meaning, after the filters, merged
   by reciprocal rank fusion with k set to 60. A tie goes to the better rank by words.
 - An identifier gets related records by words only, so an unknown hash finds nothing.
-- The words of a query match in any combination. The search quotes each word, so punctuation in a
-  query never fails the search.
-- A record appears once, and only while its entity view shows it.
+- The search splits a query at spaces, quotes each part as one phrase and matches any of them. So
+  `acme/api#412` never matches on `api` alone, and punctuation never fails a search.
+- The index applies the filters. A record appears once, with the title in its entity view, and only
+  while that view shows it.
 - `total` counts the literal matches and the related records together.
+- When the index or the encoder fails during a search, the search fails and the API logs the error.
 - A client can search only the kinds in the deployment's `mcp.kinds`. The index holds a kind only
   when its `searchField` is also in `mcp.fields`.
 
@@ -99,11 +106,13 @@ Index:
 
 - One pass runs at start and then 30 seconds after the last pass ends. A failed pass logs its error,
   and the next one runs on time.
-- A pass compares each record's ID and update time with the index, reads only the records that
-  differ, and removes the records that are gone. It embeds a record only when its title or body
-  changed.
+- The first pass after a start reads every record, which picks up a change in how a consumer or a
+  presentation reads the text. A later pass compares each record's ID and update time with the
+  index, and reads only the records that differ.
+- A pass removes the records that are gone, and embeds a record only when its title or body changed.
+- A pass reads, embeds and commits 50 records at a time, because the stored payloads don't fit in
+  the API's memory together.
 - A pass changes nothing for a consumer that has no current version.
-- A pass holds no store snapshot open while it embeds.
 - The API serves searches while a pass runs, and never waits for the first pass.
 - When `search.db` is missing, can't be opened or holds another encoder ID, the API builds it again.
 - When a model file is missing or has the wrong SHA-256, the API refuses to start and names the
@@ -111,10 +120,15 @@ Index:
 
 Encoder:
 
-- A record's vector covers its title and the start of its body, 256 tokens in all, with HTML
-  comments removed.
+- The model is `MongoDB/mdbr-leaf-ir` at revision `4262131b32c3182bd06e67e92ae69d7bd66e0c5c`, with
+  its q8 weights.
+- A record's input is `[CLS] title [SEP] body [SEP]`, cut to 256 tokens, with HTML comments removed
+  from the body.
+- A query's input is `Represent this sentence for searching relevant passages: ` and the query, cut
+  to 512 tokens.
 - The encoder embeds one text per run on 2 threads, because a q8 vector changes with its batch.
-- The API loads the ONNX runtime only when the setting is present, and turns its telemetry off.
+- The API loads the ONNX runtime only when the setting is present. A compiled API without the
+  setting starts with no runtime on disk.
 
 ## Decisions
 
@@ -127,6 +141,11 @@ Encoder:
 - **The API embeds and writes the index.** The API must load the model to embed each question, so a
   second process would load it twice. Writing each vector as a fact is turned down: LEAF-IR gives
   the same vector for the same text at no cost, so there is no answer to preserve.
+- **The encoder lives in `@pepys/api`, with no adapter package of its own.** The API is its one
+  caller. A package would spare other installs the runtime's 300 MB, and every deployment would have
+  to install it and pass it in.
+- **A wrong model file stops the API.** The owner turned the setting on, so a deploy that lacks the
+  model fails where the owner sees it. Serving literal matches alone would hide the fault.
 - **`pepys_search` changes, and no tool is added.** An agent picks one search tool without choosing
   between two that overlap.
 - **The q8 weights replace fp32.** On the owner's pull requests both find the right one equally
@@ -139,11 +158,20 @@ Encoder:
 ## Accepted risks
 
 - **A hash of a commit on a pull request's branch finds nothing.** It reaches an agent that holds a
-  branch commit. It sees an empty answer, as it does today, and can search the title.
+  branch commit. It sees an empty answer and can search the title.
 - **Related records are missing while the first pass runs.** It reaches an agent that searches in
   the minutes after the model first arrives or changes. It still gets every literal match.
 - **A change shows up by meaning up to a minute late.** It reaches an agent that looks for a pull
   request opened seconds ago, whose title it can already match.
+- **A record changed twice in the same second can keep its older text in the index.** It reaches an
+  agent that searches for the newer words. The record's next update or the API's next start puts it
+  right.
+- **A single word with a digit, such as `oauth2`, finds nothing by meaning.** The agent still gets
+  every record that holds the word, and can add a second word.
+- **A common word lists every literal match before the related records.** The agent sees `text` on
+  each one, and can search with more words.
+- **A pass between two pages can repeat or skip a related record.** It reaches an agent that pages
+  while records change. Every list tool already works this way.
 - **A search with no good answer still lists related records.** The agent sees `related` on each one
   and judges by the titles.
 - **Everyone who installs `@pepys/api` downloads the ONNX runtime,** about 300 MB on disk, whether

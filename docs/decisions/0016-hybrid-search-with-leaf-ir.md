@@ -1,6 +1,7 @@
 # 0016: Hybrid search with local LEAF-IR embeddings
 
 - Date: 2026-10-22
+- Updated: 2026-12-30
 - Decided by: the owner
 - Status: decided
 
@@ -13,7 +14,8 @@ Turso's full-text and vector search rankings with reciprocal rank fusion.
 
 When people and agents ask plain-text questions about the owner's data, they need exact matches and
 matches by meaning. Full-text search finds terms such as identifiers, and vector search finds
-related passages.
+related passages. On 8,695 of the owner's pull requests, 88% of 436 issue titles found a pull
+request for the issue in the first ten results. Literal matching found 4% (measured 2026-12).
 
 ## Rejected alternatives
 
