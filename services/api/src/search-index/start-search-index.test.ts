@@ -2,6 +2,7 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { connect } from '@tursodatabase/database';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
@@ -31,10 +32,10 @@ async function setupTest() {
     logged,
 
     // resolves once the first pass ended and the loop waits for the next
-    start: async (encoder: Encoder) => {
+    start: async (encoder: Encoder, deployment = buildQuayDeployment()) => {
       const started = await startSearchIndex({
         store,
-        deployment: buildQuayDeployment(),
+        deployment,
         encoder,
         storeDirectory,
         clock,
@@ -108,6 +109,66 @@ test('it logs a failed pass and runs the next one on time', async () => {
       logged: ['the search index pass failed', 'the search index pass failed'],
     });
   });
+});
+
+test('it drops the text of a field that a client can no longer read before it returns', async () => {
+  const ctx = await setupTest();
+
+  const encoder = createFakeEncoder([]);
+
+  await seedQuayNotices({
+    storeDirectory: ctx.storeDirectory,
+    notices: [{ number: 1, title: 'Mend the lamp', body: 'The wick is short.' }],
+  });
+
+  const started = await ctx.start(encoder);
+
+  invariant(started.ok, 'a new index opens');
+
+  await started.value.stop();
+
+  const hidden = await ctx.start(encoder, buildQuayDeployment([]));
+
+  invariant(hidden.ok, 'the index opens again');
+
+  const found = await hidden.value.read('wick', () => true);
+
+  expect(found).toStrictEqual([]);
+});
+
+test.each([
+  ['lacks the vector table', 'drop table vector'],
+  ['lacks a column', 'alter table item drop column field'],
+])('it builds the index again over a file that %s', async (_fault, damage) => {
+  const ctx = await setupTest();
+
+  const encoder = createFakeEncoder([]);
+
+  await seedQuayNotices({
+    storeDirectory: ctx.storeDirectory,
+    notices: [{ number: 1, title: 'Mend the lamp' }],
+  });
+
+  const started = await ctx.start(encoder);
+
+  invariant(started.ok, 'a new index opens');
+
+  await started.value.stop();
+
+  const db = await connect(join(ctx.storeDirectory, 'search.db'), {
+    experimental: ['index_method'],
+  });
+
+  await db.exec(damage);
+  await db.close();
+
+  const restarted = await ctx.start(encoder);
+
+  invariant(restarted.ok, 'a damaged index is built again');
+
+  const found = await restarted.value.read('lamp', () => true);
+
+  expect(found).toStrictEqual(['quay:notice:1']);
 });
 
 test('it builds the index again for another encoder', async () => {

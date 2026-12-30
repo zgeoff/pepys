@@ -33,12 +33,12 @@ async function setupTest() {
     await rm(storeDirectory, { recursive: true, force: true });
   });
 
-  const createPass = (fields: readonly string[] = ['body']) =>
+  const createPass = () =>
     createIndexPass({
       store,
       encoder,
       db: write,
-      kinds: collectIndexedKinds(buildQuayDeployment(fields)),
+      kinds: collectIndexedKinds(buildQuayDeployment()),
     });
 
   return {
@@ -200,27 +200,6 @@ test('it leaves the records of a consumer with no current version', async () => 
   const index = await ctx.readIndex();
 
   expect(index).toStrictEqual([{ id: 'quay:notice:1', title: 'Mend the lamp', body: '' }]);
-});
-
-test('it removes the records of a kind whose search field a client can no longer read', async () => {
-  const ctx = await setupTest();
-
-  await seedQuayNotices({
-    storeDirectory: ctx.storeDirectory,
-    notices: [{ number: 1, title: 'Mend the lamp', body: 'The wick is short.' }],
-  });
-
-  const exposed = ctx.createPass();
-
-  await exposed(ctx.signal);
-
-  const hidden = ctx.createPass([]);
-
-  await hidden(ctx.signal);
-
-  const index = await ctx.readIndex();
-
-  expect(index).toStrictEqual([]);
 });
 
 test('it adds more records than one batch holds', async () => {

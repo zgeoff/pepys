@@ -11,6 +11,8 @@ import type { IndexedKind } from './collect-indexed-kinds.ts';
 import { pickIndexChanges, pickRecordWrites } from './pick-index-changes.ts';
 import type { IndexRecord } from './pick-index-changes.ts';
 import { removeHTMLComments } from './remove-html-comments.ts';
+import { removeRecords } from './remove-records.ts';
+import { runTransaction } from './run-transaction.ts';
 import { toVectorBlob } from './to-vector-blob.ts';
 
 export interface IndexPassDependencies {
@@ -28,8 +30,6 @@ export function createIndexPass(dependencies: IndexPassDependencies) {
   const readVersions = new Map<string, string>();
 
   return async (signal: AbortSignal): Promise<void> => {
-    await removeOtherKinds(dependencies.db, dependencies.kinds);
-
     for (const kind of dependencies.kinds) {
       const listed = await readListed(dependencies.store, kind);
 
@@ -57,50 +57,6 @@ export function createIndexPass(dependencies: IndexPassDependencies) {
       readVersions.set(kind.kind, listed.version);
     }
   };
-}
-
-// A kind that the deployment no longer lets a client search leaves the index, its text with it.
-async function removeOtherKinds(db: Database, kinds: readonly IndexedKind[]): Promise<void> {
-  const statement = await db.prepare('select id, kind from item');
-  const rows: unknown = await statement.all();
-
-  const indexed = new Set(kinds.map((kind) => kind.kind));
-
-  const heldKind = z.object({ id: z.string(), kind: z.string() });
-  const heldKinds = z.array(heldKind).parse(rows);
-  const others = heldKinds.filter((row) => !indexed.has(row.kind));
-
-  await removeRecords(
-    db,
-    others.map((row) => row.id),
-  );
-}
-
-async function removeRecords(db: Database, ids: readonly string[]): Promise<void> {
-  if (ids.length === 0) {
-    return;
-  }
-
-  await runTransaction(db, async () => {
-    for (const id of ids) {
-      await db.run('delete from vector where id = ?', id);
-      await db.run('delete from item where id = ?', id);
-    }
-  });
-}
-
-async function runTransaction(db: Database, work: () => Promise<void>): Promise<void> {
-  await db.exec('begin');
-
-  try {
-    await work();
-
-    await db.exec('commit');
-  } finally {
-    if (db.inTransaction) {
-      await db.exec('rollback');
-    }
-  }
 }
 
 const listedRows = z.array(z.object({ id: entityIDSchema, updated_at: z.string() }));
@@ -177,7 +133,7 @@ async function writeBatches(
       return false;
     }
 
-    await writeRecords(dependencies, kind.kind, records);
+    await writeRecords(dependencies, kind, records);
   }
 
   return true;
@@ -255,7 +211,7 @@ function isRowPresentation(
 
 async function writeRecords(
   dependencies: IndexPassDependencies,
-  kind: string,
+  kind: IndexedKind,
   records: readonly IndexRecord[],
 ): Promise<void> {
   const db = dependencies.db;
@@ -277,11 +233,12 @@ async function writeRecords(
       const record = entry.record;
 
       await db.run(
-        `insert into item (id, kind, updated_at, title, body) values (?, ?, ?, ?, ?)
-          on conflict (id) do update set kind = excluded.kind, updated_at = excluded.updated_at,
-          title = excluded.title, body = excluded.body`,
+        `insert into item (id, kind, field, updated_at, title, body) values (?, ?, ?, ?, ?, ?)
+          on conflict (id) do update set kind = excluded.kind, field = excluded.field,
+          updated_at = excluded.updated_at, title = excluded.title, body = excluded.body`,
         record.id,
-        kind,
+        kind.kind,
+        kind.field,
         record.updatedAt,
         record.title,
         record.body,

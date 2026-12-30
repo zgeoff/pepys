@@ -36,6 +36,12 @@ export async function openSearchDB(
   }
 }
 
+// Fails on a file that lacks a table or a column that the API reads.
+const indexReads = [
+  'select id, kind, field, updated_at, title, body from item limit 0',
+  'select id, vector from vector limit 0',
+];
+
 const meta = z.object({ encoder_id: z.string() });
 
 // A lock or a permission is a fault of the host, which a new file would not cure.
@@ -53,6 +59,12 @@ async function readIndexMatches(path: string, encoderID: string): Promise<boolea
     const db = await openFile(path);
 
     try {
+      for (const indexRead of indexReads) {
+        const probe = await db.prepare(indexRead);
+
+        await probe.all();
+      }
+
       const statement = await db.prepare('select encoder_id from meta');
       const row: unknown = await statement.get();
 
@@ -78,6 +90,7 @@ begin;
 create table item (
   id text not null primary key,
   kind text not null,
+  field text not null,
   updated_at text not null,
   title text not null,
   body text not null

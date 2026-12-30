@@ -44,8 +44,9 @@ similar records would look complete.
 ## What the index holds
 
 The index holds a kind when its presentation names a `searchField`, and the deployment lists the
-kind in `mcp.kinds` and the field in `mcp.fields`. A client can't search what it may not read. A
-kind that leaves either list leaves the index on the next pass, with its text.
+kind in `mcp.kinds` and the field in `mcp.fields`. A client can't search what it may not read. When
+the API starts, it first drops the text of a kind that left either list, or whose `searchField`
+changed.
 
 A pass runs when the API starts, and the next one a short wait after the last one ends. Searches go
 on while a pass runs. The first pass after a start, and the first after a consumer's version
@@ -55,9 +56,9 @@ only when its title or body changed. A pass reads 50 records at a time, in a sto
 because the stored payloads don't fit in memory together, and a lock on a consumer file must not
 outlive the embedding. A consumer with no current version keeps what the index holds of it.
 
-The API builds `search.db` again when it is missing, corrupt, or made by another model or another
-rule for a record's vector. A lock or a permission that stops the API from opening it stops the API
-at start, because a new file would not cure it.
+The API builds `search.db` again when it is missing, can't be read as an index, or was made by
+another model or another rule for a record's vector. A lock or a permission that stops the API from
+opening it stops the API at start, because a new file would not cure it.
 
 A record gets one vector, for its title and the start of its body. A vector for each part of a body
 found no more and cost nine times the space.

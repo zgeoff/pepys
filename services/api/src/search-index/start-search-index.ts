@@ -6,6 +6,7 @@ import { collectIndexedKinds } from './collect-indexed-kinds.ts';
 import { createIndexPass } from './create-index-pass.ts';
 import { openSearchDB } from './open-search-db.ts';
 import { readSimilar } from './read-similar.ts';
+import { removeUnindexedRecords } from './remove-unindexed-records.ts';
 import type { SimilarSearch } from './types.ts';
 
 interface SearchIndexDependencies {
@@ -43,6 +44,9 @@ export async function startSearchIndex(
   const write = opened.value.write;
   const kinds = collectIndexedKinds(dependencies.deployment);
   const runPass = createIndexPass({ store, encoder, db: write, kinds });
+
+  // before the first search, so none matches text that a client may no longer read
+  await removeUnindexedRecords(write, kinds);
 
   const stopping = new AbortController();
 
