@@ -36,7 +36,7 @@ turmoil = "=0.7.2"
 # both crates list their other default features instead.
 turso = { version = "=0.8.4", default-features = false, features = ["mimalloc"] }
 url = "=2.5.9"
-wasmtime.version = "=51.0.2"
+wasmtime.version = "=52.0.1"
 wasmtime.default-features = false
 wasmtime.features = [
   "addr2line",
