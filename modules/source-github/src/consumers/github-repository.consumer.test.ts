@@ -138,6 +138,24 @@ test.each([
     }),
   );
 
+  ctx.aliasRows.set(
+    'https://github.example/acme/harbour',
+    JSON.stringify({
+      alias: 'https://github.example/acme/harbour',
+      entity_id: 'github:repo:902',
+      updated_at: '2026-10-01T07:00:00Z',
+    }),
+  );
+
+  ctx.aliasRows.set(
+    'acme/harbour',
+    JSON.stringify({
+      alias: 'acme/harbour',
+      entity_id: 'github:repo:902',
+      updated_at: '2026-10-01T07:00:00Z',
+    }),
+  );
+
   const operations = ctx.apply({
     type: row.type,
     at: row.updatedAt,
@@ -266,6 +284,24 @@ test('it marks a deleted repository, also when the deletion fact is older than t
       updated_at: '2026-10-01T07:00:00Z',
       deleted_at: null,
       payload: repository,
+    }),
+  );
+
+  ctx.aliasRows.set(
+    'https://github.example/acme/harbour',
+    JSON.stringify({
+      alias: 'https://github.example/acme/harbour',
+      entity_id: 'github:repo:902',
+      updated_at: '2026-10-01T07:00:00Z',
+    }),
+  );
+
+  ctx.aliasRows.set(
+    'acme/harbour',
+    JSON.stringify({
+      alias: 'acme/harbour',
+      entity_id: 'github:repo:902',
+      updated_at: '2026-10-01T07:00:00Z',
     }),
   );
 

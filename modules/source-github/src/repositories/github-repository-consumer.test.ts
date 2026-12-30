@@ -110,6 +110,57 @@ test('it gives the same repository in either arrival order of its two streams', 
   expect(report.isSame).toBeTrue();
 });
 
+test('it keeps the old name of a renamed repository in either arrival order of its two streams', async () => {
+  const report = await applyInBothOrders({
+    plugins: [githubPlugin],
+    source: githubSource,
+    facts: [
+      {
+        type: 'github.pull_request.opened',
+        event: 'delivery-1',
+        entity: 'github:pull_request:77',
+        at: '2026-10-01T09:00:00Z',
+        payload: {
+          action: 'opened',
+          pull_request: {
+            id: 77,
+            updated_at: '2026-10-01T09:00:00Z',
+            base: {
+              repo: {
+                id: 902,
+                full_name: 'acme/beacon',
+                html_url: 'https://github.example/acme/beacon',
+                private: false,
+                archived: false,
+                updated_at: '2026-10-01T09:00:00Z',
+              },
+            },
+          },
+        },
+      },
+      {
+        type: 'github.repository.renamed',
+        event: 'delivery-2',
+        entity: 'github:repo:902',
+        at: '2026-10-02T09:00:00Z',
+        payload: {
+          action: 'renamed',
+          repository: {
+            id: 902,
+            full_name: 'acme/lantern',
+            html_url: 'https://github.example/acme/lantern',
+            private: false,
+            archived: false,
+            updated_at: '2026-10-02T09:00:00Z',
+          },
+        },
+      },
+    ],
+  });
+
+  expect(report.isSame).toBeTrue();
+});
+
 test.each([['github:repo:902'], ['Acme/Harbour'], ['https://github.example/acme/harbour']])(
   '#get_entity finds a repository that only a pull request named, by %p',
   async (id) => {

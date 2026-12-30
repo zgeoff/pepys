@@ -84,17 +84,20 @@ function mapFact(factJSON: string): GithubRepositoryOperation[] {
   const deletedAt = type === 'github.repository.deleted' ? at : (stored?.deleted_at ?? null);
   const next: GithubRepositoryRow = { ...row, deleted_at: deletedAt };
 
+  // A fact that loses still names what the repository was once called, and a rebuild can read it
+  // after the rename, so its aliases are taken too.
+  const aliasOperations: GithubRepositoryOperation[] =
+    given === undefined
+      ? []
+      : collectAliases(given)
+          .filter((alias) => shouldTakeAlias(alias, readGithubRepositoryAliasRow(alias.alias)))
+          .map((alias) => ({ upsert: { github_repository_alias: alias } }));
+
   if (stored !== undefined && JSON.stringify(stored) === JSON.stringify(next)) {
-    return [];
+    return aliasOperations;
   }
 
-  const aliases: GithubRepositoryOperation[] = wins
-    ? collectAliases(next)
-        .filter((alias) => shouldTakeAlias(alias, readGithubRepositoryAliasRow(alias.alias)))
-        .map((alias) => ({ upsert: { github_repository_alias: alias } }))
-    : [];
-
-  return [{ upsert: { github_repository: next } }, ...aliases];
+  return [{ upsert: { github_repository: next } }, ...aliasOperations];
 }
 
 function collectAliases(row: GithubRepositoryRow): GithubRepositoryAliasRow[] {
