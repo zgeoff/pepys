@@ -491,3 +491,29 @@ test('it keeps a repository fact over a pull request copy of the same instant wh
     copy: [],
   });
 });
+
+test.each([['private'], ['archived']])(
+  'it returns no operations for a new repository whose fact lacks %s',
+  (field) => {
+    const ctx = setupTest();
+
+    const repository = {
+      id: 902,
+      full_name: 'Acme/Harbour',
+      html_url: 'https://github.example/Acme/Harbour',
+      private: false,
+      archived: false,
+      updated_at: '2026-10-01T07:00:00Z',
+    };
+
+    const operations = ctx.apply({
+      type: 'github.repository.created',
+      at: '2026-10-01T07:00:00Z',
+      payload: {
+        repository: Object.fromEntries(Object.entries(repository).filter(([key]) => key !== field)),
+      },
+    });
+
+    expect(operations).toStrictEqual([]);
+  },
+);

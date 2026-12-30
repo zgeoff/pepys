@@ -117,8 +117,14 @@ function buildRow(
 ): GithubRepositoryRow | undefined {
   const fullName = findField(repository, 'full_name');
   const url = findField(repository, 'html_url');
+  const isPrivate = findField(repository, 'private');
+  const isArchived = findField(repository, 'archived');
 
   if (typeof fullName !== 'string' || typeof url !== 'string') {
+    return undefined;
+  }
+
+  if (typeof isPrivate !== 'boolean' || typeof isArchived !== 'boolean') {
     return undefined;
   }
 
@@ -127,8 +133,8 @@ function buildRow(
     full_name: fullName,
     owner_id: findUserID(findField(repository, 'owner')),
     url,
-    is_private: findField(repository, 'private') === true,
-    is_archived: findField(repository, 'archived') === true,
+    is_private: isPrivate,
+    is_archived: isArchived,
     default_branch: findString(findField(repository, 'default_branch')),
     created_at: findString(findField(repository, 'created_at')),
     updated_at: updatedAt,
