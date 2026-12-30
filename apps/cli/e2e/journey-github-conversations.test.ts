@@ -30,11 +30,24 @@ test("it returns a pull request's review, comment and review thread from the hos
 
   const near = await ctx.api.neighbourhood({ id: 'github:pull_request:1874433022' });
 
-  expect(near.links.map((link) => [link.type, link.from]).toSorted()).toStrictEqual([
-    ['comment_on', toTagged<EntityID>('github:issue_comment:4100013')],
-    ['reviews', toTagged<EntityID>('github:pull_request_review:3100013')],
-    ['thread_on', toTagged<EntityID>('github:review_thread:5100013')],
-  ]);
+  expect({
+    links: near.links.map((link) => [link.type, link.from]).toSorted(),
+    entities: near.entities.map((entity) => entity.id).toSorted(),
+    unresolved: near.unresolved,
+  }).toStrictEqual({
+    links: [
+      ['comment_on', toTagged<EntityID>('github:issue_comment:4100013')],
+      ['reviews', toTagged<EntityID>('github:pull_request_review:3100013')],
+      ['thread_on', toTagged<EntityID>('github:review_thread:5100013')],
+    ],
+    entities: [
+      toTagged<EntityID>('github:issue_comment:4100013'),
+      toTagged<EntityID>('github:pull_request:1874433022'),
+      toTagged<EntityID>('github:pull_request_review:3100013'),
+      toTagged<EntityID>('github:review_thread:5100013'),
+    ],
+    unresolved: [],
+  });
 });
 
 test('it returns the comment of a review thread one link further on', async () => {
@@ -55,9 +68,18 @@ test('it finds an issue by owner, repository and number, with its comment', asyn
   const found = await ctx.api.get_entity({ id: 'acme/harbour#21' });
   const near = await ctx.api.neighbourhood({ id: found.entity.id });
 
-  expect(near.links.map((link) => [link.type, link.from])).toStrictEqual([
-    ['comment_on', toTagged<EntityID>('github:issue_comment:4100021')],
-  ]);
+  expect({
+    links: near.links.map((link) => [link.type, link.from]),
+    entities: near.entities.map((entity) => entity.id).toSorted(),
+    unresolved: near.unresolved,
+  }).toStrictEqual({
+    links: [['comment_on', toTagged<EntityID>('github:issue_comment:4100021')]],
+    entities: [
+      toTagged<EntityID>('github:issue:2100021'),
+      toTagged<EntityID>('github:issue_comment:4100021'),
+    ],
+    unresolved: [],
+  });
 });
 
 // no repository event arrives in the lane, so the row comes from the pull request facts
