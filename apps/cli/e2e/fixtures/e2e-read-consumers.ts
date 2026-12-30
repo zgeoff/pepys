@@ -23,6 +23,7 @@ export interface ReadConsumer {
 export const e2eReadConsumers: readonly ReadConsumer[] = [
   { consumer: githubPullRequestConsumer, stream: 'facts.github.pull_request' },
   { consumer: githubWorkflowStatusConsumer, stream: 'facts.github.workflow_run' },
+  { consumer: githubRepositoryConsumer, stream: 'facts.github.repository' },
   { consumer: githubRepositoryConsumer, stream: 'facts.github.pull_request' },
   { consumer: githubIssueConsumer, stream: 'facts.github.issue' },
   { consumer: githubPullRequestReviewConsumer, stream: 'facts.github.pull_request_review' },

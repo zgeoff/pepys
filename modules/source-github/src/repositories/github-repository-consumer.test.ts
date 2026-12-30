@@ -110,34 +110,75 @@ test('it gives the same repository in either arrival order of its two streams', 
   expect(report.isSame).toBeTrue();
 });
 
-test('#get_entity finds a repository that only a pull request named, by its full name', async () => {
+test.each([['github:repo:902'], ['Acme/Harbour'], ['https://github.example/acme/harbour']])(
+  '#get_entity finds a repository that only a pull request named, by %p',
+  async (id) => {
+    const ctx = await setupTest();
+
+    await ctx.store.apply(githubSource, [
+      {
+        type: 'github.pull_request.opened',
+        event: 'delivery-1',
+        entity: 'github:pull_request:77',
+        at: '2026-10-01T09:00:00Z',
+        payload: {
+          action: 'opened',
+          pull_request: {
+            id: 77,
+            updated_at: '2026-10-01T09:00:00Z',
+            base: {
+              repo: {
+                id: 902,
+                full_name: 'acme/harbour',
+                html_url: 'https://github.example/acme/harbour',
+                updated_at: '2026-10-01T07:00:00Z',
+              },
+            },
+          },
+        },
+      },
+    ]);
+
+    const found = await ctx.client.get_entity({ id });
+
+    expect(found).toStrictEqual({
+      entity: {
+        id: toTagged<EntityID>('github:repo:902'),
+        kind: 'github:repo',
+        title: 'acme/harbour',
+        url: 'https://github.example/acme/harbour',
+        actor: null,
+        updated_at: '2026-10-01T07:00:00Z',
+      },
+      consumer: 'github_repository',
+      table: 'github_repository',
+      row: expect.any(Object),
+    });
+  },
+);
+
+test('#get_entity answers NOT_FOUND for a repository that GitHub deleted', async () => {
   const ctx = await setupTest();
 
   await ctx.store.apply(githubSource, [
     {
-      type: 'github.pull_request.opened',
+      type: 'github.repository.deleted',
       event: 'delivery-1',
-      entity: 'github:pull_request:77',
+      entity: 'github:repo:902',
       at: '2026-10-01T09:00:00Z',
       payload: {
-        action: 'opened',
-        pull_request: {
-          id: 77,
+        action: 'deleted',
+        repository: {
+          id: 902,
+          full_name: 'acme/harbour',
+          html_url: 'https://github.example/acme/harbour',
           updated_at: '2026-10-01T09:00:00Z',
-          base: {
-            repo: {
-              id: 902,
-              full_name: 'acme/harbour',
-              html_url: 'https://github.example/acme/harbour',
-              updated_at: '2026-10-01T07:00:00Z',
-            },
-          },
         },
       },
     },
   ]);
 
-  const found = await ctx.client.get_entity({ id: 'Acme/Harbour' });
-
-  expect(found.entity.id).toBe(toTagged<EntityID>('github:repo:902'));
+  await expect(ctx.client.get_entity({ id: 'github:repo:902' })).rejects.toMatchObject({
+    code: 'NOT_FOUND',
+  });
 });

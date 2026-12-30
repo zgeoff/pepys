@@ -4,7 +4,9 @@ import { RPCLink } from '@orpc/client/fetch';
 import { buildQueryContext, createApp } from '@pepys/api';
 import type { DeploymentClient } from '@pepys/api';
 import { checkDeployment, defineDeployment } from '@pepys/kit';
+import type { EntityID } from '@pepys/kit';
 import { applyInBothOrders, createTestStore } from '@pepys/testing';
+import { toTagged } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { githubPlugin } from '../github-plugin.ts';
 import { githubSource } from '../github-source.ts';
@@ -116,7 +118,19 @@ test.each([
 
   const found = await ctx.client.get_entity({ id });
 
-  expect(found.entity.title).toBe('Reset the north buoy');
+  expect(found).toStrictEqual({
+    entity: {
+      id: toTagged<EntityID>('github:issue:2107'),
+      kind: 'github:issue',
+      title: 'Reset the north buoy',
+      url: 'https://github.example/acme/harbour/issues/7',
+      actor: null,
+      updated_at: '2026-10-01T09:00:00Z',
+    },
+    consumer: 'github_issue',
+    table: 'github_issue',
+    row: expect.any(Object),
+  });
 });
 
 test('#get_entity answers NOT_FOUND for an issue that GitHub deleted', async () => {
@@ -169,8 +183,22 @@ test('#get_entity answers NOT_FOUND for an issue that GitHub deleted', async () 
 });
 
 test.each([
-  { walk: 'leaves the repository out of', includeHubs: false, links: 0 },
-  { walk: 'reaches the repository in', includeHubs: true, links: 1 },
+  { walk: 'leaves the repository out of', includeHubs: false, links: [] },
+  {
+    walk: 'reaches the repository in',
+    includeHubs: true,
+    links: [
+      {
+        type: 'in_repository',
+        from: toTagged<EntityID>('github:issue:2107'),
+        to: toTagged<EntityID>('github:repo:902'),
+        direction: 'outgoing',
+        origin: 'github_issue',
+        confidence: 1,
+        depth: 1,
+      },
+    ],
+  },
 ])('#neighbourhood $walk a walk from an issue when includeHubs is $includeHubs', async (row) => {
   const ctx = await setupTest();
 
@@ -201,5 +229,21 @@ test.each([
     includeHubs: row.includeHubs,
   });
 
-  expect(near.links).toBeArrayOfSize(row.links);
+  expect(near).toStrictEqual({
+    entities: [
+      {
+        id: toTagged<EntityID>('github:issue:2107'),
+        kind: 'github:issue',
+        title: 'Reset the north buoy',
+        url: 'https://github.example/acme/harbour/issues/7',
+        actor: null,
+        updated_at: '2026-10-01T09:00:00Z',
+        depth: 0,
+      },
+    ],
+    links: [...row.links],
+    unresolved: row.links.map((link) => link.to),
+    skippedConsumers: [],
+    isTruncated: false,
+  });
 });

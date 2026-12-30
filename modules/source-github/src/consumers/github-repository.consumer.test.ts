@@ -198,23 +198,43 @@ test.each([
     payload: row.wrap({ ...repository, default_branch: 'trunk', updated_at: row.updatedAt }),
   });
 
-  expect(operations).toContainEqual({
-    upsert: {
-      github_repository: {
-        id: 'github:repo:902',
-        full_name: 'Acme/Harbour',
-        owner_id: 'github:user:77',
-        url: 'https://github.example/Acme/Harbour',
-        is_private: false,
-        is_archived: false,
-        created_at: '2026-09-01T08:00:00Z',
-        deleted_at: null,
-        default_branch: 'trunk',
-        updated_at: row.updatedAt,
-        payload: { ...repository, default_branch: 'trunk', updated_at: row.updatedAt },
+  expect(operations).toStrictEqual([
+    {
+      upsert: {
+        github_repository: {
+          id: 'github:repo:902',
+          full_name: 'Acme/Harbour',
+          owner_id: 'github:user:77',
+          url: 'https://github.example/Acme/Harbour',
+          is_private: false,
+          is_archived: false,
+          created_at: '2026-09-01T08:00:00Z',
+          deleted_at: null,
+          default_branch: 'trunk',
+          updated_at: row.updatedAt,
+          payload: { ...repository, default_branch: 'trunk', updated_at: row.updatedAt },
+        },
       },
     },
-  });
+    {
+      upsert: {
+        github_repository_alias: {
+          alias: 'https://github.example/acme/harbour',
+          entity_id: 'github:repo:902',
+          updated_at: row.updatedAt,
+        },
+      },
+    },
+    {
+      upsert: {
+        github_repository_alias: {
+          alias: 'acme/harbour',
+          entity_id: 'github:repo:902',
+          updated_at: row.updatedAt,
+        },
+      },
+    },
+  ]);
 });
 
 test('it marks a deleted repository, also when the deletion fact is older than the row', () => {
@@ -318,21 +338,41 @@ test('it keeps a deleted repository deleted when a later pull request names it',
     },
   });
 
-  expect(operations).toContainEqual({
-    upsert: {
-      github_repository: {
-        id: 'github:repo:902',
-        full_name: 'Acme/Harbour',
-        owner_id: 'github:user:77',
-        url: 'https://github.example/Acme/Harbour',
-        is_private: false,
-        is_archived: false,
-        default_branch: 'main',
-        created_at: '2026-09-01T08:00:00Z',
-        updated_at: '2026-10-02T07:00:00Z',
-        deleted_at: '2026-10-01T08:00:00Z',
-        payload: { ...repository, updated_at: '2026-10-02T07:00:00Z' },
+  expect(operations).toStrictEqual([
+    {
+      upsert: {
+        github_repository: {
+          id: 'github:repo:902',
+          full_name: 'Acme/Harbour',
+          owner_id: 'github:user:77',
+          url: 'https://github.example/Acme/Harbour',
+          is_private: false,
+          is_archived: false,
+          default_branch: 'main',
+          created_at: '2026-09-01T08:00:00Z',
+          updated_at: '2026-10-02T07:00:00Z',
+          deleted_at: '2026-10-01T08:00:00Z',
+          payload: { ...repository, updated_at: '2026-10-02T07:00:00Z' },
+        },
       },
     },
-  });
+    {
+      upsert: {
+        github_repository_alias: {
+          alias: 'https://github.example/acme/harbour',
+          entity_id: 'github:repo:902',
+          updated_at: '2026-10-02T07:00:00Z',
+        },
+      },
+    },
+    {
+      upsert: {
+        github_repository_alias: {
+          alias: 'acme/harbour',
+          entity_id: 'github:repo:902',
+          updated_at: '2026-10-02T07:00:00Z',
+        },
+      },
+    },
+  ]);
 });

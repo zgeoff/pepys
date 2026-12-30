@@ -4,7 +4,9 @@ import { RPCLink } from '@orpc/client/fetch';
 import { buildQueryContext, createApp } from '@pepys/api';
 import type { DeploymentClient } from '@pepys/api';
 import { checkDeployment, defineDeployment } from '@pepys/kit';
+import type { EntityID } from '@pepys/kit';
 import { applyInBothOrders, createTestStore } from '@pepys/testing';
+import { toTagged } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { githubPlugin } from '../github-plugin.ts';
 import { githubSource } from '../github-source.ts';
@@ -104,7 +106,10 @@ test('it gives the same review comment in either arrival order, also after its d
   expect(report.isSame).toBeTrue();
 });
 
-test('#get_entity finds a review comment by its URL', async () => {
+test.each([
+  ['github:review_comment:5001'],
+  ['https://github.example/acme/harbour/pull/7#discussion_r5001'],
+])('#get_entity finds a review comment by %p', async (id) => {
   const ctx = await setupTest();
 
   await ctx.store.apply(githubSource, [
@@ -129,11 +134,21 @@ test('#get_entity finds a review comment by its URL', async () => {
     },
   ]);
 
-  const found = await ctx.client.get_entity({
-    id: 'https://github.example/acme/harbour/pull/7#discussion_r5001',
-  });
+  const found = await ctx.client.get_entity({ id });
 
-  expect(found.entity.title).toBe('Looks shallow.');
+  expect(found).toStrictEqual({
+    entity: {
+      id: toTagged<EntityID>('github:review_comment:5001'),
+      kind: 'github:review_comment',
+      title: 'Looks shallow.',
+      url: 'https://github.example/acme/harbour/pull/7#discussion_r5001',
+      actor: null,
+      updated_at: '2026-10-01T09:00:00Z',
+    },
+    consumer: 'github_review_comment',
+    table: 'github_review_comment',
+    row: expect.any(Object),
+  });
 });
 
 test('#get_entity answers NOT_FOUND for a review comment that GitHub deleted', async () => {

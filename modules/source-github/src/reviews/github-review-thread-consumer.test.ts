@@ -4,7 +4,9 @@ import { RPCLink } from '@orpc/client/fetch';
 import { buildQueryContext, createApp } from '@pepys/api';
 import type { DeploymentClient } from '@pepys/api';
 import { checkDeployment, defineDeployment } from '@pepys/kit';
+import type { EntityID } from '@pepys/kit';
 import { applyInBothOrders, createTestStore } from '@pepys/testing';
+import { toTagged } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { githubPlugin } from '../github-plugin.ts';
 import { githubSource } from '../github-source.ts';
@@ -153,7 +155,74 @@ test('#neighbourhood gives the threads of a pull request', async () => {
 
   const near = await ctx.client.neighbourhood({ id: 'github:pull_request:77' });
 
-  expect(near.entities).toStrictEqual([
-    expect.objectContaining({ id: 'github:review_thread:5001', title: 'charts/tides.md' }),
+  expect(near).toStrictEqual({
+    entities: [
+      {
+        id: toTagged<EntityID>('github:review_thread:5001'),
+        kind: 'github:review_thread',
+        title: 'charts/tides.md',
+        url: 'https://github.example/acme/harbour/pull/7#discussion_r5001',
+        actor: null,
+        updated_at: '2026-10-02T09:00:00Z',
+        depth: 1,
+      },
+    ],
+    links: [
+      {
+        type: 'thread_on',
+        from: toTagged<EntityID>('github:review_thread:5001'),
+        to: toTagged<EntityID>('github:pull_request:77'),
+        direction: 'incoming',
+        origin: 'github_review_thread',
+        confidence: 1,
+        depth: 1,
+      },
+    ],
+    unresolved: [toTagged<EntityID>('github:pull_request:77')],
+    skippedConsumers: [],
+    isTruncated: false,
+  });
+});
+
+test('#get_entity finds the thread by its ID', async () => {
+  const ctx = await setupTest();
+
+  await ctx.store.apply(githubSource, [
+    {
+      type: 'github.review_thread.resolved',
+      event: 'delivery-1',
+      entity: 'github:review_thread:5001',
+      at: '2026-10-02T09:00:00Z',
+      payload: {
+        action: 'resolved',
+        thread: {
+          comments: [
+            {
+              id: 5001,
+              path: 'charts/tides.md',
+              html_url: 'https://github.example/acme/harbour/pull/7#discussion_r5001',
+            },
+          ],
+        },
+        pull_request: { id: 77 },
+        repository: { id: 902 },
+      },
+    },
   ]);
+
+  const found = await ctx.client.get_entity({ id: 'github:review_thread:5001' });
+
+  expect(found).toStrictEqual({
+    entity: {
+      id: toTagged<EntityID>('github:review_thread:5001'),
+      kind: 'github:review_thread',
+      title: 'charts/tides.md',
+      url: 'https://github.example/acme/harbour/pull/7#discussion_r5001',
+      actor: null,
+      updated_at: '2026-10-02T09:00:00Z',
+    },
+    consumer: 'github_review_thread',
+    table: 'github_review_thread',
+    row: expect.any(Object),
+  });
 });

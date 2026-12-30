@@ -1,7 +1,7 @@
 import { defineConsumer, defineTable } from '@pepys/kit';
 import { issueFamily } from '../families/issue-family.ts';
-import { inRepository } from '../repositories/in-repository.ts';
 import { aliasTable } from '../utils/alias-table.ts';
+import { inRepository } from '../utils/in-repository.ts';
 
 export const githubIssueConsumer = defineConsumer({
   name: 'github_issue',

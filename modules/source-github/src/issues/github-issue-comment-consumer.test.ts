@@ -144,10 +144,113 @@ test('#neighbourhood gives the conversation of a pull request that arrived after
 
   const near = await ctx.client.neighbourhood({ id: 'github:pull_request:77' });
 
-  expect(near.links).toStrictEqual([
-    expect.objectContaining({
-      type: 'comment_on',
-      from: toTagged<EntityID>('github:issue_comment:4001'),
-    }),
+  expect(near).toStrictEqual({
+    entities: [
+      {
+        id: toTagged<EntityID>('github:issue_comment:4001'),
+        kind: 'github:issue_comment',
+        title: 'Sounded it twice.',
+        url: 'https://github.example/acme/harbour/pull/7#issuecomment-4001',
+        actor: null,
+        updated_at: '2026-10-01T09:00:00Z',
+        depth: 1,
+      },
+    ],
+    links: [
+      {
+        type: 'comment_on',
+        from: toTagged<EntityID>('github:issue_comment:4001'),
+        to: toTagged<EntityID>('github:pull_request:77'),
+        direction: 'incoming',
+        origin: 'github_issue_comment',
+        confidence: 1,
+        depth: 1,
+      },
+    ],
+    unresolved: [toTagged<EntityID>('github:pull_request:77')],
+    skippedConsumers: [],
+    isTruncated: false,
+  });
+});
+
+test.each([
+  ['github:issue_comment:4001'],
+  ['https://github.example/acme/harbour/pull/7#issuecomment-4001'],
+])('#get_entity finds a comment by %p', async (id) => {
+  const ctx = await setupTest();
+
+  await ctx.store.apply(githubSource, [
+    {
+      type: 'github.issue_comment.created',
+      event: 'delivery-1',
+      entity: 'github:issue_comment:4001',
+      at: '2026-10-01T09:00:00Z',
+      payload: {
+        action: 'created',
+        comment: {
+          id: 4001,
+          body: 'Sounded it twice.',
+          html_url: 'https://github.example/acme/harbour/pull/7#issuecomment-4001',
+          created_at: '2026-10-01T09:00:00Z',
+          updated_at: '2026-10-01T09:00:00Z',
+        },
+        issue: { id: 2107, number: 7, pull_request: {} },
+        repository: { id: 902 },
+      },
+    },
   ]);
+
+  const found = await ctx.client.get_entity({ id });
+
+  expect(found).toStrictEqual({
+    entity: {
+      id: toTagged<EntityID>('github:issue_comment:4001'),
+      kind: 'github:issue_comment',
+      title: 'Sounded it twice.',
+      url: 'https://github.example/acme/harbour/pull/7#issuecomment-4001',
+      actor: null,
+      updated_at: '2026-10-01T09:00:00Z',
+    },
+    consumer: 'github_issue_comment',
+    table: 'github_issue_comment',
+    row: expect.any(Object),
+  });
+});
+
+test('#get_entity answers NOT_FOUND for a comment that GitHub deleted', async () => {
+  const ctx = await setupTest();
+
+  const payload = {
+    action: 'created',
+    comment: {
+      id: 4001,
+      body: 'Sounded it twice.',
+      html_url: 'https://github.example/acme/harbour/pull/7#issuecomment-4001',
+      created_at: '2026-10-01T09:00:00Z',
+      updated_at: '2026-10-01T09:00:00Z',
+    },
+    issue: { id: 2107, number: 7, pull_request: {} },
+    repository: { id: 902 },
+  };
+
+  await ctx.store.apply(githubSource, [
+    {
+      type: 'github.issue_comment.created',
+      event: 'delivery-1',
+      entity: 'github:issue_comment:4001',
+      at: '2026-10-01T09:00:00Z',
+      payload,
+    },
+    {
+      type: 'github.issue_comment.deleted',
+      event: 'delivery-2',
+      entity: 'github:issue_comment:4001',
+      at: '2026-10-02T09:00:00Z',
+      payload,
+    },
+  ]);
+
+  await expect(ctx.client.get_entity({ id: 'github:issue_comment:4001' })).rejects.toMatchObject({
+    code: 'NOT_FOUND',
+  });
 });

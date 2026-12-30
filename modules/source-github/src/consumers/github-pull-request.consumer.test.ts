@@ -1512,33 +1512,72 @@ test('it moves an alias to a newer fact when the holder has since moved to anoth
 test('it writes no merge commit alias before the pull request merges', () => {
   setupTest();
 
+  const pullRequest = {
+    id: 77,
+    number: 3,
+    title: 'Fix the tide table',
+    state: 'open',
+    merged: false,
+    merge_commit_sha: 'a1b2c3d4',
+    html_url: 'https://github.example/acme/harbour/pull/3',
+    base: { repo: { id: 902 } },
+    created_at: '2026-10-01T09:00:00Z',
+    updated_at: '2026-10-02T09:00:00Z',
+  };
+
   const factJSON = JSON.stringify({
     id: 'webhook:github:delivery-9',
-    payload: {
-      pull_request: {
-        id: 77,
-        number: 3,
-        title: 'Fix the tide table',
-        state: 'open',
-        merged: false,
-        merge_commit_sha: 'a1b2c3d4',
-        html_url: 'https://github.example/acme/harbour/pull/3',
-        base: { repo: { id: 902 } },
-        created_at: '2026-10-01T09:00:00Z',
-        updated_at: '2026-10-02T09:00:00Z',
-      },
-    },
+    payload: { pull_request: pullRequest },
   });
 
-  const operations: unknown = JSON.parse(applyFact(factJSON));
-
-  expect(operations).not.toContainEqual({
-    upsert: {
-      github_pull_request_alias: {
-        alias: 'a1b2c3d4',
-        entity_id: 'github:pull_request:77',
-        updated_at: '2026-10-02T09:00:00Z',
+  expect(JSON.parse(applyFact(factJSON))).toStrictEqual([
+    {
+      upsert: {
+        github_pull_request: {
+          id: 'github:pull_request:77',
+          number: 3,
+          repository_id: 'github:repo:902',
+          title: 'Fix the tide table',
+          state: 'open',
+          is_draft: false,
+          is_merged: false,
+          author_id: null,
+          url: 'https://github.example/acme/harbour/pull/3',
+          merge_commit_sha: 'a1b2c3d4',
+          created_at: '2026-10-01T09:00:00Z',
+          updated_at: '2026-10-02T09:00:00Z',
+          closed_at: null,
+          merged_at: null,
+          payload: pullRequest,
+        },
       },
     },
-  });
+    {
+      upsert: {
+        github_pull_request_alias: {
+          alias: 'https://github.example/acme/harbour/pull/3',
+          entity_id: 'github:pull_request:77',
+          updated_at: '2026-10-02T09:00:00Z',
+        },
+      },
+    },
+    {
+      upsert: {
+        github_pull_request_alias: {
+          alias: 'acme/harbour#3',
+          entity_id: 'github:pull_request:77',
+          updated_at: '2026-10-02T09:00:00Z',
+        },
+      },
+    },
+    {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:77',
+        to: 'github:repo:902',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-9',
+      },
+    },
+  ]);
 });

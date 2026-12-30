@@ -101,25 +101,45 @@ test('it puts a reply in the thread of the comment it answers, with its path as 
     payload: { comment: reply, pull_request: { id: 77 }, repository: { id: 902 } },
   });
 
-  expect(operations).toContainEqual({
-    upsert: {
-      github_review_comment: {
-        thread_id: 'github:review_thread:5001',
-        pull_request_id: 'github:pull_request:77',
-        repository_id: 'github:repo:902',
-        review_id: 'github:pull_request_review:9001',
-        author_id: 'github:user:55',
-        path: 'charts/tides.md',
-        url: 'https://github.example/Acme/Harbour/pull/7#discussion_r5001',
-        created_at: '2026-10-02T08:00:00Z',
-        deleted_at: null,
-        id: 'github:review_comment:5002',
-        title: 'charts/tides.md',
-        updated_at: '2026-10-02T09:00:00Z',
-        payload: reply,
+  expect(operations).toStrictEqual([
+    {
+      upsert: {
+        github_review_comment: {
+          thread_id: 'github:review_thread:5001',
+          pull_request_id: 'github:pull_request:77',
+          repository_id: 'github:repo:902',
+          review_id: 'github:pull_request_review:9001',
+          author_id: 'github:user:55',
+          path: 'charts/tides.md',
+          url: 'https://github.example/Acme/Harbour/pull/7#discussion_r5001',
+          created_at: '2026-10-02T08:00:00Z',
+          deleted_at: null,
+          id: 'github:review_comment:5002',
+          title: 'charts/tides.md',
+          updated_at: '2026-10-02T09:00:00Z',
+          payload: reply,
+        },
       },
     },
-  });
+    {
+      upsert: {
+        github_review_comment_alias: {
+          alias: 'https://github.example/acme/harbour/pull/7#discussion_r5001',
+          entity_id: 'github:review_comment:5002',
+          updated_at: '2026-10-02T09:00:00Z',
+        },
+      },
+    },
+    {
+      link: {
+        type: 'comment_in',
+        from: 'github:review_comment:5002',
+        to: 'github:review_thread:5001',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-2',
+      },
+    },
+  ]);
 });
 
 test('it returns no operations for a fact older than the stored row', () => {

@@ -1,6 +1,6 @@
 import { defineConsumer, defineTable } from '@pepys/kit';
 import { pullRequestFamily } from './families/pull-request-family.ts';
-import { inRepository } from './repositories/in-repository.ts';
+import { inRepository } from './utils/in-repository.ts';
 
 export const githubPullRequestConsumer = defineConsumer({
   name: 'github_pull_request',
