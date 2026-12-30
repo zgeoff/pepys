@@ -1,5 +1,5 @@
-import { mkdir, rename, rm } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 import type { ModelFile } from './model-files.ts';
 import { readFileSHA256 } from './read-file-sha256.ts';
 
@@ -53,13 +53,16 @@ async function writeModelFile(
 
   await mkdir(dirname(path), { recursive: true });
 
-  const partial = `${path}.partial`;
+  // a folder of its own, so a download that overlaps another never renames a half-written file
+  const temporary = await mkdtemp(join(dirname(path), '.download-'));
 
   try {
-    await Bun.write(partial, bytes);
+    const whole = join(temporary, basename(path));
 
-    await rename(partial, path);
+    await Bun.write(whole, bytes);
+
+    await rename(whole, path);
   } finally {
-    await rm(partial, { force: true });
+    await rm(temporary, { recursive: true, force: true });
   }
 }

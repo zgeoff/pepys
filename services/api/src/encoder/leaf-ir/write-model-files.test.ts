@@ -77,3 +77,18 @@ test('it names the download that fails', async () => {
 
   await expect(writing).rejects.toThrow('https://models.example/gone answered HTTP 503');
 });
+
+test('it keeps a file whole when two downloads into one folder overlap', async () => {
+  const ctx = await setupTest();
+
+  const file = { name: 'graph', url: 'https://models.example/graph', sha256: ctx.sha256 };
+
+  const written = await Promise.all([
+    writeModelFiles({ folder: ctx.folder, files: [file], fetch }),
+    writeModelFiles({ folder: ctx.folder, files: [file], fetch }),
+  ]);
+
+  const names = await readdir(ctx.folder);
+
+  expect({ written, names }).toStrictEqual({ written: [['graph'], ['graph']], names: ['graph'] });
+});

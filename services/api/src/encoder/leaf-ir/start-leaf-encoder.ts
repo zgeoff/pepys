@@ -12,9 +12,13 @@ const bodyCharacters = 2048;
 
 // The model card asks for this prefix on a query and for none on a stored text.
 const queryPrefix = 'Represent this sentence for searching relevant passages: ';
+const tokenType = 0n;
+
+// The ID holds how a record's tokens are laid out, so a change to the layout rebuilds the index.
+const layout = buildRecordIDs({ special: { start: 1, end: 2 }, title: [3], body: [4] }).join(' ');
 
 // The index strips HTML comments before the encoder reads a body, so that rule is part of the ID.
-const rules = `record ${recordTokenLimit} tokens, body ${bodyCharacters} characters without HTML comments, query ${queryTokenLimit} tokens`;
+const rules = `record ${recordTokenLimit} tokens as ${layout} of type ${tokenType}, body ${bodyCharacters} characters without HTML comments, query ${queryTokenLimit} tokens`;
 
 // LEAF-IR with its q8 weights on the ONNX runtime. It starts only on the pinned files, so a wrong
 // revision or a damaged download never encodes.
@@ -69,7 +73,7 @@ export async function startLeafEncoder(folder: string): Promise<Result<Encoder, 
     const outputs = await session.run({
       input_ids: new ort.Tensor('int64', BigInt64Array.from(ids, BigInt), shape),
       attention_mask: new ort.Tensor('int64', new BigInt64Array(ids.length).fill(1n), shape),
-      token_type_ids: new ort.Tensor('int64', new BigInt64Array(ids.length), shape),
+      token_type_ids: new ort.Tensor('int64', new BigInt64Array(ids.length).fill(tokenType), shape),
     });
 
     const pooled = outputs['sentence_embedding']?.data;
