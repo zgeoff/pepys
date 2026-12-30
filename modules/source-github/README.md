@@ -59,8 +59,8 @@ bunx pepys build deployment.ts --out build
 
 Read an entity by its ID or by one of its aliases, such as `acme/harbour#31`, and follow its links.
 Look up a pull request or an issue as `<owner>/<repo>#<number>`, a merged pull request also by its
-merge commit's SHA, and a repository as `<owner>/<repo>`. Every kind but a review thread also takes
-its URL.
+merge commit's SHA, and a repository as `<owner>/<repo>`. You can also use the URL of every kind but
+a review thread.
 
 | Kind                         | Link to its parent                            |
 | ---------------------------- | --------------------------------------------- |
@@ -76,13 +76,11 @@ its URL.
 - pepys writes no link from a pull request to an issue. Read the pull request's body, and look up
   the issue as `<owner>/<repo>#<number>`.
 - pepys stores comments, review threads, reviews and issues only from the day the GitHub App
-  subscribes to their events. An older pull request with no comments in pepys can have some on
-  GitHub.
+  subscribes to their events.
 - A repository's row comes from its `repository` events and from the copy in each pull request
-  event, so it is as old as the newest of the two. `updated_at` shows its age.
+  event, so it is as old as the newest of the two.
 - A comment that GitHub deleted drops out of lookups, and its thread stays. An issue that moves to
   another repository keeps its old row.
-- A review's title is its state. Read the review's body for the rest.
 
 ## Workflow status
 

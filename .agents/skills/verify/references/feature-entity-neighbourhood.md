@@ -39,7 +39,7 @@ bun verify query neighbourhood --id github:pull_request:1874433056
 ```
 
 - For a conversation, send `--event reviewed`, `commented`, `annotated` (a comment on a line) or
-  `resolved` (that line's thread) with the pull request's `--number`. For an issue, send
+  `resolved` (resolves that line's thread) with the pull request's `--number`. For an issue, send
   `--event filed` with a `--number` and `--title`. To comment on it, send `--event discussed` with
   the same `--number`.
 - Read the pull request's neighbourhood before `send-voyage` and again after it, to show the voyage

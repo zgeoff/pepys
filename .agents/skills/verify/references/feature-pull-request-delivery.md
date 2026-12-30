@@ -12,8 +12,8 @@ to an environment.
   with the tag and time, and its deploy.
 - later facts win: a webhook that arrives late, with an older time, leaves the stored row at the
   newer state.
-- review: a review webhook gives a review entity that links to its pull request, as
-  [entity-neighbourhood](feature-entity-neighbourhood.md) drives.
+- review: a review webhook gives a review entity that links to its pull request. To drive it, see
+  [entity-neighbourhood](feature-entity-neighbourhood.md).
 - deploy: a `deployment_status` or a push webhook gives the release a deploy. Can't be driven: no
   action sends a deploy or a push, so `deploy` stays empty.
 - recovery and resync pulls: ingest reads missed events from the GitHub API on a timer. Can't be
