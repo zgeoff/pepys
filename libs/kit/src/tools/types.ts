@@ -22,6 +22,9 @@ export interface Presentation<Row = never> {
   readonly consumer: ConsumerDeclaration;
   readonly kind: EntityKind;
   readonly search?: readonly string[];
+
+  // a key of `fields`: its text joins the title in the API's search index
+  readonly searchField?: string;
   readonly summary: (row: Row) => Record<string, string | number | boolean | null>;
   readonly fields: Readonly<
     Record<string, { description: string; read: (row: Row) => string | null }>

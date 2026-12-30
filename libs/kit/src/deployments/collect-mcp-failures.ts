@@ -74,6 +74,13 @@ export function collectMCPFailures(deployment: Deployment): DeploymentFailure[] 
 
       fields.set(presentation.kind, new Set(Object.keys(presentation.fields)));
 
+      if (
+        presentation.searchField !== undefined &&
+        !Object.hasOwn(presentation.fields, presentation.searchField)
+      ) {
+        issues.push(`Invalid search field ${presentation.searchField}`);
+      }
+
       for (const name of presentation.search ?? []) {
         const kind = presentation.consumer.tables[view.table]?.columns[name]?.kind;
 
