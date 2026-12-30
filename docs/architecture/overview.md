@@ -73,9 +73,10 @@ consumer's changes as they commit, read its [change feed](reads/change-feed.md) 
 
 ## Explore with MCP
 
-Find literal text in titles, aliases or declared search columns with `pepys_search`. Filter by
-source, kind or UTC update time. Pass an ID or alias to `pepys_get` for a summary and available
-source fields. Read a listed field as text with `pepys_inspect`.
+Find literal text in titles, aliases or declared search columns with `pepys_search`. With
+[search by meaning](./reads/search.md) on, it also lists the records that are near the query in
+words or meaning. Filter by source, kind or UTC update time. Pass an ID or alias to `pepys_get` for
+a summary and available source fields. Read a listed field as text with `pepys_inspect`.
 
 Pass a starting ID or alias to `pepys_connections` to group its direct links by relationship,
 direction and kind. Pass the same entity, a relationship and a direction to `pepys_related` to list

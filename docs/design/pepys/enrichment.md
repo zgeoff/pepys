@@ -87,8 +87,8 @@ Claude, on the owner's subscription, does agent work over MCP, such as briefs an
 work reads the graph and is not an enrichment job. When an agent's output must become a fact, it
 follows the same write-back pattern.
 
-pepys runs no local language model. LEAF-IR is an embedding model, and [search](./search.md) runs it
-inside the API.
+pepys runs no local language model. LEAF-IR is an embedding model, and
+[search](../../architecture/reads/search.md) runs it inside the API.
 
 ### Link candidates
 
