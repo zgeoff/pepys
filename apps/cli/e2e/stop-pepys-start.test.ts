@@ -1,7 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { consumerBuildManifestSchema } from '@pepys/schema';
 import { stopProcessGroup } from '@pepys/stack/stop-process-group';
 import { waitFor } from '@zgeoff/testing';
@@ -39,13 +39,16 @@ async function setupTest() {
 
       onTestFinished(() => rm(directory, { recursive: true, force: true }));
 
+      // the host refuses a module path outside the folder of consumers.json, so the module moves
+      // with the file
+      const modulePath = join(directory, ledger.path);
+
+      await mkdir(dirname(modulePath), { recursive: true });
+      await copyFile(join(dirname(consumersPath), ledger.path), modulePath);
+
       const path = join(directory, 'consumers.json');
 
-      // the host reads each module path relative to the folder of consumers.json
-      const modulePath = resolve(dirname(consumersPath), ledger.path);
-      const cutDown = { ...manifest, consumers: [{ ...ledger, path: modulePath }] };
-
-      await Bun.write(path, JSON.stringify(cutDown));
+      await Bun.write(path, JSON.stringify({ ...manifest, consumers: [ledger] }));
 
       return path;
     },
