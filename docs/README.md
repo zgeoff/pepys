@@ -43,8 +43,6 @@
 - [Enrichment](./design/pepys/enrichment.md)
 - [Search](./design/pepys/search.md)
 - [History](./design/pepys/history.md)
-- [GitHub tables for six more kinds](./design/github-tables.md) — the consumers, tables, aliases and
-  links of repositories, reviews, review comments, review threads, issue comments and issues.
 
 ## Decisions
 

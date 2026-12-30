@@ -282,3 +282,47 @@ test('it gives an alias to the newest fact that names it, in either arrival orde
     reversed: report.reversed.rows['github_pull_request_alias'],
   }).toStrictEqual({ given: aliases, reversed: aliases });
 });
+
+test('#get_entity finds a merged pull request by its merge commit', async () => {
+  const ctx = await setupTest();
+
+  await ctx.store.apply(githubSource, [
+    {
+      type: 'github.pull_request.closed',
+      event: 'delivery-1',
+      entity: 'github:pull_request:101',
+      at: '2026-10-02T09:00:00Z',
+      payload: {
+        action: 'closed',
+        pull_request: {
+          id: 101,
+          number: 3,
+          title: 'Chart the harbour mouth',
+          state: 'closed',
+          merged: true,
+          merge_commit_sha: 'a1b2c3d4',
+          html_url: 'https://github.example/acme/harbour/pull/3',
+          base: { repo: { id: 902 } },
+          created_at: '2026-10-01T09:00:00Z',
+          updated_at: '2026-10-02T09:00:00Z',
+        },
+      },
+    },
+  ]);
+
+  const found = await ctx.client.get_entity({ id: 'A1B2C3D4' });
+
+  expect(found).toStrictEqual({
+    entity: {
+      id: toTagged<EntityID>('github:pull_request:101'),
+      kind: 'github:pull_request',
+      title: 'Chart the harbour mouth',
+      url: 'https://github.example/acme/harbour/pull/3',
+      actor: null,
+      updated_at: '2026-10-02T09:00:00Z',
+    },
+    consumer: 'github_pull_request',
+    table: 'github_pull_request',
+    row: expect.any(Object),
+  });
+});

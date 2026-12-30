@@ -1,7 +1,11 @@
 import { expect, test } from 'bun:test';
 import { buildGithubDelivery } from '../../apps/cli/e2e/fixtures/build-github-delivery.ts';
+import { buildGithubIssueCommentDelivery } from '../../apps/cli/e2e/fixtures/build-github-issue-comment-delivery.ts';
+import { buildGithubIssueDelivery } from '../../apps/cli/e2e/fixtures/build-github-issue-delivery.ts';
 import { buildGithubReleaseDelivery } from '../../apps/cli/e2e/fixtures/build-github-release-delivery.ts';
+import { buildGithubReviewCommentDelivery } from '../../apps/cli/e2e/fixtures/build-github-review-comment-delivery.ts';
 import { buildGithubReviewDelivery } from '../../apps/cli/e2e/fixtures/build-github-review-delivery.ts';
+import { buildGithubReviewThreadDelivery } from '../../apps/cli/e2e/fixtures/build-github-review-thread-delivery.ts';
 import { buildGithubWorkflowRunDelivery } from '../../apps/cli/e2e/fixtures/build-github-workflow-run-delivery.ts';
 import { buildWebhookDeliveries } from './build-webhook-deliveries.ts';
 
@@ -206,4 +210,124 @@ test('it refuses a workflow run with no conclusion', () => {
   });
 
   expect(built).toMatchObject({ ok: false });
+});
+
+test('it builds a conversation comment on the pull request with the number', () => {
+  const built = buildWebhookDeliveries({
+    event: 'commented',
+    number: 31,
+    at: '2026-10-02T09:00:00Z',
+    count: 1,
+  });
+
+  expect(built).toStrictEqual({
+    ok: true,
+    deliveries: [
+      buildGithubIssueCommentDelivery({
+        deliveryID: 'verify-commented-31-2026-10-02T09:00:00Z',
+        number: 31,
+        isOnPullRequest: true,
+        createdAt: '2026-10-02T09:00:00Z',
+      }),
+    ],
+  });
+});
+
+test('it builds a comment on a line of the pull request with the number', () => {
+  const built = buildWebhookDeliveries({
+    event: 'annotated',
+    number: 31,
+    at: '2026-10-02T09:00:00Z',
+    count: 1,
+  });
+
+  expect(built).toStrictEqual({
+    ok: true,
+    deliveries: [
+      buildGithubReviewCommentDelivery({
+        deliveryID: 'verify-annotated-31-2026-10-02T09:00:00Z',
+        number: 31,
+        createdAt: '2026-10-02T09:00:00Z',
+      }),
+    ],
+  });
+});
+
+test('it builds the resolution of the line thread of the pull request with the number', () => {
+  const built = buildWebhookDeliveries({
+    event: 'resolved',
+    number: 31,
+    at: '2026-10-02T10:00:00Z',
+    count: 1,
+  });
+
+  expect(built).toStrictEqual({
+    ok: true,
+    deliveries: [
+      buildGithubReviewThreadDelivery({
+        deliveryID: 'verify-resolved-31-2026-10-02T10:00:00Z',
+        number: 31,
+        resolvedAt: '2026-10-02T10:00:00Z',
+      }),
+    ],
+  });
+});
+
+test('it builds an opened issue with the number and title', () => {
+  const built = buildWebhookDeliveries({
+    event: 'filed',
+    number: 7,
+    title: 'Reset the north buoy',
+    at: '2026-10-02T09:00:00Z',
+    count: 1,
+  });
+
+  expect(built).toStrictEqual({
+    ok: true,
+    deliveries: [
+      buildGithubIssueDelivery({
+        deliveryID: 'verify-filed-7-2026-10-02T09:00:00Z',
+        number: 7,
+        title: 'Reset the north buoy',
+        updatedAt: '2026-10-02T09:00:00Z',
+      }),
+    ],
+  });
+});
+
+test.each([
+  { event: 'commented', number: undefined },
+  { event: 'annotated', number: undefined },
+  { event: 'resolved', number: undefined },
+  { event: 'filed', number: 7 },
+] as const)('it refuses $event with a missing number or title', (row) => {
+  const built = buildWebhookDeliveries({
+    event: row.event,
+    number: row.number,
+    at: '2026-10-02T09:00:00Z',
+    count: 1,
+  });
+
+  expect(built).toMatchObject({ ok: false });
+});
+
+test('it builds a conversation comment on the issue with the number', () => {
+  const built = buildWebhookDeliveries({
+    event: 'discussed',
+    number: 21,
+    at: '2026-10-02T09:00:00Z',
+    count: 1,
+  });
+
+  expect(built).toStrictEqual({
+    ok: true,
+    deliveries: [
+      buildGithubIssueCommentDelivery({
+        deliveryID: 'verify-discussed-21-2026-10-02T09:00:00Z',
+        number: 21,
+        isOnPullRequest: false,
+        createdAt: '2026-10-02T09:00:00Z',
+      }),
+    ],
+  });
 });

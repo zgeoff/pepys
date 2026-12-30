@@ -15,6 +15,12 @@ import { toSettledResult } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { logbookSource } from 'logbook-plugin';
 import { buildGithubDelivery } from './fixtures/build-github-delivery.ts';
+import type { GithubDelivery } from './fixtures/build-github-delivery.ts';
+import { buildGithubIssueCommentDelivery } from './fixtures/build-github-issue-comment-delivery.ts';
+import { buildGithubIssueDelivery } from './fixtures/build-github-issue-delivery.ts';
+import { buildGithubReviewCommentDelivery } from './fixtures/build-github-review-comment-delivery.ts';
+import { buildGithubReviewDelivery } from './fixtures/build-github-review-delivery.ts';
+import { buildGithubReviewThreadDelivery } from './fixtures/build-github-review-thread-delivery.ts';
 import { buildGithubWorkflowRunDelivery } from './fixtures/build-github-workflow-run-delivery.ts';
 import { e2eReadConsumers } from './fixtures/e2e-read-consumers.ts';
 import { e2eSecrets } from './fixtures/e2e-secrets.ts';
@@ -166,8 +172,9 @@ async function runDeployment(options: DeploymentOptions): Promise<void> {
   });
 
   const deliveries = [opened, synchronized, opened, outOfOrder, bumpOpened, bumpEdited];
+  const runs = [runPassed, runFailed, runOnBranch, runLate];
 
-  for (const delivery of [...deliveries, runPassed, runFailed, runOnBranch, runLate]) {
+  for (const delivery of [...deliveries, ...runs, ...buildConversationDeliveries()]) {
     await writeGithubDelivery(webhookURL, delivery);
   }
 
@@ -203,6 +210,48 @@ function runChild(
   cleanup.defer(() => stopProcessGroup(child));
 
   return child;
+}
+
+// The conversation of pull request 13: a review, a comment, and a resolved thread on one line. Issue
+// 21 has a comment of its own.
+function buildConversationDeliveries(): GithubDelivery[] {
+  const at = '2026-10-03T11:00:00Z';
+
+  return [
+    buildGithubReviewDelivery({
+      deliveryID: 'github-review-delivery-1',
+      number: 13,
+      submittedAt: at,
+    }),
+    buildGithubIssueCommentDelivery({
+      deliveryID: 'github-comment-delivery-1',
+      number: 13,
+      isOnPullRequest: true,
+      createdAt: at,
+    }),
+    buildGithubReviewCommentDelivery({
+      deliveryID: 'github-line-comment-delivery-1',
+      number: 13,
+      createdAt: at,
+    }),
+    buildGithubReviewThreadDelivery({
+      deliveryID: 'github-thread-delivery-1',
+      number: 13,
+      resolvedAt: '2026-10-03T12:00:00Z',
+    }),
+    buildGithubIssueDelivery({
+      deliveryID: 'github-issue-delivery-1',
+      number: 21,
+      title: 'Reset the north buoy',
+      updatedAt: at,
+    }),
+    buildGithubIssueCommentDelivery({
+      deliveryID: 'github-comment-delivery-2',
+      number: 21,
+      isOnPullRequest: false,
+      createdAt: at,
+    }),
+  ];
 }
 
 // Two voyages in one harbour, one of which cites the pull request, and one in another harbour.

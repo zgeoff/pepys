@@ -31,6 +31,12 @@ export const e2eDeployment = defineDeployment({
   mcp: {
     tools: localTools,
     kinds: plugins.flatMap((plugin) => plugin.entityKinds),
-    fields: { 'github:pull_request': ['body'] },
+    fields: {
+      'github:pull_request': ['body'],
+      'github:issue': ['body'],
+      'github:pull_request_review': ['body'],
+      'github:review_comment': ['body'],
+      'github:issue_comment': ['body'],
+    },
   },
 });

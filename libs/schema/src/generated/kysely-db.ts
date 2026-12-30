@@ -82,6 +82,129 @@ export interface GithubWorkflowStatusRow {
   failing_since: string | null;
 }
 
+export interface GithubRepositoryRow {
+  id: EntityID;
+  full_name: string;
+  owner_id: EntityID | null;
+  url: string;
+  is_private: 0 | 1;
+  is_archived: 0 | 1;
+  default_branch: string | null;
+  created_at: string | null;
+  updated_at: string;
+  deleted_at: string | null;
+  payload: unknown;
+}
+
+export interface GithubRepositoryAliasRow {
+  alias: string;
+  entity_id: EntityID;
+  updated_at: string;
+}
+
+export interface GithubIssueRow {
+  id: EntityID;
+  repository_id: EntityID;
+  number: number;
+  title: string;
+  state: string;
+  author_id: EntityID | null;
+  url: string;
+  created_at: string;
+  updated_at: string;
+  closed_at: string | null;
+  deleted_at: string | null;
+  payload: unknown;
+}
+
+export interface GithubIssueAliasRow {
+  alias: string;
+  entity_id: EntityID;
+  updated_at: string;
+}
+
+export interface GithubPullRequestReviewRow {
+  id: EntityID;
+  pull_request_id: EntityID;
+  repository_id: EntityID;
+  state: string;
+  author_id: EntityID | null;
+  url: string;
+  commit_sha: string | null;
+  submitted_at: string | null;
+  updated_at: string;
+  payload: unknown;
+}
+
+export interface GithubPullRequestReviewAliasRow {
+  alias: string;
+  entity_id: EntityID;
+  updated_at: string;
+}
+
+export interface GithubReviewCommentRow {
+  id: EntityID;
+  thread_id: EntityID;
+  pull_request_id: EntityID;
+  repository_id: EntityID;
+  review_id: EntityID | null;
+  author_id: EntityID | null;
+  title: string;
+  path: string;
+  url: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  payload: unknown;
+}
+
+export interface GithubReviewCommentAliasRow {
+  alias: string;
+  entity_id: EntityID;
+  updated_at: string;
+}
+
+export interface GithubReviewThreadRow {
+  id: EntityID;
+  pull_request_id: EntityID;
+  repository_id: EntityID;
+  path: string;
+  url: string;
+  started_at: string;
+  evidence: string;
+  is_resolved: 0 | 1;
+  resolution_at: string | null;
+  updated_at: string;
+}
+
+export interface GithubIssueCommentRow {
+  id: EntityID;
+  repository_id: EntityID;
+  parent_number: number;
+  is_on_pull_request: 0 | 1;
+  issue_id: EntityID;
+  author_id: EntityID | null;
+  title: string;
+  url: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  payload: unknown;
+}
+
+export interface GithubIssueCommentAliasRow {
+  alias: string;
+  entity_id: EntityID;
+  updated_at: string;
+}
+
+export interface GithubIssueCommentParentRow {
+  repository_id: EntityID;
+  number: number;
+  pull_request_id: EntityID | null;
+  waiting: unknown;
+}
+
 export interface LedgerAccountRow {
   id: EntityID;
   name: string | null;
@@ -117,6 +240,18 @@ export interface DB {
   github_commit: GithubCommitRow;
   github_deploy: GithubDeployRow;
   github_workflow_status: GithubWorkflowStatusRow;
+  github_repository: GithubRepositoryRow;
+  github_repository_alias: GithubRepositoryAliasRow;
+  github_issue: GithubIssueRow;
+  github_issue_alias: GithubIssueAliasRow;
+  github_pull_request_review: GithubPullRequestReviewRow;
+  github_pull_request_review_alias: GithubPullRequestReviewAliasRow;
+  github_review_comment: GithubReviewCommentRow;
+  github_review_comment_alias: GithubReviewCommentAliasRow;
+  github_review_thread: GithubReviewThreadRow;
+  github_issue_comment: GithubIssueCommentRow;
+  github_issue_comment_alias: GithubIssueCommentAliasRow;
+  github_issue_comment_parent: GithubIssueCommentParentRow;
   ledger_account: LedgerAccountRow;
   ledger_entry: LedgerEntryRow;
   dock_berth: DockBerthRow;
