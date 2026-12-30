@@ -11,6 +11,7 @@ import { stopProcessGroup } from '@pepys/stack/stop-process-group';
 import { S2 } from '@s2-dev/streamstore';
 import { toTagged } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
+import { buildRepositoryFields } from './fixtures/build-repository-fields.ts';
 
 function setupTest() {
   const deployment = defineDeployment({ name: 'github', plugins: [githubPlugin] });
@@ -144,7 +145,7 @@ test("it records the stream's last sequence number as the consumer's offset", as
   });
 });
 
-test('it writes the row, alias and bump inserts, then their updates from the newer fact, to the change log', async () => {
+test('it writes the row, alias, repository link and bump inserts, then their updates from the newer fact, to the change log', async () => {
   const ctx = setupTest();
 
   const result = await ctx.readChangeOperations();
@@ -155,16 +156,32 @@ test('it writes the row, alias and bump inserts, then their updates from the new
       { key: '["github:pull_request:1874433021"]', operation: 'insert' },
       { key: '["https://github.example/acme/harbour/pull/12"]', operation: 'insert' },
       { key: '["acme/harbour#12"]', operation: 'insert' },
+      {
+        key: '["in_repository","github:pull_request:1874433021","github:repo:902"]',
+        operation: 'insert',
+      },
       { key: '["github:pull_request:1874433021"]', operation: 'update' },
       { key: '["https://github.example/acme/harbour/pull/12"]', operation: 'update' },
       { key: '["acme/harbour#12"]', operation: 'update' },
+      {
+        key: '["in_repository","github:pull_request:1874433021","github:repo:902"]',
+        operation: 'update',
+      },
       { key: '["github:pull_request:1874433022"]', operation: 'insert' },
       { key: '["https://github.example/acme/harbour/pull/13"]', operation: 'insert' },
       { key: '["acme/harbour#13"]', operation: 'insert' },
+      {
+        key: '["in_repository","github:pull_request:1874433022","github:repo:902"]',
+        operation: 'insert',
+      },
       { key: '["github:pull_request:1874433022","acme/kit","v2.0.0"]', operation: 'insert' },
       { key: '["github:pull_request:1874433022"]', operation: 'update' },
       { key: '["https://github.example/acme/harbour/pull/13"]', operation: 'update' },
       { key: '["acme/harbour#13"]', operation: 'update' },
+      {
+        key: '["in_repository","github:pull_request:1874433022","github:repo:902"]',
+        operation: 'update',
+      },
       { key: '["github:pull_request:1874433022","acme/kit","v2.0.0"]', operation: 'delete' },
       { key: '["github:pull_request:1874433022","acme/kit","v1.9.0"]', operation: 'insert' },
     ],
@@ -282,7 +299,7 @@ test("it serves the stored row through the API's get_entity", async () => {
         merge_commit_sha: null,
         html_url: 'https://github.example/Acme/Harbour/pull/12',
         user: { id: 4401 },
-        base: { repo: { id: 902 } },
+        base: { repo: buildRepositoryFields() },
         created_at: '2026-10-01T08:00:00Z',
         updated_at: '2026-10-01T10:00:00Z',
         closed_at: null,

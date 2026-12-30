@@ -1,12 +1,25 @@
 import { match } from 'ts-pattern';
 import { buildGithubDelivery } from '../../apps/cli/e2e/fixtures/build-github-delivery.ts';
 import type { GithubDelivery } from '../../apps/cli/e2e/fixtures/build-github-delivery.ts';
+import { buildGithubIssueCommentDelivery } from '../../apps/cli/e2e/fixtures/build-github-issue-comment-delivery.ts';
+import { buildGithubIssueDelivery } from '../../apps/cli/e2e/fixtures/build-github-issue-delivery.ts';
 import { buildGithubReleaseDelivery } from '../../apps/cli/e2e/fixtures/build-github-release-delivery.ts';
+import { buildGithubReviewCommentDelivery } from '../../apps/cli/e2e/fixtures/build-github-review-comment-delivery.ts';
 import { buildGithubReviewDelivery } from '../../apps/cli/e2e/fixtures/build-github-review-delivery.ts';
+import { buildGithubReviewThreadDelivery } from '../../apps/cli/e2e/fixtures/build-github-review-thread-delivery.ts';
 import { buildGithubWorkflowRunDelivery } from '../../apps/cli/e2e/fixtures/build-github-workflow-run-delivery.ts';
 
 export interface WebhookInput {
-  event: 'opened' | 'reviewed' | 'merged' | 'released' | 'ran';
+  event:
+    | 'opened'
+    | 'reviewed'
+    | 'merged'
+    | 'released'
+    | 'ran'
+    | 'filed'
+    | 'commented'
+    | 'annotated'
+    | 'resolved';
   number?: number | undefined;
   title?: string | undefined;
   tag?: string | undefined;
@@ -71,6 +84,29 @@ export function buildWebhookDeliveries(input: WebhookInput): Built {
             ],
           },
     )
+    .with('commented', 'annotated', 'resolved', (event) =>
+      input.number === undefined
+        ? { ok: false as const, message: `--event ${event} needs --number` }
+        : {
+            ok: true as const,
+            deliveries: [buildConversationDelivery(event, input.number, input.at)],
+          },
+    )
+    .with('filed', () =>
+      input.number === undefined || input.title === undefined
+        ? { ok: false as const, message: '--event filed needs --number and --title' }
+        : {
+            ok: true as const,
+            deliveries: [
+              buildGithubIssueDelivery({
+                deliveryID: `verify-filed-${input.number}-${input.at}`,
+                number: input.number,
+                title: input.title,
+                updatedAt: input.at,
+              }),
+            ],
+          },
+    )
     .with('opened', 'merged', (event) =>
       input.number === undefined || input.title === undefined
         ? { ok: false as const, message: `--event ${event} needs --number and --title` }
@@ -84,6 +120,31 @@ export function buildWebhookDeliveries(input: WebhookInput): Built {
             }),
           },
     )
+    .exhaustive();
+}
+
+// A comment in the pull request's conversation, a comment on one of its lines, or the resolution of
+// that line comment's thread.
+function buildConversationDelivery(
+  event: 'annotated' | 'commented' | 'resolved',
+  number: number,
+  at: string,
+): GithubDelivery {
+  const deliveryID = `verify-${event}-${number}-${at}`;
+
+  return match(event)
+    .with('commented', () =>
+      buildGithubIssueCommentDelivery({
+        deliveryID,
+        number,
+        isOnPullRequest: true,
+        createdAt: at,
+      }),
+    )
+    .with('annotated', () =>
+      buildGithubReviewCommentDelivery({ deliveryID, number, createdAt: at }),
+    )
+    .with('resolved', () => buildGithubReviewThreadDelivery({ deliveryID, number, resolvedAt: at }))
     .exhaustive();
 }
 

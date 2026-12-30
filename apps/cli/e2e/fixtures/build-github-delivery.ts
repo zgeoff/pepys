@@ -4,7 +4,15 @@ export interface GithubDelivery {
   deliveryID: string;
 
   // the `x-github-event` header that GitHub sends with the body
-  event: 'pull_request' | 'pull_request_review' | 'release' | 'workflow_run';
+  event:
+    | 'issue_comment'
+    | 'issues'
+    | 'pull_request'
+    | 'pull_request_review'
+    | 'pull_request_review_comment'
+    | 'pull_request_review_thread'
+    | 'release'
+    | 'workflow_run';
   body: string;
 }
 

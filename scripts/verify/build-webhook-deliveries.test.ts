@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildGithubDelivery } from '../../apps/cli/e2e/fixtures/build-github-delivery.ts';
+import { buildGithubIssueCommentDelivery } from '../../apps/cli/e2e/fixtures/build-github-issue-comment-delivery.ts';
 import { buildGithubReleaseDelivery } from '../../apps/cli/e2e/fixtures/build-github-release-delivery.ts';
 import { buildGithubReviewDelivery } from '../../apps/cli/e2e/fixtures/build-github-review-delivery.ts';
 import { buildGithubWorkflowRunDelivery } from '../../apps/cli/e2e/fixtures/build-github-workflow-run-delivery.ts';
@@ -206,4 +207,25 @@ test('it refuses a workflow run with no conclusion', () => {
   });
 
   expect(built).toMatchObject({ ok: false });
+});
+
+test('it builds a conversation comment on the pull request with the number', () => {
+  const built = buildWebhookDeliveries({
+    event: 'commented',
+    number: 31,
+    at: '2026-10-02T09:00:00Z',
+    count: 1,
+  });
+
+  expect(built).toStrictEqual({
+    ok: true,
+    deliveries: [
+      buildGithubIssueCommentDelivery({
+        deliveryID: 'verify-commented-31-2026-10-02T09:00:00Z',
+        number: 31,
+        isOnPullRequest: true,
+        createdAt: '2026-10-02T09:00:00Z',
+      }),
+    ],
+  });
 });
