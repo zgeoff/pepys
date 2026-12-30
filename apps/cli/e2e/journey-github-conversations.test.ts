@@ -31,7 +31,9 @@ test("it returns a pull request's review, comment and review thread from the hos
   const near = await ctx.api.neighbourhood({ id: 'github:pull_request:1874433022' });
 
   expect({
-    links: near.links.map((link) => [link.type, link.from]).toSorted(),
+    links: near.links
+      .toSorted((left, right) => left.type.localeCompare(right.type))
+      .map((link) => [link.type, link.from]),
     entities: near.entities.map((entity) => entity.id).toSorted(),
     unresolved: near.unresolved,
   }).toStrictEqual({
