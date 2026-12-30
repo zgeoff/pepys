@@ -108,7 +108,15 @@ export function createVerifyRegistry(): Wringer {
       evidence: 'upload',
       host: local(),
       launch: (ctx) => ({
-        command: [process.execPath, launcherPath, ctx.runDirectory, createLocalMCPClient()],
+        // the ONNX runtime reads this from the environment a process starts with
+        command: [
+          'env',
+          'ORT_DISABLE_TELEMETRY=1',
+          process.execPath,
+          launcherPath,
+          ctx.runDirectory,
+          createLocalMCPClient(),
+        ],
         ready: (line) => (line['event'] === 'ready' ? parseRunEndpoints(line) : null),
       }),
       drivers: {

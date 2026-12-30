@@ -46,7 +46,7 @@ test('it exits 1 with the usage on no arguments', async () => {
   expect(result).toStrictEqual({
     stdout: '',
     stderr:
-      'usage: pepys build <file> [--out <directory>] [--check]\nusage: pepys start <deployment-file>\n',
+      'usage: pepys build <file> [--out <directory>] [--check]\nusage: pepys start <deployment-file>\nusage: pepys search-model <model-folder>\n',
     exitCode: 1,
   });
 });

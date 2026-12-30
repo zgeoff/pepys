@@ -5,6 +5,7 @@ import { readBuildTools } from './build/read-build-tools.ts';
 import { runBuild } from './build/run-build.ts';
 import type { CommandEnvironment, CommandRunner } from './commands/command-runner.ts';
 import { parseCLIArguments } from './parse-cli-arguments.ts';
+import { runSearchModel } from './search-model/run-search-model.ts';
 import { runStart } from './start/run-start.ts';
 
 // What `main.ts` hands the CLI: the subprocess port and each read of the process or the network.
@@ -39,6 +40,13 @@ export async function runCLI(
         stderr: dependencies.stderr,
       },
       { file: parsed.value.arguments.file },
+    );
+  }
+
+  if (parsed.value.kind === 'search-model') {
+    return runSearchModel(
+      { fetch: dependencies.fetch, stderr: dependencies.stderr },
+      parsed.value.arguments.folder,
     );
   }
 
