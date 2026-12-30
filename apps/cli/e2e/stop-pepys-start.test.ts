@@ -1,27 +1,64 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { consumerBuildManifestSchema } from '@pepys/schema';
 import { stopProcessGroup } from '@pepys/stack/stop-process-group';
 import { waitFor } from '@zgeoff/testing';
 import { claimFreePorts } from '@zgeoff/testing/process';
 import invariant from 'tiny-invariant';
+import { writeBuildManifest } from '../src/build/write-build-manifest.ts';
 import { buildDeploymentEnvironment } from '../src/test-utils/build-deployment-environment.ts';
 
 // A second deployment beside the one the preload runs, on its own ports and store.
 async function setupTest() {
   const hostBinary = process.env['PEPYS_HOST_BIN'];
+  const consumersPath = process.env['PEPYS_CONSUMERS'];
 
   invariant(
-    hostBinary !== undefined,
+    hostBinary !== undefined && consumersPath !== undefined,
     'run the e2e lane with bun run test:e2e, which preloads apps/cli/e2e/start-stack.ts',
   );
 
+  // closes last-in, first-out, so the process stops before its store and consumers are removed
+  const stack = new AsyncDisposableStack();
+
+  onTestFinished(() => stack.disposeAsync());
+
   const storeDirectory = await mkdtemp(join(tmpdir(), 'pepys-start-'));
 
-  onTestFinished(() => rm(storeDirectory, { recursive: true, force: true }));
+  stack.defer(() => rm(storeDirectory, { recursive: true, force: true }));
 
   return {
+    // The deployment's consumers.json cut down to the ledger consumer, so that a fresh host compiles
+    // and catches up one module, not every one, before it runs. Building them all took up to 14.5 s
+    // on CI, against the lane's 15 s limit.
+    writeLedgerConsumers: async (): Promise<string> => {
+      const manifestJSON: unknown = await Bun.file(consumersPath).json();
+
+      const manifest = consumerBuildManifestSchema.parse(manifestJSON);
+      const ledger = manifest.consumers.find((listed) => listed.name === 'ledger_account');
+
+      invariant(ledger !== undefined, `expected the ledger consumer in ${consumersPath}`);
+
+      const directory = await mkdtemp(join(tmpdir(), 'pepys-start-consumers-'));
+
+      stack.defer(() => rm(directory, { recursive: true, force: true }));
+
+      // the host refuses a module path outside the folder of consumers.json, so the module moves
+      // with the file
+      const modulePath = join(directory, ledger.path);
+
+      await mkdir(dirname(modulePath), { recursive: true });
+      await copyFile(join(dirname(consumersPath), ledger.path), modulePath);
+
+      const written = await writeBuildManifest(directory, { ...manifest, consumers: [ledger] });
+
+      invariant(written.ok, 'the manifest schema refuses the cut-down consumers.json');
+
+      return written.value;
+    },
     runStart: (
       host: string,
       ingestPort = claimFreePorts(1).take(),
@@ -51,22 +88,39 @@ async function setupTest() {
         },
       );
 
-      onTestFinished(() => stopProcessGroup(child));
+      stack.defer(() => stopProcessGroup(child));
 
       return child;
     },
     hostBinary,
+    storeDirectory,
   };
 }
+
+test('it removes the store and the cut-down consumers.json when the test finishes', async () => {
+  const ctx = await setupTest();
+  const consumersPath = await ctx.writeLedgerConsumers();
+
+  onTestFinished(() => {
+    expect([existsSync(ctx.storeDirectory), existsSync(dirname(consumersPath))]).toStrictEqual([
+      false,
+      false,
+    ]);
+  });
+});
 
 test('it exits 0 on SIGTERM once the host has stopped', async () => {
   const ctx = await setupTest();
 
-  const start = ctx.runStart(ctx.hostBinary);
+  // one consumer keeps the host's start inside the test's limit; the CLI's stop is the same for one
+  // consumer as for every one
+  const start = ctx.runStart(ctx.hostBinary, claimFreePorts(1).take(), {
+    PEPYS_CONSUMERS: await ctx.writeLedgerConsumers(),
+  });
+
   const lines: string[] = [];
 
-  // the host prints a line for each consumer it made current, the last of the e2e deployment's
-  // being the ledger's, after ingest and the API listen
+  // the host prints a line for the consumer once it made it current, after ingest and the API listen
   const reading = (async () => {
     for await (const chunk of start.stdout) {
       lines.push(new TextDecoder().decode(chunk));
@@ -79,7 +133,7 @@ test('it exits 0 on SIGTERM once the host has stopped', async () => {
 
       return Promise.resolve();
     },
-    { intervalMs: 100, timeoutMs: 30_000, label: 'the host to make the consumers current' },
+    { intervalMs: 100, timeoutMs: 10_000, label: 'the host to make the ledger consumer current' },
   );
 
   start.kill('SIGTERM');
