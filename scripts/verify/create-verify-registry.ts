@@ -157,7 +157,7 @@ export function createVerifyRegistry(): Wringer {
     .action({
       name: 'send-webhook',
       summary:
-        'Send a signed GitHub delivery to ingest: a pull request opened (--count opens that many from --number up), reviewed, merged, commented on, annotated on a line or its line thread resolved, an issue filed, a release published, or a workflow run of Acme/Harbour finished (--number is its run number)',
+        'Send a signed GitHub delivery to ingest: a pull request opened (--count opens that many from --number up), reviewed, merged, commented on, annotated on a line or its line thread resolved, an issue filed or commented on (discussed), a release published, or a workflow run of Acme/Harbour finished (--number is its run number)',
       effect: 'write',
       targets: ['local'],
       input: z.strictObject({
@@ -169,6 +169,7 @@ export function createVerifyRegistry(): Wringer {
           'ran',
           'filed',
           'commented',
+          'discussed',
           'annotated',
           'resolved',
         ]),

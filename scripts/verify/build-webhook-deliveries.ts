@@ -18,6 +18,7 @@ export interface WebhookInput {
     | 'ran'
     | 'filed'
     | 'commented'
+    | 'discussed'
     | 'annotated'
     | 'resolved';
   number?: number | undefined;
@@ -84,7 +85,7 @@ export function buildWebhookDeliveries(input: WebhookInput): Built {
             ],
           },
     )
-    .with('commented', 'annotated', 'resolved', (event) =>
+    .with('commented', 'discussed', 'annotated', 'resolved', (event) =>
       input.number === undefined
         ? { ok: false as const, message: `--event ${event} needs --number` }
         : {
@@ -123,10 +124,10 @@ export function buildWebhookDeliveries(input: WebhookInput): Built {
     .exhaustive();
 }
 
-// A comment in the pull request's conversation, a comment on one of its lines, or the resolution of
-// that line comment's thread.
+// A comment in the conversation of a pull request or an issue, a comment on a pull request's line,
+// or the resolution of that line comment's thread.
 function buildConversationDelivery(
-  event: 'annotated' | 'commented' | 'resolved',
+  event: 'annotated' | 'commented' | 'discussed' | 'resolved',
   number: number,
   at: string,
 ): GithubDelivery {
@@ -138,6 +139,14 @@ function buildConversationDelivery(
         deliveryID,
         number,
         isOnPullRequest: true,
+        createdAt: at,
+      }),
+    )
+    .with('discussed', () =>
+      buildGithubIssueCommentDelivery({
+        deliveryID,
+        number,
+        isOnPullRequest: false,
         createdAt: at,
       }),
     )

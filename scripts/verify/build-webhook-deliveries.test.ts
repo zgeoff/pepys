@@ -310,3 +310,24 @@ test.each([
 
   expect(built).toMatchObject({ ok: false });
 });
+
+test('it builds a conversation comment on the issue with the number', () => {
+  const built = buildWebhookDeliveries({
+    event: 'discussed',
+    number: 21,
+    at: '2026-10-02T09:00:00Z',
+    count: 1,
+  });
+
+  expect(built).toStrictEqual({
+    ok: true,
+    deliveries: [
+      buildGithubIssueCommentDelivery({
+        deliveryID: 'verify-discussed-21-2026-10-02T09:00:00Z',
+        number: 21,
+        isOnPullRequest: false,
+        createdAt: '2026-10-02T09:00:00Z',
+      }),
+    ],
+  });
+});
