@@ -10,6 +10,7 @@ import { checkMCPTools } from '../app/check-mcp-tools.ts';
 import { createApp } from '../app/create-app.ts';
 import { readAPIConfig } from '../config/read-api-config.ts';
 import type { APIConfig, MCPConfig } from '../config/read-api-config.ts';
+import { readNativeVariable } from '../config/read-native-variable.ts';
 import { startLeafEncoder } from '../encoder/leaf-ir/start-leaf-encoder.ts';
 import type { FeedRuntime } from '../feeds/types.ts';
 import { runClients } from '../oauth/admin/run-clients.ts';
@@ -168,6 +169,13 @@ async function startSimilarSearch(
 ): Promise<SearchIndex | null> {
   if (config.searchModelDirectory === null) {
     return null;
+  }
+
+  // the config check reads what JavaScript sees, and the runtime reads the native environment
+  if (readNativeVariable('ORT_DISABLE_TELEMETRY') !== '1') {
+    throw new Error(
+      'ORT_DISABLE_TELEMETRY is not 1 in the environment that started the process, and PEPYS_SEARCH_MODEL_DIR needs it',
+    );
   }
 
   const encoder = await startLeafEncoder(config.searchModelDirectory);
