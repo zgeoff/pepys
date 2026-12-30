@@ -54,8 +54,11 @@ function mapFact(factJSON: string): GithubPullRequestReviewOperation[] {
 
   const stored = readGithubPullRequestReviewRow(given.id);
 
+  // a dismissal holds whichever fact arrives first, so an older one still marks the stored row
   if (stored !== undefined && given.updated_at < stored.updated_at) {
-    return [];
+    return given.state === 'dismissed' && stored.state !== 'dismissed'
+      ? [{ upsert: { github_pull_request_review: { ...stored, state: 'dismissed' } } }]
+      : [];
   }
 
   const next: GithubPullRequestReviewRow = {

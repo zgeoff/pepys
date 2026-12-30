@@ -195,3 +195,62 @@ test('it keeps a dismissed review dismissed when a later fact says otherwise', (
     },
   ]);
 });
+
+test('it dismisses a stored review from a dismissal older than the row', () => {
+  const ctx = setupTest();
+
+  const review = {
+    id: 9001,
+    state: 'approved',
+    user: { id: 55 },
+    html_url: 'https://github.example/Acme/Harbour/pull/7#pullrequestreview-9001',
+    commit_id: 'c0ffee1',
+    submitted_at: '2026-10-02T08:00:00Z',
+  };
+
+  ctx.rows.set(
+    'github:pull_request_review:9001',
+    JSON.stringify({
+      id: 'github:pull_request_review:9001',
+      pull_request_id: 'github:pull_request:77',
+      repository_id: 'github:repo:902',
+      state: 'approved',
+      author_id: 'github:user:55',
+      url: 'https://github.example/Acme/Harbour/pull/7#pullrequestreview-9001',
+      commit_sha: 'c0ffee1',
+      submitted_at: '2026-10-02T08:00:00Z',
+      updated_at: '2026-10-03T08:00:00Z',
+      payload: review,
+    }),
+  );
+
+  const operations = ctx.apply({
+    id: 'webhook:github:delivery-4',
+    type: 'github.pull_request_review.dismissed',
+    at: '2026-10-02T08:00:00Z',
+    payload: {
+      review: { ...review, state: 'dismissed' },
+      pull_request: { id: 77, updated_at: '2026-10-02T09:00:00Z' },
+      repository: { id: 902 },
+    },
+  });
+
+  expect(operations).toStrictEqual([
+    {
+      upsert: {
+        github_pull_request_review: {
+          id: 'github:pull_request_review:9001',
+          pull_request_id: 'github:pull_request:77',
+          repository_id: 'github:repo:902',
+          author_id: 'github:user:55',
+          url: 'https://github.example/Acme/Harbour/pull/7#pullrequestreview-9001',
+          commit_sha: 'c0ffee1',
+          submitted_at: '2026-10-02T08:00:00Z',
+          updated_at: '2026-10-03T08:00:00Z',
+          payload: review,
+          state: 'dismissed',
+        },
+      },
+    },
+  ]);
+});
