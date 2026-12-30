@@ -46,6 +46,7 @@
     "@pepys/source-telemetry": "workspace:*",
     "@pepys/stack": "workspace:*",
     "@s2-dev/streamstore": "catalog:",
+    "@zgeoff/mcp-auth": "catalog:",
     "@zgeoff/testing": "catalog:",
     "logbook-plugin": "workspace:*",
     "zod": "catalog:"

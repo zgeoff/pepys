@@ -154,6 +154,10 @@ docs/
   alone: the host's are in the `target/debug/pepys` bullet, and the API's are in the
   `serve-github-api.ts` bullet. On SIGINT or SIGTERM, or when one part ends, `pepys start` stops the
   other parts. It exits 0 after a signal when every part stopped cleanly, and 1 otherwise.
+- `pepys search-model <model-folder>`, a command of the CLI, downloads the pinned files of the model
+  that [search by meaning](docs/architecture/reads/search.md) runs, checks each SHA-256 and skips
+  the files already right. `bun run search-model:e2e` fills `build/search-model`, which the e2e lane
+  and `bun verify` read.
 - `bun run test:e2e` runs the e2e tests of `apps/cli/e2e/` and `services/ingest/e2e/` against Garage
   and s2-lite in Docker. Its preload file, [`start-stack.ts`](apps/cli/e2e/start-stack.ts), seeds
   s2-lite and starts the e2e deployment with `pepys start` before the tests. The tests send facts in
@@ -161,7 +165,7 @@ docs/
   1. Start Docker.
   2. Set `PEPYS_ZIG_BIN` and `PEPYS_WASM_TOOLS_BIN`.
   3. Run `bun run test:e2e:prepare`. It builds the host binary at `target/debug/pepys` and the
-     consumers.
+     consumers, and downloads the search model.
   4. Run `bun run test:e2e`.
 
   The `e2e` job in `main.yml` runs the lane on each merge to `main`. To run it on a branch before
@@ -188,8 +192,10 @@ docs/
   To check a release, set `PEPYS_OUTSIDE_VERSION=<version>` and `PEPYS_OUTSIDE_HOST_TAG=v<version>`.
 - `bun scripts/dev/serve-github-api.ts` starts the API, which serves oRPC under `/rpc`. It reads
   `PEPYS_STORE_DIR`, the store the host writes, `PEPYS_API_HOST`, which defaults to 127.0.0.1, and
-  `PEPYS_API_PORT`, which defaults to 8081. With `PEPYS_API_PUBLIC_URL` and `PEPYS_AUTH_DIR` set, it
-  also serves MCP at `/mcp` behind the OAuth server in
+  `PEPYS_API_PORT`, which defaults to 8081. With `PEPYS_SEARCH_MODEL_DIR`, a folder that
+  `pepys search-model` filled, search also lists records by meaning, and the API then needs
+  `ORT_DISABLE_TELEMETRY=1` in the environment that starts it. With `PEPYS_API_PUBLIC_URL` and
+  `PEPYS_AUTH_DIR` set, it also serves MCP at `/mcp` behind the OAuth server in
   [OAuth server](docs/architecture/reads/access.md#mcp-read-access). It reads its
   [service clients](docs/runbooks/serving-mcp.md#add-or-rotate-a-service-client) from the file at
   `PEPYS_API_SERVICE_TOKENS_FILE`, and reads that file again on SIGHUP. Given `passkeys`, `clients`

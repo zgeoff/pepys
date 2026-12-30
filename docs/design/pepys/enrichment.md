@@ -2,12 +2,11 @@
 
 - **Status:** The service is unbuilt. `@pepys/enrichment` has a runner for sampled label evaluation.
 
-Enrichment is the part of pepys that calls outside the process: git, a MIME parser, a model API, an
-embedding model. It runs as a TypeScript service on Bun, because its time goes to waiting on git,
-disks and networks. Every result returns to the log as a fact, so a replay reads the stored result
-and never repeats the outside call. Enrichment never writes the store, which is the consumer files;
-a consumer projects each result from its fact. Its own fact-ID lookup file and its blobs sit outside
-the store.
+Enrichment is the part of pepys that calls outside the process: git, a MIME parser and a model API.
+It runs as a TypeScript service on Bun, because its time goes to waiting on git, disks and networks.
+Every result returns to the log as a fact, so a replay reads the stored result and never repeats the
+outside call. Enrichment never writes the store, which is the consumer files; a consumer projects
+each result from its fact. Its own fact-ID lookup file and its blobs sit outside the store.
 
 ## The write-back pattern
 
@@ -40,7 +39,6 @@ work on the same input.
 | mail text      | each new message                | the plain text, as a blob and a fact        |
 | mail label     | each extracted mail text        | one label and its probability, from Jev     |
 | link judgement | each candidate pair from search | related, unrelated or unclear, from Jev     |
-| embedding      | each extracted text             | one vector, from LEAF-IR                    |
 
 ### Git
 
@@ -89,13 +87,14 @@ Claude, on the owner's subscription, does agent work over MCP, such as briefs an
 work reads the graph and is not an enrichment job. When an agent's output must become a fact, it
 follows the same write-back pattern.
 
-pepys runs no local language model. LEAF-IR is an embedding model, not a language model, and is
-small enough to run on the CPU, so the embedding job runs locally. The job runs LEAF-IR's fp32
-weights through `@huggingface/transformers`, one text per call, and truncates a text past the
-model's 512-token limit. The q8 weights are faster, but a q8 vector changes with the batch it runs
-in, as the
-[LEAF-IR spike](https://github.com/zgeoff/pepys/blob/894eb4e7f9bf702d77d797475ab45ddef47b37c4/research/leaf-ir-bun/README.md)
-measured.
+pepys runs no local language model. LEAF-IR is an embedding model, and
+[search](../../architecture/reads/search.md) runs it inside the API.
+
+### Link candidates
+
+Link judgement needs candidate pairs, since Jev judges pairs and never finds them. Search proposes
+them, such as the emails nearest to an issue's text within a time window. Jev then judges only the
+top candidates, which keeps model calls to a small fraction of all possible pairs.
 
 ## Job versions
 

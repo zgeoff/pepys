@@ -57,6 +57,9 @@ const pullRequest = await api.get_entity({ id: 'github:pull_request:9001' });
 
 - **[Typed queries](../../docs/architecture/overview.md#query-answers-and-access):** Use
   `DeploymentClient` to type a client that calls core and plug-in queries at `/rpc`.
+- **[Search by meaning](../../docs/runbooks/deploying.md#turn-on-search-by-meaning):** Set
+  `PEPYS_SEARCH_MODEL_DIR` to also list the records that are near a search in meaning, with a model
+  that runs on your own CPU. The ONNX runtime it needs is about 300 MB on disk.
 - **[Change feeds](../../docs/architecture/reads/change-feed.md):** List a consumer in the
   deployment's `feeds` to serve its change log at `/rpc/feeds/<consumer>` as a Durable Streams
   stream that a program reads from the start and then live.

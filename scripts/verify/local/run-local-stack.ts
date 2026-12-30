@@ -86,6 +86,9 @@ async function runParts(
       PEPYS_API_PUBLIC_URL: started.apiURL,
       PEPYS_AUTH_DIR: authDirectory,
       PEPYS_API_SERVICE_TOKENS_FILE: serviceTokensFile,
+
+      // search by meaning, on the model that `bun run test:e2e:prepare` downloads
+      PEPYS_SEARCH_MODEL_DIR: join(import.meta.dir, '../../../build/search-model'),
     },
     exitOnSignal: false,
   });

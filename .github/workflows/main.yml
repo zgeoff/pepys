@@ -117,6 +117,8 @@ jobs:
         run: cargo build --bin pepys --locked
       - name: Build the consumers
         run: bun run consumers:build
+      - name: Download the search model
+        run: bun run search-model:e2e
       - name: End-to-end tests
         run: bun run test:e2e
       # the Rust lane starts a stack of its own, so the Bun lane's stack is gone by then

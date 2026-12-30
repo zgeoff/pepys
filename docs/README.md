@@ -23,6 +23,8 @@
   how the host catches it up, and what readers see during the swap.
 - [Entities and links](./architecture/reads/entities-and-links.md) — Follow entities and link
   evidence from each source into shared query results.
+- [Search](./architecture/reads/search.md) — Follow how results are ordered, and how the API keeps
+  the index that finds records by meaning.
 - [Query snapshots](./architecture/reads/query-snapshots.md) — Check which snapshots queries read
   and what happens when a consumer is missing.
 - [Change feed](./architecture/reads/change-feed.md) — Follow a consumer's change log from the start
@@ -41,7 +43,6 @@
 
 - [Links](./design/pepys/links.md)
 - [Enrichment](./design/pepys/enrichment.md)
-- [Search](./design/pepys/search.md)
 - [History](./design/pepys/history.md)
 
 ## Decisions

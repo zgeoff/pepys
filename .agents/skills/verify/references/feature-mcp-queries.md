@@ -36,6 +36,12 @@ bun verify mcp call pepys_get --args '{"entity":"acme/harbour#52"}'
 - Search for a voyage by title with `pepys_search`, then check its citation with `pepys_path`. Send
   a voyage first as in [entity-neighbourhood](feature-entity-neighbourhood.md).
 - To see a tool error, call a tool with a field left out.
+- Check search by meaning with words the title doesn't hold. Send a pull request titled
+  `Raise the sea wall`, run `caught-up`, and call
+  `bun verify mcp call pepys_search --args '{"query":"flood defences"}'`. Expect that pull request
+  first, with `match` `similar`. The index fills up to 30 seconds after `caught-up`, so call again
+  when the pull request is missing. A search for `acme/harbour#<number>` lists that pull request
+  first, with `match` `text`.
 
 ## Gotchas
 

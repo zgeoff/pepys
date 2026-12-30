@@ -76,6 +76,83 @@ because two ingest processes can accept the same delivery or miss each other's r
    `no swap, the version is current` for each consumer.
 3. Run `bun <api-entry-file>`. Confirm that queries can read the published consumers.
 
+## Turn on search by meaning
+
+Without these steps, `pepys_search` lists only the records that hold the query. See
+[search](../architecture/reads/search.md) for what they add.
+
+1. Download the model into a folder that the API can read. Expect four files, about 24 MB.
+
+   ```sh
+   bunx pepys search-model <model-folder>
+   ```
+
+2. In the environment that starts the API process, set `PEPYS_SEARCH_MODEL_DIR=<model-folder>` and
+   `ORT_DISABLE_TELEMETRY=1`. The ONNX runtime reads the environment that the process started with,
+   so setting the variable in JavaScript never reaches the runtime, and the API refuses to start
+   without `ORT_DISABLE_TELEMETRY=1`.
+3. Give the API write access to `PEPYS_STORE_DIR`, where it keeps `search.db`.
+4. Start the API, after you stop the one it replaces, because two API processes can't both hold
+   `search.db`. The API serves while the first pass fills the index, and similar records appear as
+   the pass commits them.
+
+A record kind stays out of the index unless the deployment lists the kind in `mcp.kinds` and its
+presentation's `searchField` in `mcp.fields`.
+
+### Compile the API with search by meaning
+
+A compiled API binary can't hold the ONNX runtime's shared library. Ship `onnxruntime_binding.node`
+and `libonnxruntime.so.1` beside each other on disk, and point the bundled loader at them with
+`process.dlopen`. This build script does both, for an API entry file `serve-api.ts` on Linux x64.
+Keep any other plug-in your build passes, such as one for the Turso addon.
+
+```ts
+import { copyFile, mkdir } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import type { BunPlugin } from 'bun';
+
+const load =
+  'require(`../bin/napi-v6/${process.platform}/${process.arch}/onnxruntime_binding.node`)';
+const loadBesideBinary = `((loaded) => {
+  process.dlopen(loaded, require('node:path').join(require('node:path').dirname(process.execPath), 'onnxruntime_binding.node'));
+
+  return loaded.exports;
+})({ exports: {} })`;
+
+const onnxRuntimeOnDisk: BunPlugin = {
+  name: 'onnx-runtime-on-disk',
+  setup(build) {
+    build.onLoad({ filter: /[\\/]onnxruntime-node[\\/]dist[\\/]binding\.js$/ }, async (args) => {
+      const source = await Bun.file(args.path).text();
+
+      if (!source.includes(load)) {
+        throw new Error(`the ONNX runtime loads its binding another way now: ${args.path}`);
+      }
+
+      return { loader: 'js', contents: source.replace(load, () => loadBesideBinary) };
+    });
+  },
+};
+
+await Bun.build({
+  entrypoints: ['serve-api.ts'],
+  compile: { outfile: 'dist/pepys-api' },
+  plugins: [onnxRuntimeOnDisk],
+});
+
+// the two shared libraries sit beside the binary
+const api = dirname(Bun.resolveSync('@pepys/api', process.cwd()));
+const runtime = dirname(Bun.resolveSync('onnxruntime-node/package.json', api));
+
+await mkdir('dist', { recursive: true });
+
+for (const file of ['onnxruntime_binding.node', 'libonnxruntime.so.1']) {
+  await copyFile(join(runtime, 'bin/napi-v6/linux/x64', file), join('dist', file));
+}
+```
+
+A compiled API without `PEPYS_SEARCH_MODEL_DIR` starts with no runtime on disk.
+
 ## Deploy a change
 
 Readers can see a mix of consumer versions during an update. If that mix would change query results,

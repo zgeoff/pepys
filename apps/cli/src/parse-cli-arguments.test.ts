@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { usage } from './build/parse-build-arguments.ts';
 import { parseCLIArguments } from './parse-cli-arguments.ts';
+import { searchModelUsage } from './search-model/parse-search-model-arguments.ts';
 import { startUsage } from './start/parse-start-arguments.ts';
 
 test('it parses the build command', () => {
@@ -17,10 +18,17 @@ test('it parses the start command', () => {
   });
 });
 
-test.each([[[]], [['deploy']]])('it returns both usages for %j', (args) => {
+test('it parses the search-model command', () => {
+  expect(parseCLIArguments(['search-model', 'models/search'])).toStrictEqual({
+    ok: true,
+    value: { kind: 'search-model', arguments: { folder: 'models/search' } },
+  });
+});
+
+test.each([[[]], [['deploy']]])('it returns every usage for %j', (args) => {
   expect(parseCLIArguments(args)).toStrictEqual({
     ok: false,
-    failure: `${usage}\n${startUsage}`,
+    failure: `${usage}\n${startUsage}\n${searchModelUsage}`,
   });
 });
 

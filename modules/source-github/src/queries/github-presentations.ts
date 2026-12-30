@@ -18,6 +18,7 @@ export const githubPresentations = [
     consumer: githubPullRequestConsumer,
     kind: 'github:pull_request',
     search: ['number'],
+    searchField: 'body',
     summary: (row) => ({
       number: row.number,
       state: row.state,

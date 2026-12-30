@@ -28,6 +28,9 @@ export interface APIConfig {
 
   // null when PEPYS_API_PUBLIC_URL is unset
   mcp: MCPConfig | null;
+
+  // the folder of the model that search by meaning runs; null when PEPYS_SEARCH_MODEL_DIR is unset
+  searchModelDirectory: string | null;
 }
 
 export function readAPIConfig(
@@ -40,6 +43,8 @@ export function readAPIConfig(
   const publicURL = environment['PEPYS_API_PUBLIC_URL'] ?? '';
   const authDirectory = environment['PEPYS_AUTH_DIR'] ?? '';
   const serviceTokensFile = environment['PEPYS_API_SERVICE_TOKENS_FILE'] ?? '';
+  const searchModelDirectory = environment['PEPYS_SEARCH_MODEL_DIR'] ?? '';
+  const isTelemetryOff = environment['ORT_DISABLE_TELEMETRY'] === '1';
 
   const problems = [
     ...(storeDirectory === '' ? ['PEPYS_STORE_DIR is not set'] : []),
@@ -49,6 +54,11 @@ export function readAPIConfig(
       : []),
     ...(publicURL === '' && serviceTokensFile !== ''
       ? ['PEPYS_API_PUBLIC_URL is not set, and PEPYS_API_SERVICE_TOKENS_FILE needs it']
+      : []),
+
+    // the ONNX runtime sends telemetry unless the process started with this
+    ...(searchModelDirectory !== '' && !isTelemetryOff
+      ? ['ORT_DISABLE_TELEMETRY is not 1, and PEPYS_SEARCH_MODEL_DIR needs it']
       : []),
   ];
 
@@ -62,6 +72,7 @@ export function readAPIConfig(
       storeDirectory,
       host: host === '' ? '127.0.0.1' : host,
       port: port.value,
+      searchModelDirectory: searchModelDirectory === '' ? null : searchModelDirectory,
       mcp:
         publicURL === ''
           ? null

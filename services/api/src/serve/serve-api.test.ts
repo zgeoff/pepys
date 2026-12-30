@@ -165,7 +165,7 @@ test('it finds a vessel by a Unicode alias alone and returns its title', async (
   });
 
   const content = {
-    items: [{ id: 'harbour:vessel:7', kind: 'harbour:vessel', title: 'Tern' }],
+    items: [{ id: 'harbour:vessel:7', kind: 'harbour:vessel', title: 'Tern', match: 'text' }],
     total: 1,
     live: true,
   };
@@ -299,5 +299,42 @@ test('it lists only granted tools with descriptions', async () => {
         (name) => expect.objectContaining({ name, description: expect.any(String) }),
       ),
     },
+  });
+});
+
+// the script runs in a process of its own, because serveAPI ends the process that it refuses in
+test('it refuses search by meaning when only JavaScript turns telemetry off', async () => {
+  const ctx = await setupTest();
+
+  const script = `
+    import { serveAPI } from '${join(import.meta.dir, 'serve-api.ts')}';
+    import { quayPlugin } from '${join(import.meta.dir, '../test-utils/quay/quay-plugin.ts')}';
+    import { defineDeployment } from '@pepys/kit';
+
+    process.env.ORT_DISABLE_TELEMETRY = '1';
+
+    const mcp = { tools: [], kinds: [], fields: {} };
+
+    await serveAPI({
+      deployment: defineDeployment({ name: 'quay', plugins: [quayPlugin], mcp }),
+      environment: process.env,
+    });
+  `;
+
+  const child = Bun.spawn([process.execPath, '-e', script], {
+    cwd: import.meta.dir,
+    env: {
+      PATH: process.env['PATH'],
+      PEPYS_STORE_DIR: ctx.storeDirectory,
+      PEPYS_SEARCH_MODEL_DIR: join(ctx.storeDirectory, 'model'),
+    },
+    stderr: 'pipe',
+  });
+
+  const [stderr, exitCode] = await Promise.all([new Response(child.stderr).text(), child.exited]);
+
+  expect({ exitCode, stderr }).toStrictEqual({
+    exitCode: 1,
+    stderr: expect.stringContaining('ORT_DISABLE_TELEMETRY is not 1 in the environment'),
   });
 });

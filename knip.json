@@ -55,7 +55,12 @@
       "bun": false
     },
     "apps/cli": {
-      "entry": ["src/**/*.test.ts", "e2e/**/*.test.ts", "e2e/fixtures/e2e-deployment.ts"],
+      "entry": [
+        "src/**/*.test.ts",
+        "e2e/**/*.test.ts",
+        "e2e/fixtures/e2e-deployment.ts",
+        "e2e/fixtures/serve-search-api.ts"
+      ],
       "bun": false
     },
     "libs/contract": {

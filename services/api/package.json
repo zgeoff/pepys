@@ -19,6 +19,7 @@
     "access": "public"
   },
   "dependencies": {
+    "@huggingface/tokenizers": "catalog:",
     "@modelcontextprotocol/server": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/mcp": "catalog:",
@@ -34,6 +35,7 @@
     "elysia": "catalog:",
     "exact-mirror": "catalog:",
     "kysely": "catalog:",
+    "onnxruntime-node": "catalog:",
     "openapi-types": "catalog:",
     "tiny-invariant": "catalog:",
     "ts-pattern": "catalog:",
@@ -46,8 +48,10 @@
     "@durable-streams/client": "catalog:",
     "@durable-streams/server-conformance-tests": "catalog:",
     "@orpc/client": "catalog:",
+    "@pepys/mock-network": "workspace:*",
     "@pepys/testing": "workspace:*",
     "@zgeoff/testing": "catalog:",
+    "msw": "catalog:",
     "vitest": "catalog:"
   }
 }

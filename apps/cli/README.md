@@ -36,6 +36,7 @@ lists:
 bunx pepys build deployment.ts --out build
 bunx pepys build deployment.ts --check
 bunx pepys start deployment.ts
+bunx pepys search-model ./search-model   # the model that search by meaning runs
 ```
 
 ## Features
