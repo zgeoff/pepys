@@ -1,12 +1,12 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { consumerBuildManifestSchema } from '@pepys/schema';
 import { stopProcessGroup } from '@pepys/stack/stop-process-group';
 import { waitFor } from '@zgeoff/testing';
 import { claimFreePorts } from '@zgeoff/testing/process';
 import invariant from 'tiny-invariant';
-import { z } from 'zod';
 import { buildDeploymentEnvironment } from '../src/test-utils/build-deployment-environment.ts';
 
 // A second deployment beside the one the preload runs, on its own ports and store.
@@ -22,13 +22,6 @@ async function setupTest() {
   const storeDirectory = await mkdtemp(join(tmpdir(), 'pepys-start-'));
 
   onTestFinished(() => rm(storeDirectory, { recursive: true, force: true }));
-
-  const listedConsumer = z.looseObject({ name: z.string(), path: z.string() });
-
-  const consumersFile = z
-    .string()
-    .transform((text): unknown => JSON.parse(text))
-    .pipe(z.looseObject({ consumers: z.array(listedConsumer) }));
 
   return {
     runStart: (
@@ -65,13 +58,12 @@ async function setupTest() {
       return child;
     },
 
-    // a consumers file with only the named consumer, so the host compiles one module
     writeConsumersFile: async (name: string): Promise<string> => {
       const path = join(storeDirectory, 'consumers.json');
 
-      const text = await readFile(builtConsumers, 'utf8');
+      const content: unknown = await Bun.file(builtConsumers).json();
 
-      const built = consumersFile.parse(text);
+      const built = consumerBuildManifestSchema.parse(content);
       const consumer = built.consumers.find((listed) => listed.name === name);
 
       invariant(consumer !== undefined, `the e2e deployment lists no consumer ${name}`);
