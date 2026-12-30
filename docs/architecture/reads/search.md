@@ -1,9 +1,10 @@
 # Search
 
 `pepys_search` answers with the records that hold the query as written, and then with the records
-that are near it in words or in meaning. The API makes the meaning itself: it runs a small embedding
-model on the CPU, and keeps a vector for each record it may search in a Turso file, `search.db`, in
-the store folder. The file is built only from the store, so the API can build it again at any time.
+that are near it in words or in meaning. The API works out the meaning itself. It runs a small
+embedding model on the CPU, and keeps a vector for each record it may search in a Turso file,
+`search.db`, in the store folder. The file is built only from the store, so the API can build it
+again at any time.
 
 ```mermaid
 flowchart LR
@@ -53,12 +54,12 @@ on while a pass runs. The first pass after a start, and the first after a consum
 changes, reads every record, which picks up a change in how a consumer or a presentation reads the
 text. Any other pass reads only the records whose update time changed. A pass embeds a record again
 only when its title or body changed. A pass reads 50 records at a time, in a store call of its own,
-because the stored payloads don't fit in memory together, and a lock on a consumer file must not
-outlive the embedding. A consumer with no current version keeps what the index holds of it.
+because the stored payloads don't fit in memory together, and a lock on a consumer file must not be
+held during the embedding. A consumer with no current version keeps what the index holds of it.
 
 The API builds `search.db` again when it is missing, can't be read as an index, or was made by
-another model or another rule for a record's vector. A lock or a permission that stops the API from
-opening it stops the API at start, because a new file would not cure it.
+another model or another rule for a record's vector. If a lock or a permission stops the API from
+opening the file, the API doesn't start, because a new file would not fix that.
 
 A record gets one vector, for its title and the start of its body. A vector for each part of a body
 found no more and cost nine times the space.

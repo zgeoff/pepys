@@ -89,14 +89,15 @@ Without these steps, `pepys_search` lists only the records that hold the query. 
 
 2. In the environment that starts the API process, set `PEPYS_SEARCH_MODEL_DIR=<model-folder>` and
    `ORT_DISABLE_TELEMETRY=1`. The ONNX runtime reads the environment that the process started with,
-   so setting the variable in JavaScript never reaches it, and the API refuses to start without it.
+   so setting the variable in JavaScript never reaches the runtime, and the API refuses to start
+   without `ORT_DISABLE_TELEMETRY=1`.
 3. Give the API write access to `PEPYS_STORE_DIR`, where it keeps `search.db`.
 4. Start the API, after you stop the one it replaces, because two API processes can't both hold
-   `search.db`. It serves while the first pass fills the index, and similar records appear as the
-   pass commits them.
+   `search.db`. The API serves while the first pass fills the index, and similar records appear as
+   the pass commits them.
 
-A record kind stays out of the index unless its presentation's `searchField` is in the deployment's
-`mcp.fields`.
+A record kind stays out of the index unless the deployment lists the kind in `mcp.kinds` and its
+presentation's `searchField` in `mcp.fields`.
 
 ### Compile the API with search by meaning
 
