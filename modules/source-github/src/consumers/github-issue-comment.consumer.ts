@@ -21,6 +21,7 @@ import type {
 } from '../generated/github-issue-comment-boundary.ts';
 import { findField } from '../utils/find-field.ts';
 import { findFirstLine } from '../utils/find-first-line.ts';
+import { isSameJSON } from '../utils/is-same-json.ts';
 import { shouldTakeAlias } from '../utils/should-take-alias.ts';
 import { toAlias } from '../utils/to-alias.ts';
 
@@ -127,7 +128,7 @@ function mapComment(fact: unknown, type: string): GithubIssueCommentOperation[] 
   const deletedAt = type === 'github.issue_comment.deleted' ? at : (stored?.deleted_at ?? null);
   const next: GithubIssueCommentRow = { ...row, deleted_at: deletedAt };
 
-  if (stored !== undefined && JSON.stringify(stored) === JSON.stringify(next)) {
+  if (stored !== undefined && isSameJSON(stored, next)) {
     return [];
   }
 

@@ -15,6 +15,7 @@ import type {
   GithubPullRequestReviewRow,
 } from '../generated/github-pull-request-review-boundary.ts';
 import { findField } from '../utils/find-field.ts';
+import { isSameJSON } from '../utils/is-same-json.ts';
 import { shouldTakeAlias } from '../utils/should-take-alias.ts';
 import { toAlias } from '../utils/to-alias.ts';
 
@@ -62,7 +63,7 @@ function mapFact(factJSON: string): GithubPullRequestReviewOperation[] {
     state: stored?.state === 'dismissed' ? 'dismissed' : given.state,
   };
 
-  if (stored !== undefined && JSON.stringify(stored) === JSON.stringify(next)) {
+  if (stored !== undefined && isSameJSON(stored, next)) {
     return [];
   }
 

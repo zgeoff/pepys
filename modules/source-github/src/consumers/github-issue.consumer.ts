@@ -17,6 +17,7 @@ import type {
 } from '../generated/github-issue-boundary.ts';
 import { findField } from '../utils/find-field.ts';
 import { findNumberedAlias } from '../utils/find-numbered-alias.ts';
+import { isSameJSON } from '../utils/is-same-json.ts';
 import { shouldTakeAlias } from '../utils/should-take-alias.ts';
 import { toAlias } from '../utils/to-alias.ts';
 
@@ -61,7 +62,7 @@ function mapFact(factJSON: string): GithubIssueOperation[] {
   const deletedAt = type === 'github.issue.deleted' ? at : (stored?.deleted_at ?? null);
   const next: GithubIssueRow = { ...row, deleted_at: deletedAt };
 
-  if (stored !== undefined && JSON.stringify(stored) === JSON.stringify(next)) {
+  if (stored !== undefined && isSameJSON(stored, next)) {
     return [];
   }
 

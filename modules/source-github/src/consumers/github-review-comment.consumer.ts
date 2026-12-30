@@ -16,6 +16,7 @@ import type {
 } from '../generated/github-review-comment-boundary.ts';
 import { findField } from '../utils/find-field.ts';
 import { findFirstLine } from '../utils/find-first-line.ts';
+import { isSameJSON } from '../utils/is-same-json.ts';
 import { shouldTakeAlias } from '../utils/should-take-alias.ts';
 import { toAlias } from '../utils/to-alias.ts';
 
@@ -66,7 +67,7 @@ function mapFact(factJSON: string): GithubReviewCommentOperation[] {
   const deletedAt = type === 'github.review_comment.deleted' ? at : (stored?.deleted_at ?? null);
   const next: GithubReviewCommentRow = { ...row, deleted_at: deletedAt };
 
-  if (stored !== undefined && JSON.stringify(stored) === JSON.stringify(next)) {
+  if (stored !== undefined && isSameJSON(stored, next)) {
     return [];
   }
 

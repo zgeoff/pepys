@@ -18,6 +18,7 @@ import type {
 } from '../generated/github-pull-request-boundary.ts';
 import { findField } from '../utils/find-field.ts';
 import { findNumberedAlias } from '../utils/find-numbered-alias.ts';
+import { isSameJSON } from '../utils/is-same-json.ts';
 import { shouldTakeAlias } from '../utils/should-take-alias.ts';
 import { toAlias } from '../utils/to-alias.ts';
 
@@ -199,7 +200,7 @@ function isStale(stored: GithubPullRequestRow, row: GithubPullRequestRow): boole
     return stored.updated_at > row.updated_at;
   }
 
-  return JSON.stringify(stored) === JSON.stringify(row);
+  return isSameJSON(stored, row);
 }
 
 function readRow(fact: unknown): GithubPullRequestRow | undefined {

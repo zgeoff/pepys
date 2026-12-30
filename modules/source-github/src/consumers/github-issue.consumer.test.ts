@@ -191,3 +191,57 @@ test('it writes only the deletion time of a deletion older than the stored row',
     },
   ]);
 });
+
+test('it returns no operations for an equal fact when the host returns the payload with sorted keys', () => {
+  const ctx = setupTest();
+
+  ctx.rows.set(
+    'github:issue:2107',
+    JSON.stringify({
+      id: 'github:issue:2107',
+      repository_id: 'github:repo:902',
+      number: 7,
+      title: 'Reset the north buoy',
+      state: 'open',
+      author_id: 'github:user:55',
+      url: 'https://github.example/Acme/Harbour/issues/7',
+      created_at: '2026-10-01T08:00:00Z',
+      updated_at: '2026-10-02T08:00:00Z',
+      closed_at: null,
+      deleted_at: null,
+      payload: {
+        created_at: '2026-10-01T08:00:00Z',
+        html_url: 'https://github.example/Acme/Harbour/issues/7',
+        id: 2107,
+        labels: [{ id: 1, name: 'buoys' }],
+        number: 7,
+        state: 'open',
+        title: 'Reset the north buoy',
+        updated_at: '2026-10-02T08:00:00Z',
+        user: { id: 55 },
+      },
+    }),
+  );
+
+  const operations = ctx.apply({
+    id: 'webhook:github:delivery-4',
+    type: 'github.issue.labeled',
+    at: '2026-10-02T08:00:00Z',
+    payload: {
+      issue: {
+        id: 2107,
+        number: 7,
+        title: 'Reset the north buoy',
+        state: 'open',
+        user: { id: 55 },
+        labels: [{ name: 'buoys', id: 1 }],
+        html_url: 'https://github.example/Acme/Harbour/issues/7',
+        created_at: '2026-10-01T08:00:00Z',
+        updated_at: '2026-10-02T08:00:00Z',
+      },
+      repository: { id: 902 },
+    },
+  });
+
+  expect(operations).toStrictEqual([]);
+});

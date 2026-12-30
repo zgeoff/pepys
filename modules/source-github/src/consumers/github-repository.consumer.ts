@@ -14,6 +14,7 @@ import type {
   GithubRepositoryRow,
 } from '../generated/github-repository-boundary.ts';
 import { findField } from '../utils/find-field.ts';
+import { isSameJSON } from '../utils/is-same-json.ts';
 import { shouldTakeAlias } from '../utils/should-take-alias.ts';
 import { toAlias } from '../utils/to-alias.ts';
 
@@ -93,7 +94,7 @@ function mapFact(factJSON: string): GithubRepositoryOperation[] {
           .filter((alias) => shouldTakeAlias(alias, readGithubRepositoryAliasRow(alias.alias)))
           .map((alias) => ({ upsert: { github_repository_alias: alias } }));
 
-  if (stored !== undefined && JSON.stringify(stored) === JSON.stringify(next)) {
+  if (stored !== undefined && isSameJSON(stored, next)) {
     return aliasOperations;
   }
 
