@@ -7,6 +7,26 @@ export type EntityID = string & { readonly [idTag]: 'EntityID' };
 
 type KindedID<Kind extends string> = EntityID & { readonly [kindTag]: Kind };
 
+export type GithubIssueID = KindedID<'github:issue'>;
+
+export function toGithubIssueID(id: string): GithubIssueID {
+  const text = 'github:issue:' + id;
+
+  if (!isGithubIssueID(text)) {
+    throw new Error('an ID of the kind github:issue is never empty');
+  }
+
+  return text;
+}
+
+export function parseGithubIssueID(text: string): GithubIssueID | undefined {
+  return isGithubIssueID(text) ? text : undefined;
+}
+
+function isGithubIssueID(text: string): text is GithubIssueID {
+  return text.length > 'github:issue:'.length && text.startsWith('github:issue:');
+}
+
 export type GithubPullRequestID = KindedID<'github:pull_request'>;
 
 export function toGithubPullRequestID(id: string): GithubPullRequestID {
@@ -25,6 +45,26 @@ export function parseGithubPullRequestID(text: string): GithubPullRequestID | un
 
 function isGithubPullRequestID(text: string): text is GithubPullRequestID {
   return text.length > 'github:pull_request:'.length && text.startsWith('github:pull_request:');
+}
+
+export type GithubRepoID = KindedID<'github:repo'>;
+
+export function toGithubRepoID(id: string): GithubRepoID {
+  const text = 'github:repo:' + id;
+
+  if (!isGithubRepoID(text)) {
+    throw new Error('an ID of the kind github:repo is never empty');
+  }
+
+  return text;
+}
+
+export function parseGithubRepoID(text: string): GithubRepoID | undefined {
+  return isGithubRepoID(text) ? text : undefined;
+}
+
+function isGithubRepoID(text: string): text is GithubRepoID {
+  return text.length > 'github:repo:'.length && text.startsWith('github:repo:');
 }
 
 export const settings = {
@@ -208,7 +248,17 @@ export type GithubPullRequestOperation =
   | { upsert: { github_pull_request_alias: GithubPullRequestAliasRow } }
   | { delete: { github_pull_request_alias: GithubPullRequestAliasKey } }
   | { upsert: { github_release_bump: GithubReleaseBumpRow } }
-  | { delete: { github_release_bump: GithubReleaseBumpKey } };
+  | { delete: { github_release_bump: GithubReleaseBumpKey } }
+  | { link: { type: 'in_repository'; from: GithubIssueID | GithubPullRequestID; to: GithubRepoID; confidence: number; evidence: string } }
+  | { unlink: { type: 'in_repository'; from: GithubIssueID | GithubPullRequestID; to: GithubRepoID } };
+
+export function linkInRepository(link: { from: GithubIssueID | GithubPullRequestID; to: GithubRepoID; confidence: number; evidence: string }): GithubPullRequestOperation {
+  return { link: { type: 'in_repository', from: link.from, to: link.to, confidence: link.confidence, evidence: link.evidence } };
+}
+
+export function unlinkInRepository(link: { from: GithubIssueID | GithubPullRequestID; to: GithubRepoID }): GithubPullRequestOperation {
+  return { unlink: { type: 'in_repository', from: link.from, to: link.to } };
+}
 
 declare function readGithubPullRequestLength(key: string): number;
 declare function readGithubPullRequestInto(key: string, row: Uint8Array): void;

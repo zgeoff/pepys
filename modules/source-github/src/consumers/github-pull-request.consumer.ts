@@ -1,8 +1,10 @@
 import {
   initGithubPullRequestModel,
+  linkInRepository,
   readGithubPullRequestAliasRow,
   readGithubPullRequestRow,
   toGithubPullRequestID,
+  toGithubRepoID,
   updateGithubPullRequestModel,
 } from '../generated/github-pull-request-boundary.ts';
 import type {
@@ -15,6 +17,9 @@ import type {
   GithubReleaseBumpRow,
 } from '../generated/github-pull-request-boundary.ts';
 import { findField } from '../utils/find-field.ts';
+import { findNumberedAlias } from '../utils/find-numbered-alias.ts';
+import { shouldTakeAlias } from '../utils/should-take-alias.ts';
+import { toAlias } from '../utils/to-alias.ts';
 
 export type {
   GithubPullRequestMessage,
@@ -38,9 +43,11 @@ export function applyFact(factJSON: string): string {
 }
 
 function mapFact(factJSON: string): GithubPullRequestOperation[] {
-  const row = readRow(factJSON);
+  const fact: unknown = JSON.parse(factJSON);
+  const factID = findField(fact, 'id');
+  const row = readRow(fact);
 
-  if (row === undefined) {
+  if (row === undefined || typeof factID !== 'string') {
     return [];
   }
 
@@ -70,67 +77,35 @@ function mapFact(factJSON: string): GithubPullRequestOperation[] {
     .filter((alias) => shouldTakeAlias(alias, readGithubPullRequestAliasRow(alias.alias)))
     .map((alias) => ({ upsert: { github_pull_request_alias: alias } }));
 
-  return [{ upsert: { github_pull_request: row } }, ...aliases, ...removed, ...added];
-}
-
-// The URL, and `<owner>/<repo>#<number>` when the URL has the `/<owner>/<repo>/pull/<number>`
-// path. GitHub matches an owner and a repository in any case, so each alias is in lowercase.
-function collectAliases(row: GithubPullRequestRow): GithubPullRequestAliasRow[] {
-  const url = trimTrailingSlash(row.url.toLowerCase());
-
-  const aliases: GithubPullRequestAliasRow[] = [
-    { alias: url, entity_id: row.id, updated_at: row.updated_at },
-  ];
-
-  const parts = url.split('/');
-  const [scheme, gap, host, owner, repository, pull, number] = parts;
-
-  if (
-    parts.length !== 7 ||
-    scheme === undefined ||
-    !scheme.endsWith(':') ||
-    gap !== '' ||
-    host === undefined ||
-    host === '' ||
-    owner === undefined ||
-    owner === '' ||
-    repository === undefined ||
-    repository === '' ||
-    pull !== 'pull' ||
-    number !== `${row.number}`
-  ) {
-    return aliases;
-  }
-
-  aliases.push({
-    alias: `${owner}/${repository}#${row.number}`,
-    entity_id: row.id,
-    updated_at: row.updated_at,
+  const repositoryLink = linkInRepository({
+    from: row.id,
+    to: toGithubRepoID(row.repository_id.slice('github:repo:'.length)),
+    confidence: 1,
+    evidence: factID,
   });
 
-  return aliases;
+  return [
+    { upsert: { github_pull_request: row } },
+    ...aliases,
+    repositoryLink,
+    ...removed,
+    ...added,
+  ];
 }
 
-function trimTrailingSlash(text: string): string {
-  return text.endsWith('/') ? text.slice(0, -1) : text;
-}
+// The URL, `<owner>/<repo>#<number>` when the URL has a pull request's path, and the merge commit of
+// a merged pull request. Before the merge, `merge_commit_sha` names GitHub's test merge, which no
+// one else writes down.
+function collectAliases(row: GithubPullRequestRow): GithubPullRequestAliasRow[] {
+  const url = toAlias(row.url);
+  const numbered = findNumberedAlias(url, 'pull', row.number);
+  const aliases = numbered === undefined ? [url] : [url, numbered];
 
-// The holder's own row is no guide after a rename, since its newest fact may name another
-// repository. The alias time keeps the outcome free of arrival order, and a tie between two pull
-// requests goes to the later fact, as it does for the pull request row.
-function shouldTakeAlias(
-  alias: GithubPullRequestAliasRow,
-  holding: GithubPullRequestAliasRow | undefined,
-): boolean {
-  if (holding === undefined) {
-    return true;
+  if (row.is_merged && row.merge_commit_sha !== null) {
+    aliases.push(toAlias(row.merge_commit_sha));
   }
 
-  if (holding.updated_at !== alias.updated_at) {
-    return holding.updated_at < alias.updated_at;
-  }
-
-  return holding.entity_id !== alias.entity_id;
+  return aliases.map((alias) => ({ alias, entity_id: row.id, updated_at: row.updated_at }));
 }
 
 const releaseURLStart = 'https://github.com/';
@@ -227,9 +202,7 @@ function isStale(stored: GithubPullRequestRow, row: GithubPullRequestRow): boole
   return JSON.stringify(stored) === JSON.stringify(row);
 }
 
-function readRow(factJSON: string): GithubPullRequestRow | undefined {
-  const fact: unknown = JSON.parse(factJSON);
-
+function readRow(fact: unknown): GithubPullRequestRow | undefined {
   if (!isObject(fact) || !('payload' in fact) || !isObject(fact.payload)) {
     return undefined;
   }

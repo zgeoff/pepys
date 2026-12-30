@@ -9,10 +9,10 @@
         "consumers": [
           {
             "name": "github_pull_request",
-            "module": "86f69eeaf93404c53803972c2d3891eccf8f64c0f77fcfa2f1bdba6273f619e6",
-            "path": "github_pull_request/86f69eeaf93404c53803972c2d3891eccf8f64c0f77fcfa2f1bdba6273f619e6.wasm",
+            "module": "8f0167719f1357b73428f1f02793bd4702788cfba9b33e77c3e10fa85d2005ea",
+            "path": "github_pull_request/8f0167719f1357b73428f1f02793bd4702788cfba9b33e77c3e10fa85d2005ea.wasm",
             "pins": {},
-            "version": "3b51819cc99eb941b2d2f86c9937e0eae03dbf1f6acc4bbfb539c7d9035a4b54",
+            "version": "b01c8ac5e9abf7283718df476cc341c07f021f8e78e2d15209da20a96a77bb0f",
             "manifest": {
               "name": "github_pull_request",
               "input": {
@@ -141,7 +141,14 @@
                   "indexes": [["release_repository", "release_tag"]]
                 }
               },
-              "links": [],
+              "links": [
+                {
+                  "name": "in_repository",
+                  "from": ["github:issue", "github:pull_request"],
+                  "to": ["github:repo"],
+                  "hub": true
+                }
+              ],
               "schema": "CREATE TABLE \"github_pull_request\" (\n  \"id\" TEXT NOT NULL,\n  \"number\" INTEGER NOT NULL,\n  \"repository_id\" TEXT NOT NULL,\n  \"title\" TEXT NOT NULL,\n  \"state\" TEXT NOT NULL,\n  \"is_draft\" INTEGER NOT NULL,\n  \"is_merged\" INTEGER NOT NULL,\n  \"author_id\" TEXT,\n  \"url\" TEXT NOT NULL,\n  \"merge_commit_sha\" TEXT,\n  \"created_at\" TEXT NOT NULL,\n  \"updated_at\" TEXT NOT NULL,\n  \"closed_at\" TEXT,\n  \"merged_at\" TEXT,\n  \"payload\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\")\n);\n\nCREATE INDEX \"github_pull_request_repository_id_idx\" ON \"github_pull_request\" (\"repository_id\");\n\nCREATE TABLE \"github_pull_request_alias\" (\n  \"alias\" TEXT NOT NULL,\n  \"entity_id\" TEXT NOT NULL,\n  \"updated_at\" TEXT NOT NULL,\n  PRIMARY KEY (\"alias\")\n);\n\nCREATE INDEX \"github_pull_request_alias_entity_id_idx\" ON \"github_pull_request_alias\" (\"entity_id\");\n\nCREATE TABLE \"github_release_bump\" (\n  \"pull_request_id\" TEXT NOT NULL,\n  \"release_repository\" TEXT NOT NULL,\n  \"release_tag\" TEXT NOT NULL,\n  PRIMARY KEY (\"pull_request_id\", \"release_repository\", \"release_tag\")\n);\n\nCREATE INDEX \"github_release_bump_release_repository_release_tag_idx\" ON \"github_release_bump\" (\"release_repository\", \"release_tag\");\n\nCREATE VIEW \"entity\" AS\nSELECT\n  \"id\" AS \"id\",\n  'github:pull_request' AS \"kind\",\n  \"title\" AS \"title\",\n  \"url\" AS \"url\",\n  \"author_id\" AS \"actor\",\n  \"updated_at\" AS \"updated_at\"\nFROM \"github_pull_request\";\n"
             }
           },
@@ -432,6 +439,677 @@
               },
               "links": [],
               "schema": "CREATE TABLE \"github_workflow_status\" (\n  \"id\" TEXT NOT NULL,\n  \"repository_id\" TEXT NOT NULL,\n  \"repository\" TEXT NOT NULL,\n  \"workflow_path\" TEXT NOT NULL,\n  \"event\" TEXT NOT NULL,\n  \"state\" TEXT NOT NULL,\n  \"run_id\" INTEGER NOT NULL,\n  \"run_number\" INTEGER NOT NULL,\n  \"run_attempt\" INTEGER NOT NULL,\n  \"run_url\" TEXT NOT NULL,\n  \"head_sha\" TEXT NOT NULL,\n  \"run_started_at\" TEXT NOT NULL,\n  \"completed_at\" TEXT NOT NULL,\n  \"last_passing_sha\" TEXT,\n  \"failing_since\" TEXT,\n  PRIMARY KEY (\"id\")\n);\n\nCREATE INDEX \"github_workflow_status_repository_id_idx\" ON \"github_workflow_status\" (\"repository_id\");\n\nCREATE VIEW \"entity\" AS\nSELECT\n  \"id\" AS \"id\",\n  'github:workflow_status' AS \"kind\",\n  \"workflow_path\" AS \"title\",\n  \"run_url\" AS \"url\",\n  NULL AS \"actor\",\n  \"completed_at\" AS \"updated_at\"\nFROM \"github_workflow_status\";\n"
+            }
+          },
+          {
+            "name": "github_repository",
+            "module": "7d322c2c2b075234eee4c017e668f532abf5c4a2dd59fef7b526ddeae7fb1ff3",
+            "path": "github_repository/7d322c2c2b075234eee4c017e668f532abf5c4a2dd59fef7b526ddeae7fb1ff3.wasm",
+            "pins": {},
+            "version": "e92f5fc803b617dca9e32279b8ea32ceae8aa489cd131b8bb2804b601c96db9a",
+            "manifest": {
+              "name": "github_repository",
+              "input": {
+                "mode": "fact",
+                "streams": ["facts.github.repository", "facts.github.pull_request"]
+              },
+              "exports": {
+                "init": "github_repository_init",
+                "apply": "github_repository_apply_fact"
+              },
+              "imports": [
+                {
+                  "kind": "row",
+                  "table": "github_repository",
+                  "length": "readGithubRepositoryLength",
+                  "into": "readGithubRepositoryInto"
+                },
+                {
+                  "kind": "row",
+                  "table": "github_repository_alias",
+                  "length": "readGithubRepositoryAliasLength",
+                  "into": "readGithubRepositoryAliasInto"
+                }
+              ],
+              "tables": {
+                "github_repository": {
+                  "columns": {
+                    "id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "full_name": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "owner_id": {
+                      "kind": "entityID",
+                      "nullable": true
+                    },
+                    "url": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "is_private": {
+                      "kind": "boolean",
+                      "nullable": false
+                    },
+                    "is_archived": {
+                      "kind": "boolean",
+                      "nullable": false
+                    },
+                    "default_branch": {
+                      "kind": "text",
+                      "nullable": true
+                    },
+                    "created_at": {
+                      "kind": "timestamp",
+                      "nullable": true
+                    },
+                    "updated_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    },
+                    "deleted_at": {
+                      "kind": "timestamp",
+                      "nullable": true
+                    },
+                    "payload": {
+                      "kind": "json",
+                      "nullable": false
+                    }
+                  },
+                  "primaryKey": ["id"],
+                  "indexes": []
+                },
+                "github_repository_alias": {
+                  "columns": {
+                    "alias": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "entity_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "updated_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    }
+                  },
+                  "primaryKey": ["alias"],
+                  "indexes": [["entity_id"]]
+                }
+              },
+              "links": [],
+              "schema": "CREATE TABLE \"github_repository\" (\n  \"id\" TEXT NOT NULL,\n  \"full_name\" TEXT NOT NULL,\n  \"owner_id\" TEXT,\n  \"url\" TEXT NOT NULL,\n  \"is_private\" INTEGER NOT NULL,\n  \"is_archived\" INTEGER NOT NULL,\n  \"default_branch\" TEXT,\n  \"created_at\" TEXT,\n  \"updated_at\" TEXT NOT NULL,\n  \"deleted_at\" TEXT,\n  \"payload\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\")\n);\n\nCREATE TABLE \"github_repository_alias\" (\n  \"alias\" TEXT NOT NULL,\n  \"entity_id\" TEXT NOT NULL,\n  \"updated_at\" TEXT NOT NULL,\n  PRIMARY KEY (\"alias\")\n);\n\nCREATE INDEX \"github_repository_alias_entity_id_idx\" ON \"github_repository_alias\" (\"entity_id\");\n\nCREATE VIEW \"entity\" AS\nSELECT\n  \"id\" AS \"id\",\n  'github:repo' AS \"kind\",\n  \"full_name\" AS \"title\",\n  \"url\" AS \"url\",\n  \"owner_id\" AS \"actor\",\n  \"updated_at\" AS \"updated_at\"\nFROM \"github_repository\"\nWHERE \"deleted_at\" IS NULL;\n"
+            }
+          },
+          {
+            "name": "github_issue",
+            "module": "aade3b19d5db0e8665e8adfcc2753bd8b99ba181373ab7c4af17bcb70b93dee3",
+            "path": "github_issue/aade3b19d5db0e8665e8adfcc2753bd8b99ba181373ab7c4af17bcb70b93dee3.wasm",
+            "pins": {},
+            "version": "9190d47ccf91e70506e1475f8eb9e062bb038fc9422fb4f729b676f802099244",
+            "manifest": {
+              "name": "github_issue",
+              "input": {
+                "mode": "fact",
+                "streams": ["facts.github.issue"]
+              },
+              "exports": {
+                "init": "github_issue_init",
+                "apply": "github_issue_apply_fact"
+              },
+              "imports": [
+                {
+                  "kind": "row",
+                  "table": "github_issue",
+                  "length": "readGithubIssueLength",
+                  "into": "readGithubIssueInto"
+                },
+                {
+                  "kind": "row",
+                  "table": "github_issue_alias",
+                  "length": "readGithubIssueAliasLength",
+                  "into": "readGithubIssueAliasInto"
+                }
+              ],
+              "tables": {
+                "github_issue": {
+                  "columns": {
+                    "id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "repository_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "number": {
+                      "kind": "integer",
+                      "nullable": false
+                    },
+                    "title": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "state": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "author_id": {
+                      "kind": "entityID",
+                      "nullable": true
+                    },
+                    "url": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "created_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    },
+                    "updated_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    },
+                    "closed_at": {
+                      "kind": "timestamp",
+                      "nullable": true
+                    },
+                    "deleted_at": {
+                      "kind": "timestamp",
+                      "nullable": true
+                    },
+                    "payload": {
+                      "kind": "json",
+                      "nullable": false
+                    }
+                  },
+                  "primaryKey": ["id"],
+                  "indexes": [["repository_id"]]
+                },
+                "github_issue_alias": {
+                  "columns": {
+                    "alias": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "entity_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "updated_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    }
+                  },
+                  "primaryKey": ["alias"],
+                  "indexes": [["entity_id"]]
+                }
+              },
+              "links": [
+                {
+                  "name": "in_repository",
+                  "from": ["github:issue", "github:pull_request"],
+                  "to": ["github:repo"],
+                  "hub": true
+                }
+              ],
+              "schema": "CREATE TABLE \"github_issue\" (\n  \"id\" TEXT NOT NULL,\n  \"repository_id\" TEXT NOT NULL,\n  \"number\" INTEGER NOT NULL,\n  \"title\" TEXT NOT NULL,\n  \"state\" TEXT NOT NULL,\n  \"author_id\" TEXT,\n  \"url\" TEXT NOT NULL,\n  \"created_at\" TEXT NOT NULL,\n  \"updated_at\" TEXT NOT NULL,\n  \"closed_at\" TEXT,\n  \"deleted_at\" TEXT,\n  \"payload\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\")\n);\n\nCREATE INDEX \"github_issue_repository_id_idx\" ON \"github_issue\" (\"repository_id\");\n\nCREATE TABLE \"github_issue_alias\" (\n  \"alias\" TEXT NOT NULL,\n  \"entity_id\" TEXT NOT NULL,\n  \"updated_at\" TEXT NOT NULL,\n  PRIMARY KEY (\"alias\")\n);\n\nCREATE INDEX \"github_issue_alias_entity_id_idx\" ON \"github_issue_alias\" (\"entity_id\");\n\nCREATE VIEW \"entity\" AS\nSELECT\n  \"id\" AS \"id\",\n  'github:issue' AS \"kind\",\n  \"title\" AS \"title\",\n  \"url\" AS \"url\",\n  \"author_id\" AS \"actor\",\n  \"updated_at\" AS \"updated_at\"\nFROM \"github_issue\"\nWHERE \"deleted_at\" IS NULL;\n"
+            }
+          },
+          {
+            "name": "github_pull_request_review",
+            "module": "9df921d1489ccb11f188593fbe32abf6a964e02951c2db861f914862c177cd05",
+            "path": "github_pull_request_review/9df921d1489ccb11f188593fbe32abf6a964e02951c2db861f914862c177cd05.wasm",
+            "pins": {},
+            "version": "8e65d664be18cf7e19fdc851faefe5547a37d8a1ca0e6e5ceb92a8435f55c690",
+            "manifest": {
+              "name": "github_pull_request_review",
+              "input": {
+                "mode": "fact",
+                "streams": ["facts.github.pull_request_review"]
+              },
+              "exports": {
+                "init": "github_pull_request_review_init",
+                "apply": "github_pull_request_review_apply_fact"
+              },
+              "imports": [
+                {
+                  "kind": "row",
+                  "table": "github_pull_request_review",
+                  "length": "readGithubPullRequestReviewLength",
+                  "into": "readGithubPullRequestReviewInto"
+                },
+                {
+                  "kind": "row",
+                  "table": "github_pull_request_review_alias",
+                  "length": "readGithubPullRequestReviewAliasLength",
+                  "into": "readGithubPullRequestReviewAliasInto"
+                }
+              ],
+              "tables": {
+                "github_pull_request_review": {
+                  "columns": {
+                    "id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "pull_request_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "repository_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "state": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "author_id": {
+                      "kind": "entityID",
+                      "nullable": true
+                    },
+                    "url": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "commit_sha": {
+                      "kind": "text",
+                      "nullable": true
+                    },
+                    "submitted_at": {
+                      "kind": "timestamp",
+                      "nullable": true
+                    },
+                    "updated_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    },
+                    "payload": {
+                      "kind": "json",
+                      "nullable": false
+                    }
+                  },
+                  "primaryKey": ["id"],
+                  "indexes": [["pull_request_id"]]
+                },
+                "github_pull_request_review_alias": {
+                  "columns": {
+                    "alias": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "entity_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "updated_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    }
+                  },
+                  "primaryKey": ["alias"],
+                  "indexes": [["entity_id"]]
+                }
+              },
+              "links": [
+                {
+                  "name": "reviews",
+                  "from": ["github:pull_request_review"],
+                  "to": ["github:pull_request"],
+                  "hub": false
+                }
+              ],
+              "schema": "CREATE TABLE \"github_pull_request_review\" (\n  \"id\" TEXT NOT NULL,\n  \"pull_request_id\" TEXT NOT NULL,\n  \"repository_id\" TEXT NOT NULL,\n  \"state\" TEXT NOT NULL,\n  \"author_id\" TEXT,\n  \"url\" TEXT NOT NULL,\n  \"commit_sha\" TEXT,\n  \"submitted_at\" TEXT,\n  \"updated_at\" TEXT NOT NULL,\n  \"payload\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\")\n);\n\nCREATE INDEX \"github_pull_request_review_pull_request_id_idx\" ON \"github_pull_request_review\" (\"pull_request_id\");\n\nCREATE TABLE \"github_pull_request_review_alias\" (\n  \"alias\" TEXT NOT NULL,\n  \"entity_id\" TEXT NOT NULL,\n  \"updated_at\" TEXT NOT NULL,\n  PRIMARY KEY (\"alias\")\n);\n\nCREATE INDEX \"github_pull_request_review_alias_entity_id_idx\" ON \"github_pull_request_review_alias\" (\"entity_id\");\n\nCREATE VIEW \"entity\" AS\nSELECT\n  \"id\" AS \"id\",\n  'github:pull_request_review' AS \"kind\",\n  \"state\" AS \"title\",\n  \"url\" AS \"url\",\n  \"author_id\" AS \"actor\",\n  \"updated_at\" AS \"updated_at\"\nFROM \"github_pull_request_review\";\n"
+            }
+          },
+          {
+            "name": "github_review_comment",
+            "module": "110044b05ea0ab1c2476da5a400bfd64f4f8f9d9709cc789b08c4e0e01091d15",
+            "path": "github_review_comment/110044b05ea0ab1c2476da5a400bfd64f4f8f9d9709cc789b08c4e0e01091d15.wasm",
+            "pins": {},
+            "version": "832a13a5d2925172289d1900ee1c39b0b083a1fa9b935bf2aa762ddb714ba963",
+            "manifest": {
+              "name": "github_review_comment",
+              "input": {
+                "mode": "fact",
+                "streams": ["facts.github.review_comment"]
+              },
+              "exports": {
+                "init": "github_review_comment_init",
+                "apply": "github_review_comment_apply_fact"
+              },
+              "imports": [
+                {
+                  "kind": "row",
+                  "table": "github_review_comment",
+                  "length": "readGithubReviewCommentLength",
+                  "into": "readGithubReviewCommentInto"
+                },
+                {
+                  "kind": "row",
+                  "table": "github_review_comment_alias",
+                  "length": "readGithubReviewCommentAliasLength",
+                  "into": "readGithubReviewCommentAliasInto"
+                }
+              ],
+              "tables": {
+                "github_review_comment": {
+                  "columns": {
+                    "id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "thread_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "pull_request_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "repository_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "review_id": {
+                      "kind": "entityID",
+                      "nullable": true
+                    },
+                    "author_id": {
+                      "kind": "entityID",
+                      "nullable": true
+                    },
+                    "title": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "path": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "url": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "created_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    },
+                    "updated_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    },
+                    "deleted_at": {
+                      "kind": "timestamp",
+                      "nullable": true
+                    },
+                    "payload": {
+                      "kind": "json",
+                      "nullable": false
+                    }
+                  },
+                  "primaryKey": ["id"],
+                  "indexes": [["thread_id"], ["pull_request_id"]]
+                },
+                "github_review_comment_alias": {
+                  "columns": {
+                    "alias": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "entity_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "updated_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    }
+                  },
+                  "primaryKey": ["alias"],
+                  "indexes": [["entity_id"]]
+                }
+              },
+              "links": [
+                {
+                  "name": "comment_in",
+                  "from": ["github:review_comment"],
+                  "to": ["github:review_thread"],
+                  "hub": false
+                }
+              ],
+              "schema": "CREATE TABLE \"github_review_comment\" (\n  \"id\" TEXT NOT NULL,\n  \"thread_id\" TEXT NOT NULL,\n  \"pull_request_id\" TEXT NOT NULL,\n  \"repository_id\" TEXT NOT NULL,\n  \"review_id\" TEXT,\n  \"author_id\" TEXT,\n  \"title\" TEXT NOT NULL,\n  \"path\" TEXT NOT NULL,\n  \"url\" TEXT NOT NULL,\n  \"created_at\" TEXT NOT NULL,\n  \"updated_at\" TEXT NOT NULL,\n  \"deleted_at\" TEXT,\n  \"payload\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\")\n);\n\nCREATE INDEX \"github_review_comment_thread_id_idx\" ON \"github_review_comment\" (\"thread_id\");\n\nCREATE INDEX \"github_review_comment_pull_request_id_idx\" ON \"github_review_comment\" (\"pull_request_id\");\n\nCREATE TABLE \"github_review_comment_alias\" (\n  \"alias\" TEXT NOT NULL,\n  \"entity_id\" TEXT NOT NULL,\n  \"updated_at\" TEXT NOT NULL,\n  PRIMARY KEY (\"alias\")\n);\n\nCREATE INDEX \"github_review_comment_alias_entity_id_idx\" ON \"github_review_comment_alias\" (\"entity_id\");\n\nCREATE VIEW \"entity\" AS\nSELECT\n  \"id\" AS \"id\",\n  'github:review_comment' AS \"kind\",\n  \"title\" AS \"title\",\n  \"url\" AS \"url\",\n  \"author_id\" AS \"actor\",\n  \"updated_at\" AS \"updated_at\"\nFROM \"github_review_comment\"\nWHERE \"deleted_at\" IS NULL;\n"
+            }
+          },
+          {
+            "name": "github_review_thread",
+            "module": "bd3d63072efb89bf49cdadcfe228b588631567d6956994e02cc52bbfd1d87f67",
+            "path": "github_review_thread/bd3d63072efb89bf49cdadcfe228b588631567d6956994e02cc52bbfd1d87f67.wasm",
+            "pins": {},
+            "version": "335cd033555c60e72b50fa94f27e3838ad4f30b4c6e4d0b15e366aa907064762",
+            "manifest": {
+              "name": "github_review_thread",
+              "input": {
+                "mode": "fact",
+                "streams": ["facts.github.review_comment", "facts.github.review_thread"]
+              },
+              "exports": {
+                "init": "github_review_thread_init",
+                "apply": "github_review_thread_apply_fact"
+              },
+              "imports": [
+                {
+                  "kind": "row",
+                  "table": "github_review_thread",
+                  "length": "readGithubReviewThreadLength",
+                  "into": "readGithubReviewThreadInto"
+                }
+              ],
+              "tables": {
+                "github_review_thread": {
+                  "columns": {
+                    "id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "pull_request_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "repository_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "path": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "url": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "started_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    },
+                    "evidence": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "is_resolved": {
+                      "kind": "boolean",
+                      "nullable": false
+                    },
+                    "resolution_at": {
+                      "kind": "timestamp",
+                      "nullable": true
+                    },
+                    "updated_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    }
+                  },
+                  "primaryKey": ["id"],
+                  "indexes": [["pull_request_id"]]
+                }
+              },
+              "links": [
+                {
+                  "name": "thread_on",
+                  "from": ["github:review_thread"],
+                  "to": ["github:pull_request"],
+                  "hub": false
+                }
+              ],
+              "schema": "CREATE TABLE \"github_review_thread\" (\n  \"id\" TEXT NOT NULL,\n  \"pull_request_id\" TEXT NOT NULL,\n  \"repository_id\" TEXT NOT NULL,\n  \"path\" TEXT NOT NULL,\n  \"url\" TEXT NOT NULL,\n  \"started_at\" TEXT NOT NULL,\n  \"evidence\" TEXT NOT NULL,\n  \"is_resolved\" INTEGER NOT NULL,\n  \"resolution_at\" TEXT,\n  \"updated_at\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\")\n);\n\nCREATE INDEX \"github_review_thread_pull_request_id_idx\" ON \"github_review_thread\" (\"pull_request_id\");\n\nCREATE VIEW \"entity\" AS\nSELECT\n  \"id\" AS \"id\",\n  'github:review_thread' AS \"kind\",\n  \"path\" AS \"title\",\n  \"url\" AS \"url\",\n  NULL AS \"actor\",\n  \"updated_at\" AS \"updated_at\"\nFROM \"github_review_thread\";\n"
+            }
+          },
+          {
+            "name": "github_issue_comment",
+            "module": "b6a68eb93e2e7f8980c357d04066e5bec617abf6598b8e16a347c3264f5420db",
+            "path": "github_issue_comment/b6a68eb93e2e7f8980c357d04066e5bec617abf6598b8e16a347c3264f5420db.wasm",
+            "pins": {},
+            "version": "5343f8080ec0d5f0d96855bc7f7d304faa72857bac1b89bbba027b3e97fe0edd",
+            "manifest": {
+              "name": "github_issue_comment",
+              "input": {
+                "mode": "fact",
+                "streams": ["facts.github.pull_request", "facts.github.issue_comment"]
+              },
+              "exports": {
+                "init": "github_issue_comment_init",
+                "apply": "github_issue_comment_apply_fact"
+              },
+              "imports": [
+                {
+                  "kind": "row",
+                  "table": "github_issue_comment",
+                  "length": "readGithubIssueCommentLength",
+                  "into": "readGithubIssueCommentInto"
+                },
+                {
+                  "kind": "row",
+                  "table": "github_issue_comment_alias",
+                  "length": "readGithubIssueCommentAliasLength",
+                  "into": "readGithubIssueCommentAliasInto"
+                },
+                {
+                  "kind": "row",
+                  "table": "github_issue_comment_parent",
+                  "length": "readGithubIssueCommentParentLength",
+                  "into": "readGithubIssueCommentParentInto"
+                }
+              ],
+              "tables": {
+                "github_issue_comment": {
+                  "columns": {
+                    "id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "repository_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "parent_number": {
+                      "kind": "integer",
+                      "nullable": false
+                    },
+                    "is_on_pull_request": {
+                      "kind": "boolean",
+                      "nullable": false
+                    },
+                    "issue_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "author_id": {
+                      "kind": "entityID",
+                      "nullable": true
+                    },
+                    "title": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "url": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "created_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    },
+                    "updated_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    },
+                    "deleted_at": {
+                      "kind": "timestamp",
+                      "nullable": true
+                    },
+                    "payload": {
+                      "kind": "json",
+                      "nullable": false
+                    }
+                  },
+                  "primaryKey": ["id"],
+                  "indexes": [["repository_id", "parent_number"]]
+                },
+                "github_issue_comment_alias": {
+                  "columns": {
+                    "alias": {
+                      "kind": "text",
+                      "nullable": false
+                    },
+                    "entity_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "updated_at": {
+                      "kind": "timestamp",
+                      "nullable": false
+                    }
+                  },
+                  "primaryKey": ["alias"],
+                  "indexes": [["entity_id"]]
+                },
+                "github_issue_comment_parent": {
+                  "columns": {
+                    "repository_id": {
+                      "kind": "entityID",
+                      "nullable": false
+                    },
+                    "number": {
+                      "kind": "integer",
+                      "nullable": false
+                    },
+                    "pull_request_id": {
+                      "kind": "entityID",
+                      "nullable": true
+                    },
+                    "waiting": {
+                      "kind": "json",
+                      "nullable": false
+                    }
+                  },
+                  "primaryKey": ["repository_id", "number"],
+                  "indexes": []
+                }
+              },
+              "links": [
+                {
+                  "name": "comment_on",
+                  "from": ["github:issue_comment"],
+                  "to": ["github:issue", "github:pull_request"],
+                  "hub": false
+                }
+              ],
+              "schema": "CREATE TABLE \"github_issue_comment\" (\n  \"id\" TEXT NOT NULL,\n  \"repository_id\" TEXT NOT NULL,\n  \"parent_number\" INTEGER NOT NULL,\n  \"is_on_pull_request\" INTEGER NOT NULL,\n  \"issue_id\" TEXT NOT NULL,\n  \"author_id\" TEXT,\n  \"title\" TEXT NOT NULL,\n  \"url\" TEXT NOT NULL,\n  \"created_at\" TEXT NOT NULL,\n  \"updated_at\" TEXT NOT NULL,\n  \"deleted_at\" TEXT,\n  \"payload\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\")\n);\n\nCREATE INDEX \"github_issue_comment_repository_id_parent_number_idx\" ON \"github_issue_comment\" (\"repository_id\", \"parent_number\");\n\nCREATE TABLE \"github_issue_comment_alias\" (\n  \"alias\" TEXT NOT NULL,\n  \"entity_id\" TEXT NOT NULL,\n  \"updated_at\" TEXT NOT NULL,\n  PRIMARY KEY (\"alias\")\n);\n\nCREATE INDEX \"github_issue_comment_alias_entity_id_idx\" ON \"github_issue_comment_alias\" (\"entity_id\");\n\nCREATE TABLE \"github_issue_comment_parent\" (\n  \"repository_id\" TEXT NOT NULL,\n  \"number\" INTEGER NOT NULL,\n  \"pull_request_id\" TEXT,\n  \"waiting\" TEXT NOT NULL,\n  PRIMARY KEY (\"repository_id\", \"number\")\n);\n\nCREATE VIEW \"entity\" AS\nSELECT\n  \"id\" AS \"id\",\n  'github:issue_comment' AS \"kind\",\n  \"title\" AS \"title\",\n  \"url\" AS \"url\",\n  \"author_id\" AS \"actor\",\n  \"updated_at\" AS \"updated_at\"\nFROM \"github_issue_comment\"\nWHERE \"deleted_at\" IS NULL;\n"
             }
           },
           {

@@ -84,6 +84,15 @@ test('it upserts the row of an opened pull request', () => {
         },
       },
     },
+    {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:1874433021',
+        to: 'github:repo:902',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-1',
+      },
+    },
   ]);
 });
 
@@ -158,6 +167,24 @@ test('it maps the merge details of a merged pull request', () => {
         },
       },
     },
+    {
+      upsert: {
+        github_pull_request_alias: {
+          alias: 'a1b2c3d4',
+          entity_id: 'github:pull_request:77',
+          updated_at: '2026-10-02T10:30:00Z',
+        },
+      },
+    },
+    {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:77',
+        to: 'github:repo:902',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-2',
+      },
+    },
   ]);
 });
 
@@ -196,7 +223,7 @@ test('it replaces the stored row with a fact that has a newer update time', () =
     updated_at: '2026-10-01T09:05:00Z',
   };
 
-  const fact = { payload: { pull_request: pullRequest } };
+  const fact = { id: 'webhook:github:delivery-9', payload: { pull_request: pullRequest } };
   const factJSON = JSON.stringify(fact);
 
   expect(JSON.parse(applyFact(factJSON))).toStrictEqual([
@@ -239,6 +266,15 @@ test('it replaces the stored row with a fact that has a newer update time', () =
         },
       },
     },
+    {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:77',
+        to: 'github:repo:902',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-9',
+      },
+    },
   ]);
 });
 
@@ -267,6 +303,7 @@ test('it returns no operations for a fact older than the stored row', () => {
   );
 
   const fact = {
+    id: 'webhook:github:delivery-9',
     payload: {
       pull_request: {
         id: 77,
@@ -321,7 +358,10 @@ test('it returns no operations for a repeat of the stored fact', () => {
     }),
   );
 
-  const factJSON = JSON.stringify({ payload: { pull_request: pullRequest } });
+  const factJSON = JSON.stringify({
+    id: 'webhook:github:delivery-9',
+    payload: { pull_request: pullRequest },
+  });
 
   expect(JSON.parse(applyFact(factJSON))).toStrictEqual([]);
 });
@@ -362,7 +402,10 @@ test('it upserts a different fact that has the stored update time', () => {
     closed_at: '2026-10-01T09:05:00Z',
   };
 
-  const factJSON = JSON.stringify({ payload: { pull_request: pullRequest } });
+  const factJSON = JSON.stringify({
+    id: 'webhook:github:delivery-9',
+    payload: { pull_request: pullRequest },
+  });
 
   expect(JSON.parse(applyFact(factJSON))).toStrictEqual([
     {
@@ -404,6 +447,15 @@ test('it upserts a different fact that has the stored update time', () => {
         },
       },
     },
+    {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:77',
+        to: 'github:repo:902',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-9',
+      },
+    },
   ]);
 });
 
@@ -420,6 +472,7 @@ test('it returns no operations for a pull request without a base repository', ()
   setupTest();
 
   const fact = {
+    id: 'webhook:github:delivery-9',
     payload: {
       pull_request: {
         id: 77,
@@ -459,7 +512,10 @@ test('it upserts one bump row per release URL in the body of a bot pull request'
     updated_at: '2026-10-01T09:00:00Z',
   };
 
-  const factJSON = JSON.stringify({ payload: { pull_request: pullRequest } });
+  const factJSON = JSON.stringify({
+    id: 'webhook:github:delivery-9',
+    payload: { pull_request: pullRequest },
+  });
 
   expect(JSON.parse(applyFact(factJSON))).toStrictEqual([
     {
@@ -499,6 +555,15 @@ test('it upserts one bump row per release URL in the body of a bot pull request'
           entity_id: 'github:pull_request:88',
           updated_at: '2026-10-01T09:00:00Z',
         },
+      },
+    },
+    {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:88',
+        to: 'github:repo:902',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-9',
       },
     },
     {
@@ -543,7 +608,10 @@ test.each([
     updated_at: '2026-10-02T09:00:00Z',
   };
 
-  const factJSON = JSON.stringify({ payload: { pull_request: pullRequest } });
+  const factJSON = JSON.stringify({
+    id: 'webhook:github:delivery-9',
+    payload: { pull_request: pullRequest },
+  });
 
   expect(JSON.parse(applyFact(factJSON))).toStrictEqual([
     {
@@ -586,6 +654,15 @@ test.each([
       },
     },
     {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:90',
+        to: 'github:repo:902',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-9',
+      },
+    },
+    {
       upsert: {
         github_release_bump: {
           pull_request_id: 'github:pull_request:90',
@@ -613,7 +690,11 @@ test('it writes no bump row for a release URL in the body of a person', () => {
     updated_at: '2026-10-01T09:00:00Z',
   };
 
-  const factJSON = JSON.stringify({ payload: { pull_request: pullRequest } });
+  const factJSON = JSON.stringify({
+    id: 'webhook:github:delivery-9',
+    payload: { pull_request: pullRequest },
+  });
+
   const operations: unknown = JSON.parse(applyFact(factJSON));
 
   expect(operations).toStrictEqual([
@@ -656,6 +737,15 @@ test('it writes no bump row for a release URL in the body of a person', () => {
         },
       },
     },
+    {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:89',
+        to: 'github:repo:902',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-9',
+      },
+    },
   ]);
 });
 
@@ -677,7 +767,11 @@ test.each([{ urlTag: 'v1.2.0/' }, { urlTag: 'kit//v1.2.0' }])(
       updated_at: '2026-10-02T09:00:00Z',
     };
 
-    const factJSON = JSON.stringify({ payload: { pull_request: pullRequest } });
+    const factJSON = JSON.stringify({
+      id: 'webhook:github:delivery-9',
+      payload: { pull_request: pullRequest },
+    });
+
     const operations: unknown = JSON.parse(applyFact(factJSON));
 
     expect(operations).toStrictEqual([
@@ -718,6 +812,15 @@ test.each([{ urlTag: 'v1.2.0/' }, { urlTag: 'kit//v1.2.0' }])(
             entity_id: 'github:pull_request:91',
             updated_at: '2026-10-02T09:00:00Z',
           },
+        },
+      },
+      {
+        link: {
+          type: 'in_repository',
+          from: 'github:pull_request:91',
+          to: 'github:repo:902',
+          confidence: 1,
+          evidence: 'webhook:github:delivery-9',
         },
       },
     ]);
@@ -767,7 +870,10 @@ test('it replaces the bump rows of the stored body with those of a newer body', 
     updated_at: '2026-10-01T10:00:00Z',
   };
 
-  const factJSON = JSON.stringify({ payload: { pull_request: pullRequest } });
+  const factJSON = JSON.stringify({
+    id: 'webhook:github:delivery-9',
+    payload: { pull_request: pullRequest },
+  });
 
   expect(JSON.parse(applyFact(factJSON))).toStrictEqual([
     {
@@ -810,6 +916,15 @@ test('it replaces the bump rows of the stored body with those of a newer body', 
       },
     },
     {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:88',
+        to: 'github:repo:902',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-9',
+      },
+    },
+    {
       delete: {
         github_release_bump: {
           pull_request_id: 'github:pull_request:88',
@@ -844,7 +959,10 @@ test('it writes the aliases of a pull request in lowercase', () => {
     updated_at: '2026-10-03T09:00:00Z',
   };
 
-  const factJSON = JSON.stringify({ payload: { pull_request: pullRequest } });
+  const factJSON = JSON.stringify({
+    id: 'webhook:github:delivery-9',
+    payload: { pull_request: pullRequest },
+  });
 
   expect(JSON.parse(applyFact(factJSON))).toStrictEqual([
     {
@@ -886,6 +1004,15 @@ test('it writes the aliases of a pull request in lowercase', () => {
         },
       },
     },
+    {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:93',
+        to: 'github:repo:903',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-9',
+      },
+    },
   ]);
 });
 
@@ -903,7 +1030,10 @@ test('it writes only the URL alias for a URL with no pull request path', () => {
     updated_at: '2026-10-03T09:00:00Z',
   };
 
-  const factJSON = JSON.stringify({ payload: { pull_request: pullRequest } });
+  const factJSON = JSON.stringify({
+    id: 'webhook:github:delivery-9',
+    payload: { pull_request: pullRequest },
+  });
 
   expect(JSON.parse(applyFact(factJSON))).toStrictEqual([
     {
@@ -934,6 +1064,15 @@ test('it writes only the URL alias for a URL with no pull request path', () => {
           entity_id: 'github:pull_request:94',
           updated_at: '2026-10-03T09:00:00Z',
         },
+      },
+    },
+    {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:94',
+        to: 'github:repo:903',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-9',
       },
     },
   ]);
@@ -974,7 +1113,10 @@ test('it adds the aliases of a renamed repository and deletes none', () => {
     updated_at: '2026-10-04T09:00:00Z',
   };
 
-  const factJSON = JSON.stringify({ payload: { pull_request: pullRequest } });
+  const factJSON = JSON.stringify({
+    id: 'webhook:github:delivery-9',
+    payload: { pull_request: pullRequest },
+  });
 
   expect(JSON.parse(applyFact(factJSON))).toStrictEqual([
     {
@@ -1016,6 +1158,15 @@ test('it adds the aliases of a renamed repository and deletes none', () => {
         },
       },
     },
+    {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:77',
+        to: 'github:repo:902',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-9',
+      },
+    },
   ]);
 });
 
@@ -1048,7 +1199,10 @@ test.each([
       updated_at: '2026-10-02T09:00:00Z',
     };
 
-    const factJSON = JSON.stringify({ payload: { pull_request: pullRequest } });
+    const factJSON = JSON.stringify({
+      id: 'webhook:github:delivery-9',
+      payload: { pull_request: pullRequest },
+    });
 
     expect(JSON.parse(applyFact(factJSON))).toStrictEqual([
       {
@@ -1090,6 +1244,15 @@ test.each([
           },
         },
       },
+      {
+        link: {
+          type: 'in_repository',
+          from: 'github:pull_request:101',
+          to: 'github:repo:902',
+          confidence: 1,
+          evidence: 'webhook:github:delivery-9',
+        },
+      },
     ]);
   },
 );
@@ -1117,7 +1280,10 @@ test('it writes no alias that the pull request already holds from the fact time'
     updated_at: '2026-10-02T09:00:00Z',
   };
 
-  const factJSON = JSON.stringify({ payload: { pull_request: pullRequest } });
+  const factJSON = JSON.stringify({
+    id: 'webhook:github:delivery-9',
+    payload: { pull_request: pullRequest },
+  });
 
   expect(JSON.parse(applyFact(factJSON))).toStrictEqual([
     {
@@ -1148,6 +1314,15 @@ test('it writes no alias that the pull request already holds from the fact time'
           entity_id: 'github:pull_request:101',
           updated_at: '2026-10-02T09:00:00Z',
         },
+      },
+    },
+    {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:101',
+        to: 'github:repo:902',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-9',
       },
     },
   ]);
@@ -1185,7 +1360,10 @@ test('it leaves an alias with a pull request whose newer fact names it', () => {
     updated_at: '2026-10-02T09:00:00Z',
   };
 
-  const factJSON = JSON.stringify({ payload: { pull_request: pullRequest } });
+  const factJSON = JSON.stringify({
+    id: 'webhook:github:delivery-9',
+    payload: { pull_request: pullRequest },
+  });
 
   expect(JSON.parse(applyFact(factJSON))).toStrictEqual([
     {
@@ -1207,6 +1385,15 @@ test('it leaves an alias with a pull request whose newer fact names it', () => {
           merged_at: null,
           payload: pullRequest,
         },
+      },
+    },
+    {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:101',
+        to: 'github:repo:902',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-9',
       },
     },
   ]);
@@ -1265,7 +1452,10 @@ test('it moves an alias to a newer fact when the holder has since moved to anoth
     updated_at: '2026-10-03T09:00:00Z',
   };
 
-  const factJSON = JSON.stringify({ payload: { pull_request: pullRequest } });
+  const factJSON = JSON.stringify({
+    id: 'webhook:github:delivery-9',
+    payload: { pull_request: pullRequest },
+  });
 
   expect(JSON.parse(applyFact(factJSON))).toStrictEqual([
     {
@@ -1307,5 +1497,48 @@ test('it moves an alias to a newer fact when the holder has since moved to anoth
         },
       },
     },
+    {
+      link: {
+        type: 'in_repository',
+        from: 'github:pull_request:202',
+        to: 'github:repo:977',
+        confidence: 1,
+        evidence: 'webhook:github:delivery-9',
+      },
+    },
   ]);
+});
+
+test('it writes no merge commit alias before the pull request merges', () => {
+  setupTest();
+
+  const factJSON = JSON.stringify({
+    id: 'webhook:github:delivery-9',
+    payload: {
+      pull_request: {
+        id: 77,
+        number: 3,
+        title: 'Fix the tide table',
+        state: 'open',
+        merged: false,
+        merge_commit_sha: 'a1b2c3d4',
+        html_url: 'https://github.example/acme/harbour/pull/3',
+        base: { repo: { id: 902 } },
+        created_at: '2026-10-01T09:00:00Z',
+        updated_at: '2026-10-02T09:00:00Z',
+      },
+    },
+  });
+
+  const operations: unknown = JSON.parse(applyFact(factJSON));
+
+  expect(operations).not.toContainEqual({
+    upsert: {
+      github_pull_request_alias: {
+        alias: 'a1b2c3d4',
+        entity_id: 'github:pull_request:77',
+        updated_at: '2026-10-02T09:00:00Z',
+      },
+    },
+  });
 });
