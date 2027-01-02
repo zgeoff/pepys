@@ -111,7 +111,7 @@
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",
-    "@impz/testing": "9.0.0-rc.17",
+    "@impz/testing": "catalog:",
     "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/server": "catalog:",

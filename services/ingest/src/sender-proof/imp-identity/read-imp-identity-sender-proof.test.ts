@@ -119,8 +119,8 @@ test('it stores the issuer and subject of a good token as the origin', async () 
     [token],
   );
 
-  expect({ status: delivered.status, stored: await ctx.readStoredPayloads() }).toStrictEqual({
-    status: 200,
+  expect({ delivered, stored: await ctx.readStoredPayloads() }).toStrictEqual({
+    delivered: { status: 200, text: '{}' },
     stored: [{ level: 3, origin: { issuer: 'harbour-host', subject: 'imp-0193' } }],
   });
 });
