@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.11](https://github.com/zgeoff/pepys/compare/v0.6.10...v0.6.11) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** keep a shared mcp sign-in alive ([#584](https://github.com/zgeoff/pepys/issues/584)) ([70ee65a](https://github.com/zgeoff/pepys/commit/70ee65ada09c7e82850dbbb37fe37d9510730544))
+
 ## [0.6.10](https://github.com/zgeoff/pepys/compare/v0.6.9...v0.6.10) (2026-12-30)
 
 ### Features
