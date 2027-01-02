@@ -108,7 +108,7 @@ test('it stores the issuer and subject of a good token as the origin', async () 
   const token = await harbour.signToken({
     audience: 'pepys-ingest',
     id: 'imp-0193',
-    name: 'tidy-otter',
+    name: 'garden/tidy-otter',
     iat: 1_794_370_812,
     exp: 1_794_370_862,
   });
